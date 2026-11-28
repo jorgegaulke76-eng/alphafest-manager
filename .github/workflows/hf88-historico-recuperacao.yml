@@ -1,0 +1,37 @@
+name: AlphaFest HF88 - auditoria historica e recuperacao offline
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - scripts/hf88_historico_git.py
+      - scripts/hf88_restauracao_isolada.py
+      - test_hf88_restauracao_historico.py
+      - HF88_HISTORICO_E_RECUPERACAO.md
+      - .github/workflows/hf88-historico-recuperacao.yml
+  push:
+    branches:
+      - feature/hf88-historico-e-recuperacao-isolada
+permissions:
+  contents: read
+jobs:
+  validar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Dependencia para teste com dados ficticios
+        run: python -m pip install "cryptography>=43,<47"
+      - name: Sintaxe e testes
+        run: |
+          python -m py_compile scripts/hf88_historico_git.py scripts/hf88_restauracao_isolada.py test_hf88_restauracao_historico.py
+          python -m unittest -v test_hf88_restauracao_historico test_hf86_backup_externo test_backup_continuidade_hf85 test_hf87_repo_security_audit test_hf84_preflight test_sincronizar_release_rodape
+      - name: Auditoria historica somente leitura sem divulgar tokens
+        run: python scripts/hf88_historico_git.py
+      - name: Conferir arquivos de versao e rodape
+        run: python scripts/hf84_preflight_seguranca.py --min-hf 87
