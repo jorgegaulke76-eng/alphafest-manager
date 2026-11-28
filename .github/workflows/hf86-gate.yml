@@ -1,0 +1,30 @@
+name: AlphaFest HF86 - testes de backup seguro
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - scripts/hf86_backup_externo.py
+      - test_hf86_backup_externo.py
+      - HF86_BACKUP_EXTERNO.md
+      - .github/workflows/hf86-backup-cifrado.yml
+      - .github/workflows/hf86-gate.yml
+  push:
+    branches:
+      - feature/hf86-backup-externo-cifrado
+permissions:
+  contents: read
+jobs:
+  testar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install "cryptography>=43,<47"
+      - name: Verificar sintaxe
+        run: python -m py_compile scripts/hf86_backup_externo.py test_hf86_backup_externo.py
+      - name: Testes de copia e metadados
+        run: python -m unittest -v test_hf86_backup_externo test_backup_continuidade_hf85 test_hf84_preflight test_sincronizar_release_rodape
+      - name: Verificar rodape
+        run: python scripts/hf84_preflight_seguranca.py --min-hf 85
