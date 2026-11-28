@@ -12,6 +12,7 @@ import base64
 import binascii
 from datetime import datetime, timezone
 import gzip
+import zlib
 import hashlib
 import json
 import os
@@ -179,9 +180,11 @@ def verificar_envelope(envelope: bytes, chave: bytes) -> dict[str, Any]:
     except (InvalidTag, ValueError):
         raise BackupError("Assinatura autenticada inválida; arquivo corrompido ou chave errada.") from None
     try:
-        plain = gzip.decompress(compactado)
-        if len(plain) > MAX_SNAPSHOT_BYTES:
-            raise BackupError("Conteúdo excedeu limite permitido.")
+        # Limita a expansão de arquivos comprimidos antes de alocar memória.
+        decoder = zlib.decompressobj(16 + zlib.MAX_WBITS)
+        plain = decoder.decompress(compactado, MAX_SNAPSHOT_BYTES + 1)
+        if len(plain) > MAX_SNAPSHOT_BYTES or not decoder.eof or decoder.unused_data:
+            raise BackupError("Conteúdo comprimido inválido ou acima do limite permitido.")
         item = json.loads(plain)
     except (ValueError, OSError, UnicodeError):
         raise BackupError("Conteúdo recuperado está corrompido.") from None
