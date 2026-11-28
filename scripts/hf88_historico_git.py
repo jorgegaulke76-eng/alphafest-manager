@@ -86,6 +86,19 @@ def _objetos_candidatos(root: Path) -> tuple[list[tuple[str, str]], int]:
     return candidatos, nomes_sensiveis
 
 
+def _read_exact(stream, length: int) -> bytes:
+    """Pipes podem retornar leitura parcial; acumular até atingir o tamanho."""
+    chunks = []
+    remaining = length
+    while remaining:
+        data = stream.read(min(remaining, 65536))
+        if not data:
+            raise AuditoriaHistoricoError("Leitura Git incompleta.")
+        chunks.append(data)
+        remaining -= len(data)
+    return b"".join(chunks)
+
+
 def auditar(root: Path) -> dict:
     root = Path(root)
     candidatos, suspeitos_por_nome = _objetos_candidatos(root)
@@ -120,7 +133,7 @@ def auditar(root: Path) -> dict:
                         raise AuditoriaHistoricoError("Conteudo Git incompleto.")
                     restante -= len(bloco)
             else:
-                data = proc.stdout.read(tamanho)
+                data = _read_exact(proc.stdout, tamanho)
                 if len(data) != tamanho:
                     raise AuditoriaHistoricoError("Leitura Git incompleta.")
                 if _textual(data):
