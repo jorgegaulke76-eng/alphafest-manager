@@ -1,0 +1,32 @@
+name: AlphaFest HF87 - auditoria preventiva de seguranca
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches:
+      - feature/hf87-seguranca-repositorio
+permissions:
+  contents: read
+jobs:
+  auditar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Testar isolamento dos controles
+        run: |
+          python -m py_compile scripts/hf87_repo_security_audit.py
+          python -m unittest -v test_hf87_repo_security_audit test_hf84_preflight test_sincronizar_release_rodape
+      - name: Auditoria sem imprimir segredos
+        env:
+          REPO_PRIVATE: \${{ github.event.repository.private }}
+          MAIN_PROTECTED: "false"
+        run: |
+          python scripts/hf87_repo_security_audit.py --repo-private "$REPO_PRIVATE" --main-protected "$MAIN_PROTECTED"
+      - name: Verificar versão do rodapé
+        run: python scripts/hf84_preflight_seguranca.py --min-hf 86
