@@ -1,0 +1,30 @@
+name: AlphaFest HF89 - controles de seguranca e rodape
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - test_hf89_guardrails.py
+      - .github/workflows/hf89-guardrails.yml
+      - .github/workflows/hf86-backup-cifrado.yml
+      - .github/workflows/sincronizar-rodape-manager.yml
+      - .github/workflows/hf87-repo-security.yml
+  push:
+    branches:
+      - feature/hf89-plano-seguranca-sem-impacto
+permissions:
+  contents: read
+jobs:
+  validar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Validar sintaxe
+        run: python -m py_compile test_hf89_guardrails.py
+      - name: Testar invariantes de backup e rodape
+        run: python -m unittest -v test_hf89_guardrails
