@@ -33106,10 +33106,21 @@ if pagina_atual == "biblioteca_3d":
         from biblioteca_3d_ficha_reset_service import (
             aplicar_reset_pendente as _b3d_aplicar_reset,
             solicitar_nova_ficha as _b3d_solicitar_reset,
+            iniciar_ficha_ao_trocar_arquivo as _b3d_iniciar_novo_modelo,
+            assinatura_arquivo_3d as _b3d_assinatura_upload,
             UPLOAD_GERACAO_KEY as _b3d_upload_geracao_key,
+            IMAGEM_GERACAO_KEY as _b3d_imagem_geracao_key,
         )
         _b3d_aplicar_reset(st.session_state)
         _b3d_upload_geracao = int(st.session_state.get(_b3d_upload_geracao_key, 0))
+        _b3d_upload_key = f"biblioteca3d_arquivo_upload_hf100_{_b3d_upload_geracao}"
+
+        def _b3d_ao_trocar_modelo():
+            # Callback executado ANTES de Streamlit reconstruir os widgets.
+            _b3d_novo_upload = st.session_state.get(_b3d_upload_key)
+            _b3d_iniciar_novo_modelo(
+                st.session_state, _b3d_assinatura_upload(_b3d_novo_upload)
+            )
         with st.expander("➕ Salvar novo modelo 3D", expanded=not bool(biblioteca_b3d)):
             st.caption("Arquivo STL/3MF: imagem gerada automaticamente, quando possível. Outros formatos podem exigir imagem manual. O modelo 3D permanece privado.")
             _cats_site_b3d = sorted({
@@ -33124,14 +33135,15 @@ if pagina_atual == "biblioteca_3d":
                 "Imagem opcional (automática para STL/3MF)",
                 type=["png", "jpg", "jpeg", "webp"],
                 accept_multiple_files=False,
-                key=f"biblioteca3d_imagem_upload_hf100_{_b3d_upload_geracao}",
+                key=f"biblioteca3d_imagem_upload_hf100_{_b3d_upload_geracao}_{st.session_state.get(_b3d_imagem_geracao_key, 0)}",
                 help="Uma única imagem para localizar rapidamente o modelo.",
             )
             arquivo_b3d = bc2.file_uploader(
                 "Arquivo 3D *",
                 type=["3mf", "stl", "obj", "step", "stp", "amf", "zip", "rar", "7z", "gcode", "bgcode"],
                 accept_multiple_files=False,
-                key=f"biblioteca3d_arquivo_upload_hf100_{_b3d_upload_geracao}",
+                key=_b3d_upload_key,
+                on_change=_b3d_ao_trocar_modelo,
                 help="Aceita projetos de impressão e pacotes comuns, incluindo 3MF e ZIP.",
             )
 
