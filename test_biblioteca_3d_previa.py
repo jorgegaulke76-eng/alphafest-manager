@@ -4,7 +4,7 @@ import struct
 import unittest
 from zipfile import ZipFile, ZIP_DEFLATED
 
-from biblioteca_3d_previa_service import gerar_previa_arquivo_3d, nome_sugerido, salvar_previa_automatica, Previa3DError
+from biblioteca_3d_previa_service import gerar_previa_arquivo_3d, nome_sugerido, Previa3DError
 
 
 def stl_binario():
@@ -52,19 +52,6 @@ class Previa3DTests(unittest.TestCase):
                 png = gerar_previa_arquivo_3d("modelo.3mf", arquivo_3mf(thumbnail=flag))
                 self.assertTrue(png.startswith(b"\x89PNG\r\n\x1a\n"))
 
-    def test_adaptador_reutiliza_upload_existente(self):
-        capturado = {}
-        def salvar(upload):
-            capturado["nome"] = upload.name
-            capturado["mime"] = upload.type
-            capturado["dados"] = bytes(upload.getbuffer())
-            return "data:image/png;base64,exemplo"
-        path = salvar_previa_automatica("suporte_celular.stl", stl_binario(), salvar)
-        self.assertEqual(path, "data:image/png;base64,exemplo")
-        self.assertEqual(capturado["nome"], "suporte_celular_previa.png")
-        self.assertEqual(capturado["mime"], "image/png")
-        self.assertTrue(capturado["dados"].startswith(b"\x89PNG"))
-
     def test_adaptador_privado_e_integracao_da_tela(self):
         from biblioteca_3d_previa_service import criar_upload_previa_3d
         up = criar_upload_previa_3d("peça_especial.stl", stl_binario())
@@ -76,6 +63,21 @@ class Previa3DTests(unittest.TestCase):
         self.assertIn("imagem_path_b3d = upload_private_3d_file(", codigo)
         self.assertIn("imagem_para_upload_b3d,", codigo)
         self.assertIn("nome=nome_final_b3d,", codigo)
+
+    def test_3mf_rejeita_excesso_de_entradas(self):
+        data = BytesIO()
+        with ZipFile(data, "w", ZIP_DEFLATED) as zf:
+            for i in range(2001):
+                zf.writestr(f"aux/{i}.txt", "x")
+        with self.assertRaisesRegex(Previa3DError, "arquivos internos demais"):
+            gerar_previa_arquivo_3d("modelo.3mf", data.getvalue())
+
+    def test_nao_utiliza_upload_publico(self):
+        import biblioteca_3d_previa_service as previa
+        self.assertFalse(hasattr(previa, "salvar_previa_automatica"))
+        from pathlib import Path
+        codigo = Path(__file__).with_name("app.py").read_text(encoding="utf-8")
+        self.assertIn("imagem_path_b3d = upload_private_3d_file(", codigo)
 
     def test_arquivos_inadequados_exigem_envio_manual(self):
         for nome, blob in [("modelo.step", b"x"), ("modelo.3mf", b"nao zip"), ("modelo.stl", b"x"), ("modelo.stl", b"x" * (32 * 1024 * 1024 + 1))]:
