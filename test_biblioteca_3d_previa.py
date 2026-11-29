@@ -65,6 +65,17 @@ class Previa3DTests(unittest.TestCase):
         self.assertEqual(capturado["mime"], "image/png")
         self.assertTrue(capturado["dados"].startswith(b"\x89PNG"))
 
+    def test_adaptador_privado_e_integracao_da_tela(self):
+        from biblioteca_3d_previa_service import criar_upload_previa_3d
+        up = criar_upload_previa_3d("peça_especial.stl", stl_binario())
+        self.assertTrue(bytes(up.getbuffer()).startswith(b"\\x89PNG"))
+        self.assertEqual(up.type, "image/png")
+        from pathlib import Path
+        codigo = Path(__file__).with_name("app.py").read_text(encoding="utf-8")
+        self.assertIn("imagem_para_upload_b3d = _b3d_criar_upload_previa(", codigo)
+        self.assertIn("upload_private_3d_file(\\n                            imagem_para_upload_b3d,", codigo)
+        self.assertIn("nome=nome_final_b3d,", codigo)
+
     def test_arquivos_inadequados_exigem_envio_manual(self):
         for nome, blob in [("modelo.step", b"x"), ("modelo.3mf", b"nao zip"), ("modelo.stl", b"x"), ("modelo.stl", b"x" * (32 * 1024 * 1024 + 1))]:
             with self.subTest(nome=nome):
