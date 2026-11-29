@@ -12,10 +12,9 @@ on:
   push:
     branches: [main]
 permissions:
-  contents: write
-  pull-requests: write
+  contents: read
 jobs:
-  validar-e-sincronizar:
+  validar:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -37,6 +36,21 @@ jobs:
           assert v == json.loads(Path("RELEASE_INFO.json").read_text())["version"]
           print("Metadados do rodape consistentes:", v)
           PY
+  sincronizar:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: validar
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: true
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
       - name: Sincronizar com o commit que entrou na main (sem branch protection)
         if: github.event_name == 'push' && !github.ref_protected
         shell: bash
