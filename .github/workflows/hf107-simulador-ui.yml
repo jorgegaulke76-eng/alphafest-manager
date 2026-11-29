@@ -1,0 +1,26 @@
+name: AlphaFest HF107 - interface simulador 3D
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - biblioteca_3d_simulador_ui.py
+      - test_hf107_simulador_ui.py
+      - biblioteca_3d_custos_service.py
+      - .github/workflows/hf107-simulador-ui.yml
+  push:
+    branches: [feature/hf107-interface-simulador-3d]
+permissions:
+  contents: read
+jobs:
+  validar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Testar simulador e seguranca
+        run: |
+          python -m py_compile biblioteca_3d_simulador_ui.py biblioteca_3d_custos_service.py
+          python -m unittest -v test_hf107_simulador_ui test_hf106_custos
