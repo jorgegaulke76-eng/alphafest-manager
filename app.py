@@ -33103,6 +33103,13 @@ if pagina_atual == "biblioteca_3d":
                 elif html_pronto_c3d:
                     st.info("A seleção ou o título mudou. Clique em **Preparar prévia e catálogo 3D** para atualizar o arquivo.")
 
+        from biblioteca_3d_ficha_reset_service import (
+            aplicar_reset_pendente as _b3d_aplicar_reset,
+            solicitar_nova_ficha as _b3d_solicitar_reset,
+            UPLOAD_GERACAO_KEY as _b3d_upload_geracao_key,
+        )
+        _b3d_aplicar_reset(st.session_state)
+        _b3d_upload_geracao = int(st.session_state.get(_b3d_upload_geracao_key, 0))
         with st.expander("➕ Salvar novo modelo 3D", expanded=not bool(biblioteca_b3d)):
             st.caption("Arquivo STL/3MF: imagem gerada automaticamente, quando possível. Outros formatos podem exigir imagem manual. O modelo 3D permanece privado.")
             _cats_site_b3d = sorted({
@@ -33117,14 +33124,14 @@ if pagina_atual == "biblioteca_3d":
                 "Imagem opcional (automática para STL/3MF)",
                 type=["png", "jpg", "jpeg", "webp"],
                 accept_multiple_files=False,
-                key="biblioteca3d_imagem_upload",
+                key=f"biblioteca3d_imagem_upload_hf100_{_b3d_upload_geracao}",
                 help="Uma única imagem para localizar rapidamente o modelo.",
             )
             arquivo_b3d = bc2.file_uploader(
                 "Arquivo 3D *",
                 type=["3mf", "stl", "obj", "step", "stp", "amf", "zip", "rar", "7z", "gcode", "bgcode"],
                 accept_multiple_files=False,
-                key="biblioteca3d_arquivo_upload",
+                key=f"biblioteca3d_arquivo_upload_hf100_{_b3d_upload_geracao}",
                 help="Aceita projetos de impressão e pacotes comuns, incluindo 3MF e ZIP.",
             )
 
@@ -33201,10 +33208,10 @@ if pagina_atual == "biblioteca_3d":
                 nc1_b3d, nc2_b3d = st.columns(2)
                 nome_b3d = nc1_b3d.text_input("Nome (sugerido pelo arquivo, editável)", placeholder="Ex.: Zebra tricotada", key=_b3d_campos_auto["nome"])
                 subcategoria_b3d = nc1_b3d.text_input("Subcategoria", value="MODELOS 3D", key=_b3d_campos_auto["subcategoria"])
-                preco_b3d = nc1_b3d.text_input("Preço sugerido", placeholder="Ex.: 25,00")
-                custo_b3d = nc1_b3d.text_input("Custo (opcional)")
-                material_b3d = nc1_b3d.text_input("Material / composição", placeholder="Ex.: PLA")
-                tempo_producao_b3d = nc1_b3d.text_input("Tempo médio de produção", placeholder="Ex.: 2 horas")
+                preco_b3d = nc1_b3d.text_input("Preço sugerido", placeholder="Ex.: 25,00", key="biblioteca3d_preco_novo_hf100")
+                custo_b3d = nc1_b3d.text_input("Custo (opcional)", key="biblioteca3d_custo_novo_hf100")
+                material_b3d = nc1_b3d.text_input("Material / composição", placeholder="Ex.: PLA", key="biblioteca3d_material_novo_hf100")
+                tempo_producao_b3d = nc1_b3d.text_input("Tempo médio de produção", placeholder="Ex.: 2 horas", key="biblioteca3d_tempo_producao_novo_hf100")
                 descricao_curta_b3d = nc2_b3d.text_area("Descrição curta (automática e editável)", height=95, key=_desc_key_b3d, help="Sugestão sem IA paga. Confira antes de publicar.")
                 descricao_b3d = nc2_b3d.text_area(
                     "Descrição completa",
@@ -33212,10 +33219,10 @@ if pagina_atual == "biblioteca_3d":
                     height=145,
                     key=_b3d_campos_auto["descricao_completa"],
                 )
-                variacoes_b3d = nc2_b3d.text_area("Variações / opções (uma por linha)", height=80)
-                aliases_b3d = nc2_b3d.text_area("Nomes alternativos / aliases (um por linha)", height=80)
+                variacoes_b3d = nc2_b3d.text_area("Variações / opções (uma por linha)", height=80, key="biblioteca3d_variacoes_novo_hf100")
+                aliases_b3d = nc2_b3d.text_area("Nomes alternativos / aliases (um por linha)", height=80, key="biblioteca3d_aliases_novo_hf100")
                 palavras_b3d = nc2_b3d.text_input("Palavras-chave", placeholder="Ex.: lembrancinha, chaveiro, animal", key=_b3d_campos_auto["palavras_chave"])
-                tempo_b3d = st.text_input("Tempo de impressão", placeholder="Ex.: 3h 20min")
+                tempo_b3d = st.text_input("Tempo de impressão", placeholder="Ex.: 3h 20min", key="biblioteca3d_tempo_impressao_novo_hf100")
                 campanhas_b3d = st.multiselect(
                     "Campanhas / datas permitidas",
                     CAMPANHAS_PRODUTO_OPCOES,
@@ -33229,9 +33236,9 @@ if pagina_atual == "biblioteca_3d":
                     key="biblioteca3d_extras_novo_hf658",
                 )
                 sn1_b3d, sn2_b3d, sn3_b3d = st.columns(3)
-                publicar_site_b3d = sn1_b3d.checkbox("Publicar no site", value=True)
-                exibir_preco_b3d = sn2_b3d.checkbox("Mostrar preço no site", value=False)
-                destaque_b3d = sn3_b3d.checkbox("Destaque", value=False)
+                publicar_site_b3d = sn1_b3d.checkbox("Publicar no site", value=True, key="biblioteca3d_publicar_site_novo_hf100")
+                exibir_preco_b3d = sn2_b3d.checkbox("Mostrar preço no site", value=False, key="biblioteca3d_exibir_preco_novo_hf100")
+                destaque_b3d = sn3_b3d.checkbox("Destaque", value=False, key="biblioteca3d_destaque_novo_hf100")
 
                 st.form_submit_button(
                     "✨ Atualizar sugestões com nome comercial",
@@ -33396,6 +33403,9 @@ if pagina_atual == "biblioteca_3d":
                                 if ok_cat_novo_b3d:
                                     salvar_catalogo(catalogo_novo_b3d)
                                 st.success(f"Modelo **{novo_b3d['nome']}** salvo e espelhado no Catálogo Oficial para orçamentos e site.")
+                                # Limpar somente apos confirmacao do banco.
+                                # Na proxima execucao, widgets ainda nao estarao instanciados.
+                                _b3d_solicitar_reset(st.session_state)
                                 st.session_state.pop("_biblioteca3d_download_id", None)
                                 st.session_state.pop("_biblioteca3d_download_bytes", None)
                                 st.rerun()
