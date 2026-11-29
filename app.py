@@ -33163,7 +33163,35 @@ if pagina_atual == "biblioteca_3d":
                     key="biblioteca3d_arquivo_upload",
                     help="Aceita projetos de impressão e pacotes comuns, incluindo 3MF e ZIP.",
                 )
+                visualizar_b3d = st.form_submit_button(
+                    "👁️ Visualizar imagem antes de salvar",
+                    width="stretch",
+                    help="Gera somente uma prévia local. Nenhum modelo ou imagem é enviado ao armazenamento.",
+                )
                 salvar_b3d = st.form_submit_button("💾 Salvar no Catálogo 3D", type="primary", width="stretch")
+
+            if visualizar_b3d:
+                if arquivo_b3d is None:
+                    st.info("Selecione um arquivo 3D para visualizar.")
+                elif imagem_b3d is not None:
+                    st.image(bytes(imagem_b3d.getbuffer()), caption="Imagem manual selecionada", width=320)
+                    st.caption("Prévia local: nenhum arquivo foi salvo.")
+                else:
+                    try:
+                        previa_sem_salvar_b3d = _b3d_criar_upload_previa(
+                            arquivo_b3d.name,
+                            bytes(arquivo_b3d.getbuffer()),
+                        )
+                        st.image(
+                            bytes(previa_sem_salvar_b3d.getbuffer()),
+                            caption=f"Prévia automática: {_b3d_nome_sugerido(arquivo_b3d.name)}",
+                            width=320,
+                        )
+                        st.success("Prévia gerada localmente. Nenhum arquivo foi salvo ou enviado.")
+                    except (_b3d_previa_erro, OSError, ValueError) as exc:
+                        st.warning(f"Prévia indisponível: {str(exc)[:160]}. Você pode adicionar uma imagem manual.")
+                    except Exception:
+                        st.warning("Não foi possível visualizar este arquivo. Use uma imagem manual.")
 
             if salvar_b3d:
                 erro_b3d = ""
