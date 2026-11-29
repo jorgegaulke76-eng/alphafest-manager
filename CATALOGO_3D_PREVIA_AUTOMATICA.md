@@ -8,19 +8,18 @@
 - O armazenamento de imagem aproveita a função existente `cloud_db.upload_catalog_image`, evitando perder prévias após reinício da aplicação.
 - Testes unitários sintéticos e CI em GitHub Actions, sem modelos reais nem chamadas ao banco.
 
-## Integração pendente na interface (obrigatória antes da publicação)
-O cadastro no `app.py` ainda exige upload manual. Não remover esse campo nem publicar este PR como funcionalidade pronta até integrar a rotina no envio do arquivo, pois `biblioteca_3d_service.criar_registro` continua exigindo `imagem_path`.
-
-Na rotina Streamlit existente, após upload do STL/3MF:
-1. Mostrar `nome_sugerido(upload_3d.name)` apenas como valor inicial editável.
-2. Quando a imagem manual estiver vazia, tentar `salvar_previa_automatica(upload_3d.name, upload_3d.getvalue())`.
-3. Usar o caminho retornado como `imagem_path` ao criar registro; nunca modificar `arquivo_path` ou o modelo original.
-4. Em `Previa3DError`, mostrar uma mensagem amigável e solicitar a imagem manual já oferecida pela interface.
-5. Se usuário enviou uma imagem manual, mantê-la preferencial; nunca sobrescrever a arte selecionada.
-6. No cadastro, exibir prévia antes de confirmar e não gerar novamente a cada rerun sem necessidade.
-7. Validar no Streamlit e na persistência online que imagem e 3D continuam visíveis após novo login/restart.
+## Integração no formulário (proposta no PR #74)
+- O formulário do `app.py` aceita upload 3D sem imagem manual em STL/3MF.
+- Quando o campo Nome fica vazio, o nome sugerido deriva do arquivo e permanece editável se informado previamente.
+- Se a imagem foi selecionada manualmente, ela é preservada e tem prioridade.
+- Se não foi selecionada, o Manager cria uma miniatura PNG e a envia usando `upload_private_3d_file` para a mesma pasta privada `modelos/<id>/imagem` do fluxo original.
+- O `arquivo_path` mantém o upload do original; não troca nem converte o projeto 3D.
+- Na falha da geração, o cadastro não prossegue com imagem ausente; o usuário recebe orientação para enviar foto manual.
+- Os cadastros existentes não são alterados; a geração ocorre somente no cadastro novo.
+- A prévia aparece após o envio do formulário, antes da confirmação de salvamento. Não há nova etapa pré-envio.
+- Testes unitários e `py_compile app.py` foram adicionados à CI. Ainda não houve teste operacional com arquivo real e persistência Supabase, portanto não afirmar implantação concluída até aprovação e incorporação do PR.
 
 ## Limitações
 Limite de arquivo 32 MiB, 120.000 triângulos e amostragem para render até 3.500 triângulos. Prévias 3MF geradas só da geometria simples podem não refletir cores, múltiplas peças, transformações de componentes ou suportes. Priorizar thumbnail embutida quando disponível. Não divulgar arquivos 3D privados nem as chaves do Supabase.
 
-**Status: backend criado, interface ainda não integrada. Não mesclar como entrega completa.**
+**Status: formulário ligado na branch de desenvolvimento. Aguardando CI final, aprovação e merge; não publicado.**
