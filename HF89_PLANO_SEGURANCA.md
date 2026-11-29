@@ -32,3 +32,10 @@ Data de verificação: 29/11/2026. Registro operacional **sem credenciais, camin
 
 ## O que este documento não faz
 Não consulta nem altera dados de clientes, pedidos, produtos, preços, orçamentos, armazenamento, credenciais, políticas RLS, branches protegidas, visibilidade, site Cloudflare ou backup. Não permite afirmar que a HF89 inteira foi concluída.
+
+## Transicao do rodape para branch protegida (implementacao proposta no PR #73)
+- O workflow de sincronizacao agora distingue `github.ref_protected`: se falso, preserva o comportamento atual; se verdadeiro, prepara o ajuste de `VERSAO`, `VERSAO.txt` e `RELEASE_INFO.json` em uma branch `automation/versao-...` e solicita PR, **sem push direto na main**.
+- A automacao dependera das permissoes do GitHub Actions para **criar Pull Requests** e de branch creation para o bot. Deve-se confirmar essa configuracao antes de ativar regras de protecao.
+- O PR de versao requer revisao/merge e controles de CI; nao supor que o rodape atualize imediatamente ao fazer merge operacional em uma `main` protegida.
+- O workflow atual faz escrita direta somente quando `github.ref_protected` e falso; isto preserva compatibilidade provisoria, **nao** e uma protecao completa. Enquanto `main` permanecer desprotegida, a exposicao operacional permanece.
+- A nova logica so entrara em producao apos incorporar o PR #73. Validar GitHub Actions e um caso controlado de release antes de declarar a troca concluida.
