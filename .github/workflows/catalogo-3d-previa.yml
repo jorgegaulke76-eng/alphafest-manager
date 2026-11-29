@@ -1,0 +1,32 @@
+name: AlphaFest - previa automatica 3D
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - app.py
+      - biblioteca_3d_previa_service.py
+      - test_biblioteca_3d_previa.py
+      - .github/workflows/catalogo-3d-previa.yml
+  push:
+    branches: [feature/catalogo-3d-previa-automatica]
+permissions:
+  contents: read
+jobs:
+  testar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Dependencias
+        run: python -m pip install "numpy>=1.26,<3" "matplotlib>=3.8,<4" "pillow>=10,<13"
+      - name: Verificar sintaxe e geracao de imagens
+        env:
+          MPLBACKEND: Agg
+        run: |
+          python -m py_compile app.py biblioteca_3d_previa_service.py test_biblioteca_3d_previa.py
+          python -m unittest -v test_biblioteca_3d_previa
