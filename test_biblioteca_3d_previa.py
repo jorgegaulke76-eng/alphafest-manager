@@ -68,7 +68,7 @@ class Previa3DTests(unittest.TestCase):
     def test_adaptador_privado_e_integracao_da_tela(self):
         from biblioteca_3d_previa_service import criar_upload_previa_3d
         up = criar_upload_previa_3d("peça_especial.stl", stl_binario())
-        self.assertTrue(bytes(up.getbuffer()).startswith(b"\\x89PNG"))
+        self.assertTrue(bytes(up.getbuffer()).startswith(b"\x89PNG"))
         self.assertEqual(up.type, "image/png")
         from pathlib import Path
         codigo = Path(__file__).with_name("app.py").read_text(encoding="utf-8")
