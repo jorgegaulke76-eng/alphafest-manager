@@ -30,7 +30,9 @@ class GuardrailsHF89(unittest.TestCase):
         self.assertIn("if: github.event_name == 'push' && !github.ref_protected", workflow)
         self.assertIn("if: github.event_name == 'push' && github.ref_protected", workflow)
         self.assertIn("gh pr create --base main", workflow)
-        self.assertIn("pull-requests: write", workflow)
+        self.assertIn("permissions:\n  contents: read\njobs:\n  validar:", workflow)
+        self.assertIn("    needs: validar", workflow)
+        self.assertIn("      pull-requests: write", workflow)
         self.assertIn("git push origin \"$branch\"", workflow)
 
     def test_auditoria_preventiva_em_pull_request(self):
