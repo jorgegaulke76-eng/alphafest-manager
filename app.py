@@ -33121,6 +33121,11 @@ if pagina_atual == "biblioteca_3d":
             _b3d_iniciar_novo_modelo(
                 st.session_state, _b3d_assinatura_upload(_b3d_novo_upload)
             )
+        # HF108: simulador independente do formulario de cadastro.
+        # Nao persiste precos, nao interfere nos uploaders e nao altera registros.
+        from biblioteca_3d_simulador_ui import renderizar_simulador_3d as _b3d_renderizar_simulador
+        _b3d_renderizar_simulador(st)
+
         with st.expander("➕ Salvar novo modelo 3D", expanded=not bool(biblioteca_b3d)):
             st.caption("Arquivo STL/3MF: imagem gerada automaticamente, quando possível. Outros formatos podem exigir imagem manual. O modelo 3D permanece privado.")
             _cats_site_b3d = sorted({
