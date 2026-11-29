@@ -44,13 +44,13 @@ class Previa3DTests(unittest.TestCase):
         for nome, blob in [("modelo.stl", stl_binario()), ("modelo.STL", stl_ascii())]:
             with self.subTest(nome=nome):
                 png = gerar_previa_arquivo_3d(nome, blob)
-                self.assertTrue(png.startswith(b"\\x89PNG\\r\\n\\x1a\\n"))
+                self.assertTrue(png.startswith(b"\x89PNG\r\n\x1a\n"))
 
     def test_3mf_com_e_sem_thumbnail(self):
         for flag in (True, False):
             with self.subTest(thumb=flag):
                 png = gerar_previa_arquivo_3d("modelo.3mf", arquivo_3mf(thumbnail=flag))
-                self.assertTrue(png.startswith(b"\\x89PNG\\r\\n\\x1a\\n"))
+                self.assertTrue(png.startswith(b"\x89PNG\r\n\x1a\n"))
 
     def test_adaptador_reutiliza_upload_existente(self):
         capturado = {}
@@ -63,7 +63,7 @@ class Previa3DTests(unittest.TestCase):
         self.assertEqual(path, "data:image/png;base64,exemplo")
         self.assertEqual(capturado["nome"], "suporte_celular_previa.png")
         self.assertEqual(capturado["mime"], "image/png")
-        self.assertTrue(capturado["dados"].startswith(b"\\x89PNG"))
+        self.assertTrue(capturado["dados"].startswith(b"\x89PNG"))
 
     def test_arquivos_inadequados_exigem_envio_manual(self):
         for nome, blob in [("modelo.step", b"x"), ("modelo.3mf", b"nao zip"), ("modelo.stl", b"x"), ("modelo.stl", b"x" * (32 * 1024 * 1024 + 1))]:
