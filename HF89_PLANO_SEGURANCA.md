@@ -39,3 +39,9 @@ Não consulta nem altera dados de clientes, pedidos, produtos, preços, orçamen
 - O PR de versao requer revisao/merge e controles de CI; nao supor que o rodape atualize imediatamente ao fazer merge operacional em uma `main` protegida.
 - O workflow atual faz escrita direta somente quando `github.ref_protected` e falso; isto preserva compatibilidade provisoria, **nao** e uma protecao completa. Enquanto `main` permanecer desprotegida, a exposicao operacional permanece.
 - A nova logica so entrara em producao apos incorporar o PR #73. Validar GitHub Actions e um caso controlado de release antes de declarar a troca concluida.
+
+## Permissoes e validacao da transicao
+- O workflow de sincronizacao foi separado em dois jobs: `validar` tem permissao `contents: read`, e `sincronizar` tem escrita apenas em push para `main`, apos validacao. A alteracao segue em PR rascunho, nao publicada.
+- Segundo a documentacao atual do GitHub, Pull Requests criadas com `GITHUB_TOKEN` podem exigir aprovacao manual dos seus workflows de CI. Por isso, o PR automatico de versao nao pode ser tratado como publicacao completa sem conferir os checks e realizar merge autorizado. Referencia: https://docs.github.com/en/actions/concepts/security/github_token
+- Antes de ativar branch protection, conferir em Settings > Actions > General a opcao que permite ao GitHub Actions criar Pull Requests, sem compartilhar tokens. Referencia: https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/enabling-features-for-your-repository/managing-github-actions-settings-for-a-repository
+- Como a transicao depende das configuracoes administrativas do GitHub e de teste de fluxo completo em branch protegida, manter a HF89 em revisao e nao promover o PR automaticamente.
