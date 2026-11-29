@@ -6,7 +6,7 @@ import re
 def nome_do_modelo(nome: str) -> str:
     base = Path(str(nome or "").strip()).stem
     base = re.sub(r"[_-]+", " ", base)
-    base = re.sub(r"\\s+", " ", base).strip()
+    base = re.sub(r"\s+", " ", base).strip()
     return base[:110]
 
 
