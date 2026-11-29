@@ -1,0 +1,27 @@
+name: AlphaFest HF109 - filtros Catalogo 3D
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - app.py
+      - biblioteca_3d_filtros_service.py
+      - test_hf109_filtros.py
+      - test_hf109_integracao.py
+      - .github/workflows/hf109-filtros.yml
+  push:
+    branches: [feature/hf109-filtros-catalogo-3d]
+permissions:
+  contents: read
+jobs:
+  validar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Validacao e regressao sem banco
+        run: |
+          python -m py_compile app.py biblioteca_3d_filtros_service.py test_hf109_filtros.py test_hf109_integracao.py
+          python -m unittest -v test_hf109_filtros test_hf109_integracao test_hf108_integracao_simulador test_hf101_troca_modelo

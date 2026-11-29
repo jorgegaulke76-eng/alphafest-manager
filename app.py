@@ -33440,7 +33440,29 @@ if pagina_atual == "biblioteca_3d":
             placeholder="Nome, descrição ou arquivo",
             key="biblioteca3d_busca",
         )
-        modelos_b3d = _b3d_filtrar_modelos(biblioteca_b3d, busca_b3d) if _b3d_filtrar_modelos else []
+        # HF109: filtros de leitura no acervo; nao alteram a lista persistida.
+        from biblioteca_3d_filtros_service import (
+            filtrar_acervo_3d as _b3d_filtrar_avancado,
+            opcoes_formatos as _b3d_opcoes_formatos,
+            opcoes_subcategorias as _b3d_opcoes_subcategorias,
+        )
+        ff1_b3d, ff2_b3d, ff3_b3d = st.columns(3)
+        formato_busca_b3d = ff1_b3d.selectbox(
+            "Formato do arquivo", ["Todos"] + _b3d_opcoes_formatos(biblioteca_b3d),
+            key="biblioteca3d_filtro_formato_hf109",
+        )
+        categoria_busca_b3d = ff2_b3d.selectbox(
+            "Subcategoria", ["Todas"] + _b3d_opcoes_subcategorias(biblioteca_b3d),
+            key="biblioteca3d_filtro_categoria_hf109",
+        )
+        publicacao_busca_b3d = ff3_b3d.selectbox(
+            "Publicacao no site", ["Todos", "Publicar no site", "Nao publicar no site"],
+            key="biblioteca3d_filtro_publicacao_hf109",
+        )
+        modelos_b3d = _b3d_filtrar_avancado(
+            biblioteca_b3d, termo=busca_b3d, formato=formato_busca_b3d,
+            subcategoria=categoria_busca_b3d, publicacao=publicacao_busca_b3d,
+        )
         if not modelos_b3d:
             st.info("Nenhum modelo 3D encontrado." if biblioteca_b3d else "Seu Catálogo 3D ainda está vazio.")
         else:
