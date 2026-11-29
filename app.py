@@ -33203,25 +33203,12 @@ if pagina_atual == "biblioteca_3d":
                 exibir_preco_b3d = sn2_b3d.checkbox("Mostrar preço no site", value=False)
                 destaque_b3d = sn3_b3d.checkbox("Destaque", value=False)
 
-                gerar_descricao_b3d = st.form_submit_button("✨ Sugerir descrição pelo nome informado", width="stretch")
                 visualizar_b3d = st.form_submit_button(
                     "👁️ Visualizar imagem antes de salvar",
                     width="stretch",
                     help="Gera somente uma prévia local. Nenhum modelo ou imagem é enviado ao armazenamento.",
                 )
                 salvar_b3d = st.form_submit_button("💾 Salvar no Catálogo 3D", type="primary", width="stretch")
-
-            if gerar_descricao_b3d:
-                _origem_desc_b3d = str(nome_b3d or "").strip() or (
-                    arquivo_b3d.name if arquivo_b3d is not None else ""
-                )
-                _sugestao_b3d = _b3d_sugerir_descricao(_origem_desc_b3d)
-                if _sugestao_b3d:
-                    st.session_state[_desc_key_b3d] = _sugestao_b3d
-                    st.session_state[_auto_key_b3d] = _sugestao_b3d
-                    st.rerun()
-                else:
-                    st.info("Informe um nome ou selecione um arquivo para sugerir a descrição.")
 
             if visualizar_b3d:
                 if arquivo_b3d is None:
