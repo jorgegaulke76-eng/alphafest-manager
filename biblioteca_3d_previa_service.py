@@ -12,6 +12,7 @@ import xml.etree.ElementTree as ET
 from zipfile import ZipFile, BadZipFile
 
 MAX_FILE_BYTES = 32 * 1024 * 1024
+MAX_3MF_THUMB_SOURCE_BYTES = 128 * 1024 * 1024
 MAX_TRIANGLES = 120_000
 MAX_PREVIEW_TRIANGLES = 3500
 MAX_THUMB_BYTES = 8 * 1024 * 1024
@@ -145,8 +146,12 @@ def gerar_previa_arquivo_3d(nome_arquivo: str, dados: bytes) -> bytes:
     ext = Path(str(nome_arquivo or "")).suffix.lower()
     if ext not in {".stl", ".3mf"}:
         raise Previa3DError("Previa automatica disponivel para STL e 3MF.")
-    if not dados or len(dados) > MAX_FILE_BYTES:
-        raise Previa3DError("Arquivo vazio ou acima do limite de 32 MB.")
+    if not dados:
+        raise Previa3DError("Arquivo vazio.")
+    if ext == ".stl" and len(dados) > MAX_FILE_BYTES:
+        raise Previa3DError("STL acima do limite de 32 MB; envie uma imagem manual.")
+    if ext == ".3mf" and len(dados) > MAX_3MF_THUMB_SOURCE_BYTES:
+        raise Previa3DError("3MF acima de 128 MB; envie uma imagem manual.")
     if ext == ".stl":
         return _render_triangles(_triangulos_stl(dados))
     try:
@@ -156,6 +161,8 @@ def gerar_previa_arquivo_3d(nome_arquivo: str, dados: bytes) -> bytes:
             thumb = _thumbnail_embutida(zf)
             if thumb:
                 return thumb
+            if len(dados) > MAX_FILE_BYTES:
+                raise Previa3DError("3MF grande sem miniatura interna; envie uma imagem manual.")
             return _render_triangles(_triangulos_3mf(zf))
     except (BadZipFile, OSError) as exc:
         raise Previa3DError("3MF invalido.") from exc
