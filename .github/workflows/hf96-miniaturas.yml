@@ -1,0 +1,31 @@
+name: AlphaFest HF96 - miniaturas 3MF com multiplas pecas
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - biblioteca_3d_previa_service.py
+      - test_hf96_3mf_multiplas_malhas.py
+      - .github/workflows/hf96-miniaturas.yml
+  push:
+    branches: [feature/hf96-previa-3mf-multiplas-malhas]
+permissions:
+  contents: read
+jobs:
+  validar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Instalar dependencias
+        run: python -m pip install "numpy>=1.26,<3" "matplotlib>=3.8,<4" "pillow>=10,<13"
+      - name: Testar miniaturas e regressao
+        env:
+          MPLBACKEND: Agg
+        run: |
+          python -m py_compile biblioteca_3d_previa_service.py test_hf96_3mf_multiplas_malhas.py
+          python -m unittest -v test_hf96_3mf_multiplas_malhas test_biblioteca_3d_previa test_hf93_previa_antes_salvar test_hf94_previa_automatica
