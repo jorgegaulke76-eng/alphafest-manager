@@ -3,6 +3,7 @@ on:
   pull_request:
     branches: [main]
     paths:
+      - app.py
       - biblioteca_3d_previa_service.py
       - test_biblioteca_3d_previa.py
       - .github/workflows/catalogo-3d-previa.yml
@@ -27,5 +28,5 @@ jobs:
         env:
           MPLBACKEND: Agg
         run: |
-          python -m py_compile biblioteca_3d_previa_service.py test_biblioteca_3d_previa.py
+          python -m py_compile app.py biblioteca_3d_previa_service.py test_biblioteca_3d_previa.py
           python -m unittest -v test_biblioteca_3d_previa
