@@ -27,13 +27,14 @@ class TestHF97Descricao(unittest.TestCase):
         ast.parse(src)
         anchor = src.index('with st.expander("➕ Salvar novo modelo 3D"')
         form = src.index('with st.form("biblioteca_3d_novo_form"', anchor)
-        logic = src.index('_arquivo_desc_b3d = (', anchor)
+        logic = src.index('_b3d_arquivo_assinatura = (', anchor)
         area = src.index('descricao_curta_b3d = nc2_b3d.text_area(', form)
         self.assertLess(logic, form)
         self.assertLess(form, area)
         self.assertIn('key=_desc_key_b3d', src[area:area+400])
-        self.assertIn('_atual_desc_b3d == _anterior_auto_b3d', src[logic:form])
-        self.assertIn('if not str(descricao_curta_b3d or "").strip():', src)
+        self.assertIn('_b3d_aplicar_sugestoes(', src[logic:form])
+        self.assertIn('if (not str(descricao_curta_b3d or "").strip()', src)
+
 
 
 if __name__ == "__main__":
