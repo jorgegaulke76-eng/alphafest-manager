@@ -32,7 +32,7 @@ class TestHF96MultiplosModelos(unittest.TestCase):
             "3D/Objects/peca.model": _mesh_xml(),
         })
         png = gerar_previa_arquivo_3d("chaveiro.3mf", data)
-        self.assertTrue(png.startswith(b"\\x89PNG\\r\\n\\x1a\\n"))
+        self.assertTrue(png.startswith(b"\x89PNG\r\n\x1a\n"))
 
     def test_miniatura_plate_sem_geometria_simples(self):
         from PIL import Image
@@ -43,7 +43,7 @@ class TestHF96MultiplosModelos(unittest.TestCase):
             "Metadata/plate_1.png": image.getvalue(),
         })
         png = gerar_previa_arquivo_3d("chaveiro.3mf", data)
-        self.assertTrue(png.startswith(b"\\x89PNG\\r\\n\\x1a\\n"))
+        self.assertTrue(png.startswith(b"\x89PNG\r\n\x1a\n"))
 
     def test_nao_usa_imagens_aleatorias_como_capa(self):
         from PIL import Image
