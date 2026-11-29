@@ -73,7 +73,8 @@ class Previa3DTests(unittest.TestCase):
         from pathlib import Path
         codigo = Path(__file__).with_name("app.py").read_text(encoding="utf-8")
         self.assertIn("imagem_para_upload_b3d = _b3d_criar_upload_previa(", codigo)
-        self.assertIn("upload_private_3d_file(\\n                            imagem_para_upload_b3d,", codigo)
+        self.assertIn("imagem_path_b3d = upload_private_3d_file(", codigo)
+        self.assertIn("imagem_para_upload_b3d,", codigo)
         self.assertIn("nome=nome_final_b3d,", codigo)
 
     def test_arquivos_inadequados_exigem_envio_manual(self):
