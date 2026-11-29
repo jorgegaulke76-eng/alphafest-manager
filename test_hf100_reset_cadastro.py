@@ -57,8 +57,9 @@ class TestHF100NovoCadastro(unittest.TestCase):
         rerun = block.index('st.rerun()', schedule)
         self.assertLess(success, schedule)
         self.assertLess(schedule, rerun)
-        self.assertIn('f"biblioteca3d_arquivo_upload_hf100_{_b3d_upload_geracao}"', block)
-        self.assertIn('f"biblioteca3d_imagem_upload_hf100_{_b3d_upload_geracao}"', block)
+        self.assertIn('key=_b3d_upload_key', block)
+        self.assertIn('on_change=_b3d_ao_trocar_modelo', block)
+        self.assertIn('f"biblioteca3d_imagem_upload_hf100_{_b3d_upload_geracao}_{st.session_state.get(_b3d_imagem_geracao_key, 0)}"', block)
         prefix = src[src.index('from biblioteca_3d_ficha_reset_service import'):start]
         self.assertIn('_b3d_aplicar_reset(st.session_state)', prefix)
         for key in FICHA_3D_WIDGET_KEYS:
