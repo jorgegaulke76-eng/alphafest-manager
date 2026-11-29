@@ -151,6 +151,8 @@ def gerar_previa_arquivo_3d(nome_arquivo: str, dados: bytes) -> bytes:
         return _render_triangles(_triangulos_stl(dados))
     try:
         with ZipFile(BytesIO(dados)) as zf:
+            if len(zf.infolist()) > 2000:
+                raise Previa3DError("3MF possui arquivos internos demais.")
             thumb = _thumbnail_embutida(zf)
             if thumb:
                 return thumb
@@ -169,22 +171,6 @@ class _ImagemUpload:
     def getbuffer(self):
         return memoryview(self._dados)
 
-
-def salvar_previa_automatica(nome_arquivo: str, dados: bytes, salvar_imagem=None) -> str:
-    """Retorna imagem_path persistente usando a funcao existente do Manager.
-
-    O upload manual continua disponivel quando a miniatura nao puder ser criada.
-    A gravacao depende do callback de persistencia e nao acontece em importacao.
-    """
-    png = gerar_previa_arquivo_3d(nome_arquivo, dados)
-    if salvar_imagem is None:
-        from cloud_db import upload_catalog_image
-        salvar_imagem = upload_catalog_image
-    nome = nome_sugerido(nome_arquivo).replace(" ", "_") or "modelo_3d"
-    caminho = salvar_imagem(_ImagemUpload(nome + "_previa.png", png))
-    if not caminho:
-        raise Previa3DError("Nao foi possivel salvar a previa. Envie a imagem manualmente.")
-    return str(caminho)
 
 
 def criar_upload_previa_3d(nome_arquivo: str, dados: bytes):
