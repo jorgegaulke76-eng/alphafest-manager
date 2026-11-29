@@ -1,0 +1,25 @@
+name: AlphaFest HF106 - custos de impressao 3D
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - biblioteca_3d_custos_service.py
+      - test_hf106_custos.py
+      - .github/workflows/hf106-custos-3d.yml
+  push:
+    branches: [feature/hf106-calculadora-custo-3d]
+permissions:
+  contents: read
+jobs:
+  validar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verificar calculadora sem producao
+        run: |
+          python -m py_compile biblioteca_3d_custos_service.py test_hf106_custos.py
+          python -m unittest -v test_hf106_custos
