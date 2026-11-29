@@ -33175,6 +33175,27 @@ if pagina_atual == "biblioteca_3d":
                 st.session_state[_auto_key_b3d] = st.session_state.get("biblioteca3d_ficha_auto_hf98_descricao_curta", "")
                 st.session_state[_b3d_ultimo_arquivo_key] = _b3d_arquivo_assinatura
 
+            # HF99: callback do submit atua antes de desenhar os widgets no rerun.
+            # Mantem textos personalizados, alterando apenas sugestoes ainda automaticas.
+            def _b3d_atualizar_sugestoes_nome_comercial():
+                _nome_editado = str(st.session_state.get(_b3d_campos_auto["nome"]) or "").strip()
+                _origem_nome = _nome_editado or (
+                    arquivo_b3d.name if arquivo_b3d is not None else ""
+                )
+                if not _origem_nome:
+                    return
+                _novas_sugestoes = _b3d_ficha_sugerida(_origem_nome)
+                _campos_sem_nome = {
+                    campo: key for campo, key in _b3d_campos_auto.items() if campo != "nome"
+                }
+                _b3d_aplicar_sugestoes(
+                    st.session_state, _campos_sem_nome, _novas_sugestoes,
+                    "biblioteca3d_ficha_auto_hf98_"
+                )
+                st.session_state[_auto_key_b3d] = st.session_state.get(
+                    "biblioteca3d_ficha_auto_hf98_descricao_curta", ""
+                )
+
             with st.form("biblioteca_3d_novo_form", clear_on_submit=False):
                 st.markdown("#### Dados comerciais")
                 nc1_b3d, nc2_b3d = st.columns(2)
@@ -33212,6 +33233,12 @@ if pagina_atual == "biblioteca_3d":
                 exibir_preco_b3d = sn2_b3d.checkbox("Mostrar preço no site", value=False)
                 destaque_b3d = sn3_b3d.checkbox("Destaque", value=False)
 
+                st.form_submit_button(
+                    "✨ Atualizar sugestões com nome comercial",
+                    on_click=_b3d_atualizar_sugestoes_nome_comercial,
+                    width="stretch",
+                    help="Atualiza apenas os campos automáticos; não substitui textos editados."
+                )
                 visualizar_b3d = st.form_submit_button(
                     "👁️ Visualizar imagem antes de salvar",
                     width="stretch",

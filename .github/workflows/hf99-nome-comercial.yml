@@ -1,0 +1,27 @@
+name: AlphaFest HF99 - nome comercial ficha 3D
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - app.py
+      - test_hf99_nome_comercial.py
+      - .github/workflows/hf99-nome-comercial.yml
+  push:
+    branches: [feature/hf99-revisar-sugestoes-nome-comercial]
+permissions:
+  contents: read
+jobs:
+  validar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Validar sugestoes sem producao
+        run: |
+          python -m py_compile app.py biblioteca_3d_ficha_service.py test_hf99_nome_comercial.py
+          python -m unittest -v test_hf99_nome_comercial test_hf98_ficha_automatica test_hf97_descricao_curta
