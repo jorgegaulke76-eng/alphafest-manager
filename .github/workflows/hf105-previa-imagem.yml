@@ -1,0 +1,27 @@
+name: AlphaFest HF105 - qualidade da previa 3D
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - biblioteca_3d_previa_service.py
+      - test_hf105_previa.py
+      - .github/workflows/hf105-previa-imagem.yml
+  push:
+    branches: [feature/hf105-previa-imagem-3d]
+permissions:
+  contents: read
+jobs:
+  validar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Instalar dependencias de imagem
+        run: python -m pip install pillow numpy matplotlib
+      - name: Validar geracao de imagens sem tocar em producao
+        run: |
+          python -m py_compile biblioteca_3d_previa_service.py test_hf105_previa.py
+          python -m unittest -v test_hf105_previa test_biblioteca_3d_previa

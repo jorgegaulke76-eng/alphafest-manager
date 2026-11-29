@@ -105,21 +105,37 @@ def _thumbnail_embutida(zf: ZipFile):
             )
         )
     ]
-    for name in thumbs:
+    # HF105: preferir a capa geral a uma miniatura de placa isolada,
+    # independentemente da ordem dos arquivos no pacote 3MF.
+    def prioridade(name):
+        lower = name.lower()
+        stem = Path(name).stem.lower()
+        if "cover" in stem or "thumbnail" in stem:
+            return 0
+        if "preview" in stem:
+            return 1
+        if stem.startswith("plate_"):
+            return 2
+        return 3
+
+    for name in sorted(thumbs, key=lambda item: (prioridade(item), item.lower())):
         entry = zf.getinfo(name)
         if not 0 < entry.file_size <= MAX_THUMB_BYTES or entry.compress_size > MAX_THUMB_BYTES:
             continue
         try:
             with Image.open(BytesIO(zf.read(name))) as img:
+                # Rejeitar imagens enormes mesmo se comprimidas em poucos bytes.
+                if img.width * img.height > 16_000_000:
+                    continue
                 img.load()
-                if img.width < 16 or img.height < 16:
+                if img.width < 32 or img.height < 32:
                     continue
                 img = img.convert("RGB")
                 img.thumbnail((720, 720))
                 out = BytesIO()
                 img.save(out, "PNG", optimize=True)
                 return out.getvalue()
-        except (OSError, ValueError):
+        except (OSError, ValueError, Image.DecompressionBombError):
             continue
     return None
 
