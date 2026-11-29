@@ -1,7 +1,7 @@
 {
-  "version": "20.4.9-I8.13.5-HF53.3-HF8-HF65.24.61-HF108",
-  "created_at": "2026-11-29T21:38:25Z",
+  "version": "20.4.9-I8.13.5-HF53.3-HF8-HF65.24.61-HF109",
+  "created_at": "2026-11-29T23:39:25Z",
   "timezone": "America/Sao_Paulo",
-  "description": "HF108: sincronização automática após merge no GitHub.",
-  "source_commit": "fb0772a06e62e43adfd05b3804ac6265962c1e5c"
+  "description": "HF109: sincronização automática após merge no GitHub.",
+  "source_commit": "af6db646072cbb5e805217d6551f2f7d6cf539d8"
 }
