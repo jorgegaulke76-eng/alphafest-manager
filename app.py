@@ -410,7 +410,12 @@ except Exception as _tempo_ciclo_import_exc:
     _tempo_ciclo_aplicar_transicao = _tempo_ciclo_resumir = None
     TEMPO_CICLO_IMPORT_ERROR = str(_tempo_ciclo_import_exc)
 try:
-    from biblioteca_3d_service import (
+    from biblioteca_3d_previa_service import (
+    criar_upload_previa_3d as _b3d_criar_upload_previa,
+    nome_sugerido as _b3d_nome_sugerido,
+    Previa3DError as _b3d_previa_erro,
+)
+from biblioteca_3d_service import (
         arquivo_3d_valido as _b3d_arquivo_valido,
         imagem_valida as _b3d_imagem_valida,
         criar_registro as _b3d_criar_registro,
@@ -33099,7 +33104,7 @@ if pagina_atual == "biblioteca_3d":
                     st.info("A seleção ou o título mudou. Clique em **Preparar prévia e catálogo 3D** para atualizar o arquivo.")
 
         with st.expander("➕ Salvar novo modelo 3D", expanded=not bool(biblioteca_b3d)):
-            st.caption("Cadastre somente o essencial. A imagem é uma referência visual e o arquivo 3D é a cópia preservada.")
+            st.caption("Arquivo STL/3MF: imagem gerada automaticamente, quando possível. Outros formatos podem exigir imagem manual. O modelo 3D permanece privado.")
             _cats_site_b3d = sorted({
                 str(cat).strip()
                 for _p_b3d in (_catalogo_oficial_b3d or []) if isinstance(_p_b3d, dict)
@@ -33109,7 +33114,7 @@ if pagina_atual == "biblioteca_3d":
             with st.form("biblioteca_3d_novo_form", clear_on_submit=False):
                 st.markdown("#### Dados comerciais")
                 nc1_b3d, nc2_b3d = st.columns(2)
-                nome_b3d = nc1_b3d.text_input("Nome *", placeholder="Ex.: Zebra tricotada")
+                nome_b3d = nc1_b3d.text_input("Nome (opcional: usar nome do arquivo 3D)", placeholder="Ex.: Zebra tricotada")
                 subcategoria_b3d = nc1_b3d.text_input("Subcategoria", value="MODELOS 3D")
                 preco_b3d = nc1_b3d.text_input("Preço sugerido", placeholder="Ex.: 25,00")
                 custo_b3d = nc1_b3d.text_input("Custo (opcional)")
@@ -33145,7 +33150,7 @@ if pagina_atual == "biblioteca_3d":
                 st.markdown("#### Arquivos 3D")
                 bc1, bc2 = st.columns(2)
                 imagem_b3d = bc1.file_uploader(
-                    "1 imagem *",
+                    "Imagem opcional (automática para STL/3MF)",
                     type=["png", "jpg", "jpeg", "webp"],
                     accept_multiple_files=False,
                     key="biblioteca3d_imagem_upload",
@@ -33162,24 +33167,44 @@ if pagina_atual == "biblioteca_3d":
 
             if salvar_b3d:
                 erro_b3d = ""
-                if not str(nome_b3d or "").strip():
-                    erro_b3d = "Informe o nome do modelo."
-                elif imagem_b3d is None:
-                    erro_b3d = "Envie uma imagem do modelo."
-                elif arquivo_b3d is None:
+                nome_final_b3d = str(nome_b3d or "").strip()
+                imagem_para_upload_b3d = imagem_b3d
+                previa_automatica_b3d = False
+                if arquivo_b3d is None:
                     erro_b3d = "Envie o arquivo 3D."
-                elif not _b3d_imagem_valida(getattr(imagem_b3d, "name", "")):
-                    erro_b3d = "A imagem precisa ser PNG, JPG, JPEG ou WEBP."
                 elif not _b3d_arquivo_valido(getattr(arquivo_b3d, "name", "")):
                     erro_b3d = "Formato do arquivo 3D não suportado. Use 3MF, STL, OBJ, STEP/STP, AMF, ZIP/RAR/7Z ou GCODE/BGCODE."
-
+                elif imagem_b3d is not None and not _b3d_imagem_valida(getattr(imagem_b3d, "name", "")):
+                    erro_b3d = "A imagem precisa ser PNG, JPG, JPEG ou WEBP."
+                if not erro_b3d and arquivo_b3d is not None:
+                    if not nome_final_b3d:
+                        nome_final_b3d = _b3d_nome_sugerido(arquivo_b3d.name)
+                    if not nome_final_b3d:
+                        erro_b3d = "Informe o nome do modelo."
+                    elif imagem_para_upload_b3d is None:
+                        try:
+                            imagem_para_upload_b3d = _b3d_criar_upload_previa(
+                                arquivo_b3d.name,
+                                bytes(arquivo_b3d.getbuffer()),
+                            )
+                            previa_automatica_b3d = True
+                        except (_b3d_previa_erro, OSError, ValueError) as exc:
+                            erro_b3d = (
+                                "Não foi possível gerar a imagem automaticamente a partir deste arquivo. "
+                                "Envie uma imagem manual para concluir o cadastro. "
+                                f"Detalhes: {str(exc)[:160]}"
+                            )
+                        except Exception:
+                            erro_b3d = "A prévia automática falhou. Envie uma imagem manual para concluir o cadastro."
                 if erro_b3d:
                     st.error(erro_b3d)
                 else:
+                    if previa_automatica_b3d:
+                        st.image(bytes(imagem_para_upload_b3d.getbuffer()), caption="Prévia criada a partir do modelo 3D", width=240)
                     registro_id_b3d = secrets.token_hex(12)
                     with st.spinner("Salvando imagem e arquivo 3D no armazenamento privado..."):
                         imagem_path_b3d = upload_private_3d_file(
-                            imagem_b3d,
+                            imagem_para_upload_b3d,
                             folder=f"modelos/{registro_id_b3d}/imagem",
                         )
                         arquivo_path_b3d = ""
@@ -33203,7 +33228,7 @@ if pagina_atual == "biblioteca_3d":
                     else:
                         try:
                             novo_b3d = _b3d_criar_registro(
-                                nome=nome_b3d,
+                                nome=nome_final_b3d,
                                 descricao=descricao_b3d,
                                 tempo_impressao=tempo_b3d,
                                 imagem_path=imagem_path_b3d,
