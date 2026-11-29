@@ -1,0 +1,30 @@
+# HF89 — Plano de contenção e continuidade sem impacto na produção
+
+Data de verificação: 29/11/2026. Registro operacional **sem credenciais, caminhos de achados históricos ou valores secretos**.
+
+## Evidências verificadas
+- HF88 incorporada em `main`; fluxo de testes e sincronização do rodapé executados com sucesso.
+- Repositório GitHub permanece **público**. API de rulesets retornou lista vazia na verificação anterior; tentativa de ler branch protection retornou 403, portanto essa consulta não prova o estado efetivo da proteção.
+- O scanner histórico HF88 sinalizou um padrão compatível com segredo Supabase em commit antigo; **não foi demonstrado que seja credencial autêntica ou ativa**. O scanner é baseado em padrões e tem limitações.
+- Workflow HF86 exige `repository.private == true`, `refs/heads/main` e `ref_protected == true`. Sua execução de backup de produção continua bloqueada no repositório público.
+- Supabase do projeto AlphaFest estava `ACTIVE_HEALTHY` na consulta. Advisor de segurança apontou `INFO: rls_enabled_no_policy` em `public.app_data`: RLS ativado e sem políticas. Isso pode ser intencional para arquitetura com acesso exclusivo por servidor; **não** alterar políticas ou GRANT sem avaliar fluxos e permissões. Documentação: https://supabase.com/docs/guides/database/database-linter?lint=0008_rls_enabled_no_policy
+- Backup interno de 08/09/2026 contém 26 documentos versus 38 no momento da HF88; falta `usuarios_config`. Recuperação de backup real integral ainda não comprovada.
+
+## Portões antes de qualquer mudança operacional
+1. **Triagem privada de segredo:** operador autorizado verifica falso positivo versus chave real, escopo, atividade, exposição, dependências e plano de resposta. Nunca copiar valor secreto para repositório, issue, PR, logs, chat ou relatório. Se confirmado, tratar como comprometido e rotacionar com continuidade, revogar chave anterior após verificação.
+2. **Mapeamento de consumidores:** identificar variáveis e local de configuração, sem ler/expor valores, no Streamlit, Supabase, Cloudflare Workers, GitHub Actions e outros serviços conectados. Identificar ordem de implantação e rollback para rotação.
+3. **Streamlit privado:** confirmar permissões GitHub App / deployment no Streamlit Cloud; documentar teste não destrutivo e rollback. Não alterar visibilidade antes da confirmação.
+4. **Proteção da main:** verificar recursos do plano GitHub e regras aplicáveis, exigir PR/CI e restringir pushes diretos. Conferir no painel de administração e na API com credencial autorizada.
+5. **Backups:** manter HF86 bloqueada até cumprir todos os requisitos. Uma exportação parcial de `app_data` não substitui backup PostgreSQL/Storage/Auth. Destino independente, retenção e restauração em homologação devem ser comprovados antes de declarar recuperação pronta.
+6. **Publicação:** quando houver alteração de código aprovada e incorporada, sincronizar `VERSAO`, `VERSAO.txt` e `RELEASE_INFO.json` com o sufixo HF89, validar workflow e rodapé carregado no Streamlit.
+
+## Checklist de aceite
+- [ ] Triagem privada concluída sem exposição de valores.
+- [ ] Se real, credencial rotacionada e consumidores testados sem interrupção.
+- [ ] Acesso do Streamlit a repo privado comprovado antes de mudar visibilidade.
+- [ ] Repositório privado e `main` protegida, verificações comprovadas.
+- [ ] HF86 continua bloqueado até storage independente e restauração real isolada.
+- [ ] Todos os três arquivos de versão e rodapé sincronizados após merge operacional.
+
+## O que este documento não faz
+Não consulta nem altera dados de clientes, pedidos, produtos, preços, orçamentos, armazenamento, credenciais, políticas RLS, branches protegidas, visibilidade, site Cloudflare ou backup. Não permite afirmar que a HF89 inteira foi concluída.
