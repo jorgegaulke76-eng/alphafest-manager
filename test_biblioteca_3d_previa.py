@@ -87,7 +87,7 @@ class Previa3DTests(unittest.TestCase):
         self.assertGreater(len(arquivo), 100)
         with patch.object(previa, "MAX_FILE_BYTES", 100):
             resultado = previa.gerar_previa_arquivo_3d("grande.3mf", arquivo)
-        self.assertTrue(resultado.startswith(b"\\x89PNG\\r\\n\\x1a\\n"))
+        self.assertTrue(resultado.startswith(b"\x89PNG\r\n\x1a\n"))
 
     def test_3mf_grande_sem_thumbnail_pede_imagem_manual(self):
         from unittest.mock import patch
