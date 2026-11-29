@@ -25,6 +25,14 @@ class GuardrailsHF89(unittest.TestCase):
         self.assertIn("git push", workflow)
         self.assertIn("VERSAO VERSAO.txt RELEASE_INFO.json", workflow)
 
+    def test_release_usa_pr_quando_main_protegida(self):
+        workflow = RELEASE.read_text(encoding="utf-8")
+        self.assertIn("if: github.event_name == 'push' && !github.ref_protected", workflow)
+        self.assertIn("if: github.event_name == 'push' && github.ref_protected", workflow)
+        self.assertIn("gh pr create --base main", workflow)
+        self.assertIn("pull-requests: write", workflow)
+        self.assertIn("git push origin \"$branch\"", workflow)
+
     def test_auditoria_preventiva_em_pull_request(self):
         workflow = AUDIT.read_text(encoding="utf-8")
         self.assertIn("pull_request:", workflow)
