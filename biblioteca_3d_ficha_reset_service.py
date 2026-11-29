@@ -48,3 +48,35 @@ def aplicar_reset_pendente(estado):
     # A troca da chave remonta os uploaders vazios com seguranca.
     estado[UPLOAD_GERACAO_KEY] = int(estado.get(UPLOAD_GERACAO_KEY, 0)) + 1
     return True
+
+# HF101: a selecao de outro arquivo inicia uma NOVA ficha,
+# mesmo que o cadastro anterior contenha textos editados manualmente.
+ULTIMO_MODELO_SELECIONADO_KEY = "biblioteca3d_modelo_selecionado_hf101"
+IMAGEM_GERACAO_KEY = "biblioteca3d_imagem_geracao_hf101"
+
+
+def assinatura_arquivo_3d(upload):
+    """Distingue arquivos com o mesmo nome/tamanho sem copiar conteudo inteiro."""
+    if upload is None:
+        return None
+    from hashlib import sha256
+    buf = upload.getbuffer()
+    size = len(buf)
+    h = sha256()
+    h.update(buf[:65536])
+    if size > 65536:
+        h.update(buf[-65536:])
+    return (str(upload.name), size, h.hexdigest())
+
+
+def iniciar_ficha_ao_trocar_arquivo(estado, assinatura):
+    """Limpa apenas dados do formulario; preserva modelo enviado e catalogo."""
+    anterior = estado.get(ULTIMO_MODELO_SELECIONADO_KEY)
+    if assinatura is None or assinatura == anterior:
+        return False
+    for key in (*FICHA_3D_WIDGET_KEYS, *FICHA_3D_AUTOMACAO_KEYS):
+        estado.pop(key, None)
+    estado[ULTIMO_MODELO_SELECIONADO_KEY] = assinatura
+    # Novo arquivo requer nova imagem opcional; o uploader 3D permanece intacto.
+    estado[IMAGEM_GERACAO_KEY] = int(estado.get(IMAGEM_GERACAO_KEY, 0)) + 1
+    return True
