@@ -1,7 +1,7 @@
 {
-  "version": "20.4.9-I8.13.5-HF53.3-HF8-HF65.24.61-HF96",
-  "created_at": "2026-11-29T18:25:40Z",
+  "version": "20.4.9-I8.13.5-HF53.3-HF8-HF65.24.61-HF97",
+  "created_at": "2026-11-29T18:34:33Z",
   "timezone": "America/Sao_Paulo",
-  "description": "HF96: sincronização automática após merge no GitHub.",
-  "source_commit": "eaabcdf9b5b9c1e76a94ace68c07eb4c41a0515d"
+  "description": "HF97: sincronização automática após merge no GitHub.",
+  "source_commit": "1dda2609217475c9c8f4943af88083363cf9b38a"
 }
