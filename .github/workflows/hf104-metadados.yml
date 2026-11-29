@@ -1,0 +1,27 @@
+name: AlphaFest HF104 - metadados geometricos 3D
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - biblioteca_3d_metadados_service.py
+      - test_hf104_metadados.py
+      - .github/workflows/hf104-metadados.yml
+  push:
+    branches: [feature/hf104-metadados-geometria-3d]
+permissions:
+  contents: read
+jobs:
+  validar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Dependencias geometricas
+        run: python -m pip install numpy
+      - name: Validar dimensoes sem producao
+        run: |
+          python -m py_compile biblioteca_3d_metadados_service.py test_hf104_metadados.py
+          python -m unittest -v test_hf104_metadados test_hf103_ficha_comercial test_hf101_troca_modelo
