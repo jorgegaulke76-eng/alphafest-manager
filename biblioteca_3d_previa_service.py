@@ -41,6 +41,7 @@ def _triangulos_stl(data: bytes):
     except UnicodeDecodeError as exc:
         raise Previa3DError("STL binario invalido.") from exc
     import re
+    import numpy as np
     values = re.findall(r"\bvertex\s+([-+\deE.]+)\s+([-+\deE.]+)\s+([-+\deE.]+)", text, re.I)
     if not values or len(values) % 3 or len(values) // 3 > MAX_TRIANGLES:
         raise Previa3DError("STL sem triangulos validos.")
@@ -84,7 +85,7 @@ def _thumbnail_embutida(zf: ZipFile):
     thumbs = [n for n in zf.namelist() if "thumbnail" in n.lower() and n.lower().endswith((".png", ".jpg", ".jpeg"))]
     for name in thumbs:
         entry = zf.getinfo(name)
-        if not 0 < entry.file_size <= MAX_THUMB_BYTES:
+        if not 0 < entry.file_size <= MAX_THUMB_BYTES or entry.compress_size > MAX_THUMB_BYTES:
             continue
         try:
             with Image.open(BytesIO(zf.read(name))) as img:
