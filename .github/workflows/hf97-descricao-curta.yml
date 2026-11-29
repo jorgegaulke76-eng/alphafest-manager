@@ -1,0 +1,28 @@
+name: AlphaFest HF97 - descricao curta 3D automatica
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - app.py
+      - biblioteca_3d_descricao_service.py
+      - test_hf97_descricao_curta.py
+      - .github/workflows/hf97-descricao-curta.yml
+  push:
+    branches: [feature/hf97-descricao-curta-automatica-3d]
+permissions:
+  contents: read
+jobs:
+  validar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Validar descricao e integridade
+        run: |
+          python -m py_compile app.py biblioteca_3d_descricao_service.py test_hf97_descricao_curta.py
+          python -m unittest -v test_hf97_descricao_curta

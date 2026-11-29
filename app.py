@@ -33149,6 +33149,24 @@ if pagina_atual == "biblioteca_3d":
                 else:
                     st.info("Este formato não oferece prévia automática. Selecione uma imagem manual.")
 
+            # HF97: sugestao quando o arquivo muda; nunca sobrescreve texto editado.
+            from biblioteca_3d_descricao_service import sugerir_descricao_curta as _b3d_sugerir_descricao
+            _desc_key_b3d = "biblioteca3d_descricao_curta_hf97"
+            _arquivo_desc_b3d = (
+                (str(arquivo_b3d.name), len(arquivo_b3d.getbuffer()))
+                if arquivo_b3d is not None else None
+            )
+            _last_file_key_b3d = "biblioteca3d_desc_ultimo_arquivo_hf97"
+            _auto_key_b3d = "biblioteca3d_desc_ultima_sugestao_hf97"
+            if _arquivo_desc_b3d is not None and st.session_state.get(_last_file_key_b3d) != _arquivo_desc_b3d:
+                _atual_desc_b3d = str(st.session_state.get(_desc_key_b3d) or "")
+                _anterior_auto_b3d = str(st.session_state.get(_auto_key_b3d) or "")
+                if not _atual_desc_b3d or _atual_desc_b3d == _anterior_auto_b3d:
+                    _nova_desc_b3d = _b3d_sugerir_descricao(arquivo_b3d.name)
+                    st.session_state[_desc_key_b3d] = _nova_desc_b3d
+                    st.session_state[_auto_key_b3d] = _nova_desc_b3d
+                st.session_state[_last_file_key_b3d] = _arquivo_desc_b3d
+
             with st.form("biblioteca_3d_novo_form", clear_on_submit=False):
                 st.markdown("#### Dados comerciais")
                 nc1_b3d, nc2_b3d = st.columns(2)
@@ -33158,7 +33176,7 @@ if pagina_atual == "biblioteca_3d":
                 custo_b3d = nc1_b3d.text_input("Custo (opcional)")
                 material_b3d = nc1_b3d.text_input("Material / composição", placeholder="Ex.: PLA")
                 tempo_producao_b3d = nc1_b3d.text_input("Tempo médio de produção", placeholder="Ex.: 2 horas")
-                descricao_curta_b3d = nc2_b3d.text_area("Descrição curta", height=95)
+                descricao_curta_b3d = nc2_b3d.text_area("Descrição curta (sugestão automática editável)", height=95, key=_desc_key_b3d, help="Sugestão gerada pelo nome do arquivo 3D; edite livremente. Não inventa características do produto.")
                 descricao_b3d = nc2_b3d.text_area(
                     "Descrição completa",
                     placeholder="Ex.: Zebra estilo tricô, ideal para lembrancinha ou decoração.",
@@ -33217,6 +33235,10 @@ if pagina_atual == "biblioteca_3d":
 
             if salvar_b3d:
                 erro_b3d = ""
+                if not str(descricao_curta_b3d or "").strip():
+                    descricao_curta_b3d = _b3d_sugerir_descricao(
+                        nome_b3d or (arquivo_b3d.name if arquivo_b3d is not None else "")
+                    )
                 nome_final_b3d = str(nome_b3d or "").strip()
                 imagem_para_upload_b3d = imagem_b3d
                 previa_automatica_b3d = False
