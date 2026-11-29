@@ -411,11 +411,11 @@ except Exception as _tempo_ciclo_import_exc:
     TEMPO_CICLO_IMPORT_ERROR = str(_tempo_ciclo_import_exc)
 try:
     from biblioteca_3d_previa_service import (
-    criar_upload_previa_3d as _b3d_criar_upload_previa,
-    nome_sugerido as _b3d_nome_sugerido,
-    Previa3DError as _b3d_previa_erro,
-)
-from biblioteca_3d_service import (
+        criar_upload_previa_3d as _b3d_criar_upload_previa,
+        nome_sugerido as _b3d_nome_sugerido,
+        Previa3DError as _b3d_previa_erro,
+    )
+    from biblioteca_3d_service import (
         arquivo_3d_valido as _b3d_arquivo_valido,
         imagem_valida as _b3d_imagem_valida,
         criar_registro as _b3d_criar_registro,
