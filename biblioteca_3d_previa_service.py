@@ -185,3 +185,10 @@ def salvar_previa_automatica(nome_arquivo: str, dados: bytes, salvar_imagem=None
     if not caminho:
         raise Previa3DError("Nao foi possivel salvar a previa. Envie a imagem manualmente.")
     return str(caminho)
+
+
+def criar_upload_previa_3d(nome_arquivo: str, dados: bytes):
+    """Gera o PNG como objeto compativel com o upload privado existente."""
+    png = gerar_previa_arquivo_3d(nome_arquivo, dados)
+    nome = nome_sugerido(nome_arquivo).replace(" ", "_") or "modelo_3d"
+    return _ImagemUpload(nome + "_previa.png", png)
