@@ -33111,6 +33111,44 @@ if pagina_atual == "biblioteca_3d":
                 for cat in _site_categorias_produto(_p_b3d)
                 if str(cat).strip() and normalizar_identidade_produto(cat) != normalizar_identidade_produto("IMPRESSÃO 3D")
             }, key=str.casefold)
+            st.markdown("#### Arquivos 3D")
+            bc1, bc2 = st.columns(2)
+            imagem_b3d = bc1.file_uploader(
+                "Imagem opcional (automática para STL/3MF)",
+                type=["png", "jpg", "jpeg", "webp"],
+                accept_multiple_files=False,
+                key="biblioteca3d_imagem_upload",
+                help="Uma única imagem para localizar rapidamente o modelo.",
+            )
+            arquivo_b3d = bc2.file_uploader(
+                "Arquivo 3D *",
+                type=["3mf", "stl", "obj", "step", "stp", "amf", "zip", "rar", "7z", "gcode", "bgcode"],
+                accept_multiple_files=False,
+                key="biblioteca3d_arquivo_upload",
+                help="Aceita projetos de impressão e pacotes comuns, incluindo 3MF e ZIP.",
+            )
+
+            # HF94: uploaders fora do formulario disparam rerun ao selecionar arquivo.
+            # A geracao de miniatura e apenas local; o salvamento exige clique separado.
+            if arquivo_b3d is not None or imagem_b3d is not None:
+                if imagem_b3d is not None:
+                    st.image(bytes(imagem_b3d.getbuffer()), caption="Imagem manual selecionada (prioridade no cadastro)", width=320)
+                    st.caption("Prévia local. A imagem só será enviada ao clicar em Salvar.")
+                elif str(getattr(arquivo_b3d, "name", "")).lower().endswith((".stl", ".3mf")):
+                    try:
+                        previa_automatica_ao_selecionar_b3d = _b3d_criar_upload_previa(
+                            arquivo_b3d.name,
+                            bytes(arquivo_b3d.getbuffer()),
+                        )
+                        st.image(bytes(previa_automatica_ao_selecionar_b3d.getbuffer()), caption=f"Imagem automática: {_b3d_nome_sugerido(arquivo_b3d.name)}", width=320)
+                        st.caption("Prévia automática local. Nenhum arquivo foi salvo ou enviado.")
+                    except (_b3d_previa_erro, OSError, ValueError) as exc:
+                        st.warning(f"Não foi possível gerar a miniatura: {str(exc)[:160]}. Selecione uma imagem manual.")
+                    except Exception:
+                        st.warning("Não foi possível gerar a miniatura automaticamente. Selecione uma imagem manual.")
+                else:
+                    st.info("Este formato não oferece prévia automática. Selecione uma imagem manual.")
+
             with st.form("biblioteca_3d_novo_form", clear_on_submit=False):
                 st.markdown("#### Dados comerciais")
                 nc1_b3d, nc2_b3d = st.columns(2)
@@ -33147,22 +33185,6 @@ if pagina_atual == "biblioteca_3d":
                 exibir_preco_b3d = sn2_b3d.checkbox("Mostrar preço no site", value=False)
                 destaque_b3d = sn3_b3d.checkbox("Destaque", value=False)
 
-                st.markdown("#### Arquivos 3D")
-                bc1, bc2 = st.columns(2)
-                imagem_b3d = bc1.file_uploader(
-                    "Imagem opcional (automática para STL/3MF)",
-                    type=["png", "jpg", "jpeg", "webp"],
-                    accept_multiple_files=False,
-                    key="biblioteca3d_imagem_upload",
-                    help="Uma única imagem para localizar rapidamente o modelo.",
-                )
-                arquivo_b3d = bc2.file_uploader(
-                    "Arquivo 3D *",
-                    type=["3mf", "stl", "obj", "step", "stp", "amf", "zip", "rar", "7z", "gcode", "bgcode"],
-                    accept_multiple_files=False,
-                    key="biblioteca3d_arquivo_upload",
-                    help="Aceita projetos de impressão e pacotes comuns, incluindo 3MF e ZIP.",
-                )
                 visualizar_b3d = st.form_submit_button(
                     "👁️ Visualizar imagem antes de salvar",
                     width="stretch",
