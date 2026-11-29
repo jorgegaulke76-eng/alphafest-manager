@@ -4,7 +4,7 @@ import struct
 import unittest
 from zipfile import ZipFile, ZIP_DEFLATED
 
-from biblioteca_3d_previa_service import gerar_previa_arquivo_3d, nome_sugerido, Previa3DError
+from biblioteca_3d_previa_service import gerar_previa_arquivo_3d, nome_sugerido, salvar_previa_automatica, Previa3DError
 
 
 def stl_binario():
@@ -51,6 +51,19 @@ class Previa3DTests(unittest.TestCase):
             with self.subTest(thumb=flag):
                 png = gerar_previa_arquivo_3d("modelo.3mf", arquivo_3mf(thumbnail=flag))
                 self.assertTrue(png.startswith(b"\\x89PNG\\r\\n\\x1a\\n"))
+
+    def test_adaptador_reutiliza_upload_existente(self):
+        capturado = {}
+        def salvar(upload):
+            capturado["nome"] = upload.name
+            capturado["mime"] = upload.type
+            capturado["dados"] = bytes(upload.getbuffer())
+            return "data:image/png;base64,exemplo"
+        path = salvar_previa_automatica("suporte_celular.stl", stl_binario(), salvar)
+        self.assertEqual(path, "data:image/png;base64,exemplo")
+        self.assertEqual(capturado["nome"], "suporte_celular_previa.png")
+        self.assertEqual(capturado["mime"], "image/png")
+        self.assertTrue(capturado["dados"].startswith(b"\\x89PNG"))
 
     def test_arquivos_inadequados_exigem_envio_manual(self):
         for nome, blob in [("modelo.step", b"x"), ("modelo.3mf", b"nao zip"), ("modelo.stl", b"x"), ("modelo.stl", b"x" * (32 * 1024 * 1024 + 1))]:
