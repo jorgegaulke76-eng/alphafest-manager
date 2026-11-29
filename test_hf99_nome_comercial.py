@@ -7,7 +7,7 @@ from biblioteca_3d_ficha_service import ficha_sugerida, aplicar_sugestoes
 
 class TestHF99NomeComercial(unittest.TestCase):
     def test_nome_comercial_muda_sugestoes_automaticas(self):
-        estado={"n":"Chaveiro Harry Potter","curta":"Antiga","completa":"Texto manual","tags":"antigas","auto_curta":"Antiga","auto_tags":"antigas"}
+        estado={"n":"Chaveiro Harry Potter","curta":"Antiga","completa":"Texto manual","tags":"antigas","auto_descricao_curta":"Antiga","auto_palavras_chave":"antigas"}
         campos={"descricao_curta":"curta","descricao_completa":"completa","palavras_chave":"tags"}
         aplicar_sugestoes(estado,campos,ficha_sugerida(estado["n"]),"auto_")
         self.assertIn("Chaveiro Harry Potter",estado["curta"])
