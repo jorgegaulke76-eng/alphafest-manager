@@ -53,37 +53,58 @@ def _triangulos_stl(data: bytes):
 
 
 def _triangulos_3mf(zf: ZipFile):
+    """Busca malhas em todos os componentes 3MF, nao so no primeiro .model.
+
+    Projetos de fatiadores podem guardar a montagem principal em um arquivo
+    XML sem triangulos e as pecas reais em 3D/Objects/*.model.
+    """
     import numpy as np
-    models = [n for n in zf.namelist() if n.lower().endswith(".model") and n.lower().startswith("3d/")]
+    models = [
+        n for n in zf.namelist()
+        if n.lower().endswith(".model") and n.lower().startswith("3d/")
+    ]
     if not models:
         raise Previa3DError("3MF nao possui geometria de modelo.")
-    mesh_name = models[0]
-    if zf.getinfo(mesh_name).file_size > MAX_FILE_BYTES:
-        raise Previa3DError("Modelo 3MF excede limite.")
-    try:
-        root = ET.fromstring(zf.read(mesh_name))
-        meshes = root.findall(".//{*}mesh")
-        triangles = []
-        for mesh in meshes:
+    triangles = []
+    for model_name in models:
+        entry = zf.getinfo(model_name)
+        if entry.file_size > MAX_FILE_BYTES:
+            continue
+        try:
+            root = ET.fromstring(zf.read(model_name))
+        except ET.ParseError:
+            continue
+        for mesh in root.findall(".//{*}mesh"):
             verts = mesh.findall("./{*}vertices/{*}vertex")
             tris = mesh.findall("./{*}triangles/{*}triangle")
             if len(tris) + len(triangles) > MAX_TRIANGLES:
                 raise Previa3DError("Modelo 3MF complexo demais.")
-            xyz = [(float(v.attrib["x"]), float(v.attrib["y"]), float(v.attrib["z"])) for v in verts]
-            for t in tris:
-                triangles.append([xyz[int(t.attrib[k])] for k in ("v1", "v2", "v3")])
-        if not triangles:
-            raise Previa3DError("3MF sem malha triangular simples; use imagem manual.")
-        return np.asarray(triangles, dtype=np.float64)
-    except (ET.ParseError, KeyError, IndexError, ValueError) as exc:
-        if isinstance(exc, Previa3DError):
-            raise
-        raise Previa3DError("Geometria 3MF invalida.") from exc
+            try:
+                xyz = [(float(v.attrib["x"]), float(v.attrib["y"]), float(v.attrib["z"])) for v in verts]
+                for tri in tris:
+                    triangles.append([xyz[int(tri.attrib[k])] for k in ("v1", "v2", "v3")])
+            except (KeyError, IndexError, ValueError, OverflowError) as exc:
+                raise Previa3DError("Geometria 3MF invalida.") from exc
+    if not triangles:
+        raise Previa3DError("3MF sem malha triangular simples; use imagem manual.")
+    return np.asarray(triangles, dtype=np.float64)
 
 
 def _thumbnail_embutida(zf: ZipFile):
     from PIL import Image
-    thumbs = [n for n in zf.namelist() if "thumbnail" in n.lower() and n.lower().endswith((".png", ".jpg", ".jpeg"))]
+    # Os fatiadores tambem usam nomes como Metadata/plate_1.png
+    # e Metadata/preview.png. Nao tratar imagens arbitrarias como capa.
+    thumbs = [
+        n for n in zf.namelist()
+        if n.lower().endswith((".png", ".jpg", ".jpeg"))
+        and (
+            "thumbnail" in n.lower()
+            or (
+                n.lower().startswith("metadata/")
+                and Path(n).stem.lower().startswith(("plate_", "preview", "cover"))
+            )
+        )
+    ]
     for name in thumbs:
         entry = zf.getinfo(name)
         if not 0 < entry.file_size <= MAX_THUMB_BYTES or entry.compress_size > MAX_THUMB_BYTES:
