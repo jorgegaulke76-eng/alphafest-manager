@@ -33019,6 +33019,16 @@ if pagina_atual == "biblioteca_3d":
                         st.dataframe(resumo_subcategorias_hf131, hide_index=True, use_container_width=True)
                     else:
                         st.info("Nenhum produto 3D cadastrado para resumir.")
+                # HF132: selecionar subcategoria e mostrar as pendencias na lista
+                # principal, que ja oferece abertura direta do editor HF124.
+                opcoes_subcategorias_hf132 = ["Todas"] + [
+                    item["Subcategoria"] for item in resumo_subcategorias_hf131
+                ]
+                filtro_subcategoria_hf132 = st.selectbox(
+                    "Subcategoria para conferir pendências",
+                    opcoes_subcategorias_hf132,
+                    key="hf132_subcategoria_pendencias",
+                )
                 filtro_hf123 = st.selectbox(
                     "Filtrar pendências", [
                         "Todas", "Sincronizacao e ficha", "Sincronizacao",
@@ -33033,6 +33043,12 @@ if pagina_atual == "biblioteca_3d":
                     help="Inclui fichas com sincronização pendente; não modifica os produtos.",
                 )
                 linhas_visiveis_hf123 = filtrar_pendencias_3d(linhas_hf123, filtro_hf123, busca_hf123)
+                from catalogo_3d_central_pendencias_hf123 import filtrar_subcategoria_pendente_3d
+                if filtro_subcategoria_hf132 != "Todas":
+                    linhas_visiveis_hf123 = filtrar_subcategoria_pendente_3d(
+                        linhas_visiveis_hf123, filtro_subcategoria_hf132,
+                        apenas_pendentes=True,
+                    )
                 if apenas_incompletas_hf129:
                     linhas_visiveis_hf123 = somente_fichas_incompletas_3d(linhas_visiveis_hf123)
                 # HF130: a ordenacao e apenas visual e respeita os filtros.
