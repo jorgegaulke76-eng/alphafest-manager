@@ -32994,6 +32994,28 @@ if pagina_atual == "biblioteca_3d":
                 st.dataframe(linhas_hf122, hide_index=True, use_container_width=True)
                 st.caption("A conferência não publica produtos e não modifica os valores registrados.")
 
+            # HF123: visao unificada somente leitura, independente dos paineis HF121/122.
+            from catalogo_3d_central_pendencias_hf123 import (
+                central_pendencias_3d, filtrar_pendencias_3d
+            )
+            with st.expander("📋 Central de Pendências do Catálogo 3D (HF123)", expanded=False):
+                st.caption("Consolida metadados do Catálogo Oficial e fichas comerciais. Não confirma publicação no site.")
+                linhas_hf123 = central_pendencias_3d(biblioteca_b3d, carregar_catalogo())
+                total_hf123 = len(linhas_hf123)
+                pendentes_hf123 = sum(1 for linha_hf123 in linhas_hf123 if linha_hf123["Prioridade"] != "Sem pendencia obrigatoria")
+                st.caption(f"Produtos: {total_hf123} · Com pendências: {pendentes_hf123} · Sem pendências obrigatórias: {total_hf123 - pendentes_hf123}")
+                filtro_hf123 = st.selectbox(
+                    "Filtrar pendências", [
+                        "Todas", "Sincronizacao e ficha", "Sincronizacao",
+                        "Ficha comercial", "Sem pendencia obrigatoria",
+                    ], key="hf123_filtro_pendencias"
+                )
+                busca_hf123 = st.text_input("Buscar produto ou ID", key="hf123_busca_pendencias")
+                linhas_visiveis_hf123 = filtrar_pendencias_3d(linhas_hf123, filtro_hf123, busca_hf123)
+                st.caption(f"Exibindo {len(linhas_visiveis_hf123)} produto(s). Preço sob consulta não é erro.")
+                st.dataframe(linhas_visiveis_hf123, hide_index=True, use_container_width=True)
+                st.caption("Para corrigir pendências, use Editar ou Sincronizar no produto e confira antes de publicar.")
+
             if st.button("🔄 Sincronizar Catálogo 3D → Propostas e Site", type="primary", width="stretch", key="biblioteca3d_sync_site_hf657"):
                 catalogo_sync_b3d = carregar_catalogo()
                 criados_b3d = atualizados_b3d = falhas_b3d = pulados_dup_b3d = 0
