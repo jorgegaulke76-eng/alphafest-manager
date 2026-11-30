@@ -7,6 +7,8 @@ on:
       - biblioteca_3d_selo_service.py
       - test_hf111_integracao.py
       - test_hf114_selo_padrao.py
+      - catalogo_3d_diagnostico_hf121.py
+      - test_hf121_diagnostico.py
       - .github/workflows/hf114-selo-padronizado.yml
   push:
     branches: [feature/hf114-selo-simbolo-todas-imagens-3d]
@@ -26,4 +28,4 @@ jobs:
       - name: Validar selo no catalogo sem alterar originals
         run: |
           python -m py_compile app.py biblioteca_3d_selo_service.py
-          python -m unittest -v test_hf114_selo_padrao test_hf111_selo test_hf111_integracao test_hf113_seletor test_hf101_troca_modelo
+          python -m unittest -v test_hf121_diagnostico test_hf114_selo_padrao test_hf111_selo test_hf111_integracao test_hf113_seletor test_hf101_troca_modelo
