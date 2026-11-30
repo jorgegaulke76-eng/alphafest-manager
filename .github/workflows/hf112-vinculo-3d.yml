@@ -1,0 +1,28 @@
+name: AlphaFest HF112 - consulta 3D em oportunidades
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - app.py
+      - central_oportunidades.py
+      - oportunidades_3d_vinculo_service.py
+      - test_hf112_vinculo.py
+      - test_hf112_integracao.py
+      - .github/workflows/hf112-vinculo-3d.yml
+  push:
+    branches: [feature/hf112-vinculo-explicito-3d]
+permissions:
+  contents: read
+jobs:
+  validar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Validar consulta sem escrita
+        run: |
+          python -m py_compile app.py central_oportunidades.py oportunidades_3d_vinculo_service.py
+          python -m unittest -v test_hf112_vinculo test_hf112_integracao test_hf111_selo test_hf101_troca_modelo
