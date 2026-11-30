@@ -1,0 +1,27 @@
+name: AlphaFest HF110 - conferencia comercial 3D
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - app.py
+      - biblioteca_3d_prontidao_service.py
+      - test_hf110_prontidao.py
+      - test_hf110_integracao.py
+      - .github/workflows/hf110-prontidao.yml
+  push:
+    branches: [feature/hf110-prontidao-comercial-3d]
+permissions:
+  contents: read
+jobs:
+  validar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Testar painel somente leitura e regressoes
+        run: |
+          python -m py_compile app.py biblioteca_3d_prontidao_service.py
+          python -m unittest -v test_hf110_prontidao test_hf110_integracao test_hf109_filtros test_hf108_integracao_simulador test_hf101_troca_modelo

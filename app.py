@@ -33434,6 +33434,22 @@ if pagina_atual == "biblioteca_3d":
                                     "Os uploads foram removidos para não deixar um registro incompleto."
                                 )
 
+        # HF110: conferencia comercial somente leitura, sem criar clientes ou oportunidades.
+        from biblioteca_3d_prontidao_service import resumir_prontidao_3d as _b3d_resumir_prontidao
+        with st.expander("📋 Conferência comercial dos modelos 3D", expanded=False):
+            _b3d_prontidao = _b3d_resumir_prontidao(biblioteca_b3d)
+            _bp1, _bp2, _bp3 = st.columns(3)
+            _bp1.metric("Modelos no acervo", _b3d_prontidao["total"])
+            _bp2.metric("Fichas completas para conferência", _b3d_prontidao["completos"])
+            _bp3.metric("Preços a confirmar", _b3d_prontidao["preco_pendente"])
+            st.caption("Somente leitura. Ficha completa não significa venda ou orçamento. "
+                       "Nenhum contato, oportunidade ou produto é criado automaticamente.")
+            _b3d_pendentes = [item for item in _b3d_prontidao["itens"] if item["pendencias"]]
+            for _b3d_pend in _b3d_pendentes[:30]:
+                st.write(f"• {_b3d_pend['nome']}: {', '.join(_b3d_pend['pendencias'])}")
+            if len(_b3d_pendentes) > 30:
+                st.caption(f"Exibindo 30 de {len(_b3d_pendentes)} fichas para conferir.")
+
         st.markdown("### 📚 Arquivos salvos")
         busca_b3d = st.text_input(
             "Pesquisar no Catálogo 3D",
