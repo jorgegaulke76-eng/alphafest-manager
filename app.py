@@ -33014,7 +33014,34 @@ if pagina_atual == "biblioteca_3d":
                 linhas_visiveis_hf123 = filtrar_pendencias_3d(linhas_hf123, filtro_hf123, busca_hf123)
                 st.caption(f"Exibindo {len(linhas_visiveis_hf123)} produto(s). Preço sob consulta não é erro.")
                 st.dataframe(linhas_visiveis_hf123, hide_index=True, use_container_width=True)
-                st.caption("Para corrigir pendências, use Editar ou Sincronizar no produto e confira antes de publicar.")
+                from catalogo_3d_editor_hf124 import ids_editaveis
+                ids_validos_hf124 = ids_editaveis(biblioteca_b3d)
+                linhas_editaveis_hf124 = {
+                    linha["ID"]: linha["Produto 3D"]
+                    for linha in linhas_visiveis_hf123
+                    if linha.get("ID") in ids_validos_hf124
+                }
+                if linhas_editaveis_hf124:
+                    escolha_hf124 = st.selectbox(
+                        "Escolher produto existente para corrigir",
+                        [""] + list(linhas_editaveis_hf124),
+                        format_func=lambda codigo: (
+                            f"{linhas_editaveis_hf124.get(codigo, '')} · {codigo}"
+                            if codigo else "Selecione um produto"
+                        ),
+                        key="hf124_selecionar_pendencia",
+                    )
+                    if st.button(
+                        "✏️ Abrir edição do produto selecionado",
+                        disabled=not bool(escolha_hf124),
+                        key="hf124_abrir_editor",
+                    ):
+                        st.session_state["_biblioteca3d_editar_id"] = escolha_hf124
+                        st.session_state["_biblioteca3d_destacar_id_hf124"] = escolha_hf124
+                        st.rerun()
+                else:
+                    st.caption("Não há produtos com ID único nesta seleção para abrir edição.")
+                st.caption("A seleção apenas abre o editor já existente; salve manualmente as alterações desejadas.")
 
             if st.button("🔄 Sincronizar Catálogo 3D → Propostas e Site", type="primary", width="stretch", key="biblioteca3d_sync_site_hf657"):
                 catalogo_sync_b3d = carregar_catalogo()
@@ -33540,9 +33567,18 @@ if pagina_atual == "biblioteca_3d":
             biblioteca_b3d, termo=busca_b3d, formato=formato_busca_b3d,
             subcategoria=categoria_busca_b3d, publicacao=publicacao_busca_b3d,
         )
+        # HF124: exibir o item selecionado mesmo se os filtros de busca o esconderem.
+        from catalogo_3d_editor_hf124 import priorizar_modelo_para_edicao
+        destaque_hf124 = st.session_state.get("_biblioteca3d_destacar_id_hf124")
+        if destaque_hf124:
+            modelos_b3d = priorizar_modelo_para_edicao(
+                modelos_b3d, biblioteca_b3d, destaque_hf124
+            )
         if not modelos_b3d:
             st.info("Nenhum modelo 3D encontrado." if biblioteca_b3d else "Seu Catálogo 3D ainda está vazio.")
         else:
+            if destaque_hf124:
+                st.info("O produto escolhido na Central de Pendências aparece primeiro abaixo, com o editor aberto.")
             st.caption(f"{len(modelos_b3d)} modelo(s) encontrado(s).")
             for _idx_b3d, modelo_b3d in enumerate(modelos_b3d[:100]):
                 _id_b3d = str(modelo_b3d.get("id") or f"item{_idx_b3d}")
