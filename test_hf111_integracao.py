@@ -12,7 +12,7 @@ class TestHF111Integracao(unittest.TestCase):
         bloco = src[start:end]
         self.assertIn('caminho = str(modelo.get("imagem_path") or "").strip()', bloco)
         self.assertIn('copia = aplicar_selo_alphafest(original)', bloco)
-        self.assertIn('SeloAlphaFestHF118', bloco)
+        self.assertIn('SeloAlphaFestHF119', bloco)
         self.assertIn('return anteriores[0], True', bloco)
         self.assertNotIn('delete_private_3d_file(', bloco)
         self.assertIn('"SeloAlphaFestHF111": bool(selo_alphafest_aplicado)', src)
