@@ -67,3 +67,27 @@ def filtrar_pendencias_3d(linhas, filtro="Todas", busca=""):
         and (not termo or termo in str(linha.get("Produto 3D") or "").casefold()
              or termo in str(linha.get("ID") or "").casefold())
     ]
+
+
+def indicadores_central_3d(linhas):
+    """HF127: quatro indicadores consolidados da fotografia atual, sem mutacao.
+
+    Fichas completas podem ter sincronizacao pendente. Por isso, os totais
+    comerciais somam o total, e a sincronizacao e uma dimensao independente.
+    'Preco sob consulta' nao torna uma ficha incompleta.
+    """
+    registros = [linha for linha in (linhas or []) if isinstance(linha, dict)]
+    incompletas = sum(
+        linha.get("Ficha comercial") == "Revisar ficha"
+        for linha in registros
+    )
+    sincronizacoes_pendentes = sum(
+        linha.get("Sincronização") != "Selo HF120 registrado"
+        for linha in registros
+    )
+    return {
+        "Total de produtos 3D": len(registros),
+        "Fichas completas": len(registros) - incompletas,
+        "Fichas incompletas": incompletas,
+        "Sincronizações pendentes": sincronizacoes_pendentes,
+    }
