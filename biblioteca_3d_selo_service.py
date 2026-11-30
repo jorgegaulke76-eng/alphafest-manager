@@ -1,4 +1,4 @@
-"""HF114: selo comercial AlphaFest em COPIAS de visualizacao de modelos 3D.
+"""HF115: selo comercial AlphaFest em COPIAS de visualizacao de modelos 3D.
 
 Nao altera bytes do 3MF/STL nem a foto de origem. Creditos/licencas do
 criador continuam sujeitos as respectivas condicoes e nao sao transferidos.
@@ -32,20 +32,13 @@ def aplicar_selo_alphafest(dados: bytes, *, logo_path: str | Path | None = None)
         logo = marca.convert("RGBA")
         if not logo.getbbox():
             raise ValueError("Logo sem conteudo.")
-        # Area fixa no canto: cobre o selo da miniatura sem afetar o produto.
+        # HF115: manter geometria e tamanho do simbolo, sem desenhar placa branca.
         largura_selo = max(64, int(base.width * 0.33))
         altura_selo = max(44, int(base.height * 0.29))
         margem = max(2, int(min(base.size) * 0.008))
         logo.thumbnail((largura_selo - 2*margem, altura_selo - 2*margem), Image.Resampling.LANCZOS)
         x0 = base.width - largura_selo
         y0 = 0
-        from PIL import ImageDraw
-        draw = ImageDraw.Draw(base, "RGBA")
-        draw.rounded_rectangle(
-            (x0, y0, base.width, altura_selo),
-            radius=max(4, margem),
-            fill=(255, 255, 255, 247),
-        )
         x_logo = x0 + (largura_selo - logo.width)//2
         y_logo = y0 + (altura_selo - logo.height)//2
         base.alpha_composite(logo, (x_logo, y_logo))

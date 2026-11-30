@@ -21,7 +21,25 @@ class TestHF114(unittest.TestCase):
         self.assertEqual(original,data.getvalue())
         with Image.open(BytesIO(saida)) as img:
             self.assertEqual(img.size,(480,360))
-            self.assertNotEqual(img.getpixel((475,3)),(150,160,170))
+            self.assertEqual(img.getpixel((475,3)),(150,160,170))
+
+    def test_simbolo_transparente_sem_placa_branca(self):
+        from tempfile import TemporaryDirectory
+        with TemporaryDirectory() as tmp:
+            logo_path = Path(tmp) / "simbolo.png"
+            logo = Image.new("RGBA", (120, 120), (0, 0, 0, 0))
+            for y in range(20, 100):
+                for x in range(20, 100):
+                    logo.putpixel((x, y), (0, 90, 210, 255))
+            logo.save(logo_path)
+            original_buf = BytesIO()
+            Image.new("RGB", (480, 360), (80, 95, 110)).save(original_buf, "PNG")
+            original = original_buf.getvalue()
+            saida = aplicar_selo_alphafest(original, logo_path=logo_path)
+            self.assertEqual(original, original_buf.getvalue())
+            with Image.open(BytesIO(saida)) as img:
+                self.assertEqual(img.getpixel((475, 3)), (80, 95, 110))
+                self.assertEqual(img.getpixel((420, 50)), (0, 90, 210))
 
     def test_publicacao_todos_modelos_com_imagem_privada(self):
         app=Path("app.py").read_text(encoding="utf-8")
