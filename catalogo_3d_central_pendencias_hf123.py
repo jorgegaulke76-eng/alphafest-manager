@@ -104,3 +104,41 @@ def somente_fichas_incompletas_3d(linhas):
         dict(linha) for linha in (linhas or []) if isinstance(linha, dict)
         and linha.get("Ficha comercial") == "Revisar ficha"
     ]
+
+
+# HF130: classificacao operacional consultiva; nao representa prazo ou SLA.
+NIVEIS_URGENCIA_HF130 = {
+    "Sincronizacao e ficha": ("Alta", 0),
+    "Ficha comercial": ("Media - ficha", 1),
+    "Sincronizacao": ("Media - sincronizacao", 2),
+    "Sem pendencia obrigatoria": ("Conferida", 3),
+}
+
+
+def ordenar_pendencias_por_urgencia_3d(linhas):
+    """Ordena copias sem alterar a origem e preserva ordem entre empates.
+
+    A combinacao das duas pendencias vem primeiro, seguida por correcoes
+    comerciais, sincronizacao isolada e fichas conferidas. Quantidade de
+    campos pendentes desempata apenas dentro da mesma prioridade.
+    """
+    registros = [dict(linha) for linha in (linhas or []) if isinstance(linha, dict)]
+
+    def chave(linha):
+        nivel = NIVEIS_URGENCIA_HF130.get(
+            linha.get("Prioridade"), ("Revisar classificacao", 4)
+        )[1]
+        try:
+            campos = max(0, int(linha.get("Campos comerciais pendentes") or 0))
+        except (TypeError, ValueError):
+            campos = 0
+        return (nivel, -campos)
+
+    return sorted(registros, key=chave)
+
+
+def urgencia_pendencia_3d(linha):
+    """Rotulo explicativo sem gravar nem atribuir urgencia real ao cliente."""
+    return NIVEIS_URGENCIA_HF130.get(
+        (linha or {}).get("Prioridade"), ("Revisar classificacao", 4)
+    )[0]
