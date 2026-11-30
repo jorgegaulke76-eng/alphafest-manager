@@ -1,0 +1,53 @@
+"""HF123: central consolidada de pendencias do Catalogo 3D, somente leitura.
+
+Une diagnosticos de sincronizacao e comercial por posicao do modelo original.
+Nao grava banco, nao baixa arquivos privados e nao publica produtos.
+"""
+from __future__ import annotations
+
+from catalogo_3d_diagnostico_hf121 import diagnosticar_catalogo_3d
+from catalogo_3d_conferencia_comercial_hf122 import diagnosticar_fichas_3d
+
+
+def central_pendencias_3d(modelos, catalogo):
+    """Une resultados na mesma ordem, sem associar produtos pelo nome duplicado."""
+    lista = [m for m in (modelos or []) if isinstance(m, dict)]
+    sync = diagnosticar_catalogo_3d(lista, catalogo)
+    fichas = diagnosticar_fichas_3d(lista)
+    linhas = []
+    for modelo, estado_sync, ficha in zip(lista, sync, fichas):
+        estado = estado_sync["Situacao"]
+        comercial = ficha["Situação comercial"]
+        pendente_sync = estado != "Selo HF120 registrado"
+        pendente_ficha = comercial == "Revisar ficha"
+        # Preco sob consulta e uma escolha comercial, nao uma pendencia obrigatoria.
+        if pendente_sync and pendente_ficha:
+            prioridade = "Sincronizacao e ficha"
+        elif pendente_sync:
+            prioridade = "Sincronizacao"
+        elif pendente_ficha:
+            prioridade = "Ficha comercial"
+        else:
+            prioridade = "Sem pendencia obrigatoria"
+        linhas.append({
+            "ID": str(modelo.get("id") or "").strip(),
+            "Produto 3D": estado_sync["Produto 3D"],
+            "Prioridade": prioridade,
+            "Sincronização": estado,
+            "Ficha comercial": comercial,
+            "Preço": ficha["Preço"],
+            "Detalhes": ficha["Pendências"],
+        })
+    return linhas
+
+
+def filtrar_pendencias_3d(linhas, filtro="Todas", busca=""):
+    """Filtra so os dados apresentados, sem alterar resultados armazenados."""
+    termo = str(busca or "").strip().casefold()
+    opcao = str(filtro or "Todas")
+    return [
+        dict(linha) for linha in (linhas or [])
+        if (opcao == "Todas" or linha.get("Prioridade") == opcao)
+        and (not termo or termo in str(linha.get("Produto 3D") or "").casefold()
+             or termo in str(linha.get("ID") or "").casefold())
+    ]
