@@ -33,7 +33,10 @@ def diagnosticar_fichas_3d(modelos):
             pendencias.append("Descrição pendente")
         if not _preenchido(comercial.get("Subcategoria")):
             pendencias.append("Subcategoria não definida")
-        imagem = modelo.get("imagem_path") or modelo.get("imagem_publica") or (comercial.get("Imagens") or [None])[0]
+        imagens = comercial.get("Imagens") or []
+        if isinstance(imagens, str):
+            imagens = [imagens]
+        imagem = modelo.get("imagem_path") or modelo.get("imagem_publica") or (imagens[0] if imagens else None)
         if not _preenchido(imagem):
             pendencias.append("Sem imagem cadastrada")
         linhas.append({
