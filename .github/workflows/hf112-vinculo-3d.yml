@@ -22,6 +22,8 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - name: Instalar dependencias de regressao
+        run: python -m pip install pillow
       - name: Validar consulta sem escrita
         run: |
           python -m py_compile app.py central_oportunidades.py oportunidades_3d_vinculo_service.py
