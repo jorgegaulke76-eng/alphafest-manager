@@ -1,4 +1,4 @@
-"""HF118: selo comercial AlphaFest em COPIAS de visualizacao de modelos 3D.
+"""HF119: selo comercial AlphaFest em COPIAS de visualizacao de modelos 3D.
 
 Nao altera bytes do 3MF/STL nem a foto de origem. Creditos/licencas do
 criador continuam sujeitos as respectivas condicoes e nao sao transferidos.
@@ -41,7 +41,8 @@ def aplicar_selo_alphafest(dados: bytes, *, logo_path: str | Path | None = None)
         # HF118: ancorar pelo limite externo do proprio simbolo, nao pela area
         # reservada. Parte superior e direita ficam levemente fora da foto.
         x_logo = base.width - logo.width + int(base.width * 0.025)
-        y_logo = -int(base.height * 0.025)
+        # HF119: subir somente no eixo Y; manter escala e posicao X da HF118.
+        y_logo = -int(base.height * 0.055)
         base.alpha_composite(logo, (x_logo, y_logo))
         buffer = BytesIO()
         base.convert("RGB").save(buffer, "PNG", optimize=True)

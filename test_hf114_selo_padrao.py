@@ -12,6 +12,7 @@ class TestHF114(unittest.TestCase):
         self.assertIn('logo_novo_alphafest.png', fonte)
         self.assertNotIn('logo_wordmark_transparent.png',fonte)
         self.assertIn('base.width * 0.40', fonte)
+        self.assertIn('y_logo = -int(base.height * 0.055)', fonte)
 
     def test_copia_nao_altera_original(self):
         data=BytesIO()
@@ -49,12 +50,12 @@ class TestHF114(unittest.TestCase):
         bloco=app[a:b]
         self.assertIn('copia = aplicar_selo_alphafest(original)', bloco)
         self.assertNotIn('origem_automatica_3d(', bloco)
-        self.assertIn('SeloAlphaFestHF118',bloco)
+        self.assertIn('SeloAlphaFestHF119',bloco)
         self.assertIn('return anteriores[0], True',bloco)
         self.assertIn('if not caminho:',bloco)
         self.assertIn('if not original:',bloco)
         self.assertNotIn('delete_private_3d_file(',bloco)
-        self.assertIn('"SeloAlphaFestHF118": bool(selo_alphafest_aplicado)',app)
+        self.assertIn('"SeloAlphaFestHF119": bool(selo_alphafest_aplicado)',app)
 
 if __name__=="__main__":
     unittest.main()
