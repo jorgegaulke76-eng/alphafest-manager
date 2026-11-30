@@ -14,7 +14,7 @@ class TestHF111(unittest.TestCase):
         self.assertEqual(src.getvalue(),original)
         with Image.open(BytesIO(resultado)) as final:
             self.assertEqual(final.size,(400,300))
-            self.assertNotEqual(final.convert("RGB").getpixel((395,10)),(240,240,240))
+            self.assertNotEqual(final.convert("RGB").getpixel((385,18)),(240,240,240))
 
     def test_automatico_e_manual(self):
         self.assertTrue(origem_automatica_3d("2026_nome_previa.png"))
