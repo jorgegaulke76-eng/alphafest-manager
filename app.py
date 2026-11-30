@@ -33001,9 +33001,15 @@ if pagina_atual == "biblioteca_3d":
             with st.expander("📋 Central de Pendências do Catálogo 3D (HF123)", expanded=False):
                 st.caption("Consolida metadados do Catálogo Oficial e fichas comerciais. Não confirma publicação no site.")
                 linhas_hf123 = central_pendencias_3d(biblioteca_b3d, carregar_catalogo())
-                total_hf123 = len(linhas_hf123)
-                pendentes_hf123 = sum(1 for linha_hf123 in linhas_hf123 if linha_hf123["Prioridade"] != "Sem pendencia obrigatoria")
-                st.caption(f"Produtos: {total_hf123} · Com pendências: {pendentes_hf123} · Sem pendências obrigatórias: {total_hf123 - pendentes_hf123}")
+                # HF128: indicadores HF127 da leitura atual; sem gravação no banco.
+                from catalogo_3d_central_pendencias_hf123 import indicadores_central_3d
+                indicadores_hf128 = indicadores_central_3d(linhas_hf123)
+                colunas_hf128 = st.columns(4)
+                for coluna_hf128, (rotulo_hf128, valor_hf128) in zip(
+                    colunas_hf128, indicadores_hf128.items()
+                ):
+                    coluna_hf128.metric(rotulo_hf128, valor_hf128)
+                st.caption("Fichas comerciais e sincronização são indicadores independentes. Preço sob consulta não é pendência obrigatória.")
                 filtro_hf123 = st.selectbox(
                     "Filtrar pendências", [
                         "Todas", "Sincronizacao e ficha", "Sincronizacao",
