@@ -32,23 +32,23 @@ def aplicar_selo_alphafest(dados: bytes, *, logo_path: str | Path | None = None)
         logo = marca.convert("RGBA")
         if not logo.getbbox():
             raise ValueError("Logo sem conteudo.")
-        # Selo discreto, usando a marca real e sem reconstruir suas letras.
-        limite_w = max(48, int(base.width * 0.22))
-        limite_h = max(28, int(base.height * 0.19))
-        logo.thumbnail((limite_w, limite_h), Image.Resampling.LANCZOS)
-        margem = max(4, int(min(base.size) * 0.025))
-        pad = max(3, int(min(base.size) * 0.012))
-        x = max(0, base.width - logo.width - margem - pad)
-        y = margem
-        # Fundo claro facilita leitura sobre miniaturas com outros simbolos.
+        # Area fixa no canto: cobre o selo da miniatura sem afetar o produto.
+        largura_selo = max(56, int(base.width * 0.27))
+        altura_selo = max(40, int(base.height * 0.23))
+        margem = max(2, int(min(base.size) * 0.008))
+        logo.thumbnail((largura_selo - 2*margem, altura_selo - 2*margem), Image.Resampling.LANCZOS)
+        x0 = base.width - largura_selo
+        y0 = 0
         from PIL import ImageDraw
         draw = ImageDraw.Draw(base, "RGBA")
         draw.rounded_rectangle(
-            (x-pad, y-pad, min(base.width, x+logo.width+pad), min(base.height,y+logo.height+pad)),
-            radius=max(3,pad),
-            fill=(255,255,255,241),
+            (x0, y0, base.width, altura_selo),
+            radius=max(4, margem),
+            fill=(255, 255, 255, 247),
         )
-        base.alpha_composite(logo, (x,y))
+        x_logo = x0 + (largura_selo - logo.width)//2
+        y_logo = y0 + (altura_selo - logo.height)//2
+        base.alpha_composite(logo, (x_logo, y_logo))
         buffer = BytesIO()
         base.convert("RGB").save(buffer, "PNG", optimize=True)
         return buffer.getvalue()
