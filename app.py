@@ -32998,8 +32998,15 @@ if pagina_atual == "biblioteca_3d":
             from catalogo_3d_central_pendencias_hf123 import (
                 central_pendencias_3d, filtrar_pendencias_3d
             )
-            with st.expander("📋 Central de Pendências do Catálogo 3D (HF123)", expanded=False):
+            with st.expander(
+                "📋 Central de Pendências do Catálogo 3D (HF123)",
+                expanded=bool(st.session_state.get("_biblioteca3d_retornar_central_hf133", False)),
+            ):
                 st.caption("Consolida metadados do Catálogo Oficial e fichas comerciais. Não confirma publicação no site.")
+                # HF133: manter a Central aberta no retorno do editor (somente navegação).
+                aviso_retorno_hf133 = st.session_state.pop("_biblioteca3d_aviso_retorno_hf133", None)
+                if aviso_retorno_hf133:
+                    st.info(aviso_retorno_hf133)
                 linhas_hf123 = central_pendencias_3d(biblioteca_b3d, carregar_catalogo())
                 # HF128: indicadores HF127 da leitura atual; sem gravação no banco.
                 from catalogo_3d_central_pendencias_hf123 import indicadores_central_3d
@@ -33093,6 +33100,7 @@ if pagina_atual == "biblioteca_3d":
                     ):
                         st.session_state["_biblioteca3d_editar_id"] = escolha_hf124
                         st.session_state["_biblioteca3d_destacar_id_hf124"] = escolha_hf124
+                        st.session_state["_biblioteca3d_retornar_central_hf133"] = True
                         st.rerun()
                 else:
                     st.caption("Não há produtos com ID único nesta seleção para abrir edição.")
@@ -33782,6 +33790,11 @@ if pagina_atual == "biblioteca_3d":
 
                         if cancelar_ed_b3d:
                             st.session_state.pop("_biblioteca3d_editar_id", None)
+                            st.session_state["_biblioteca3d_retornar_central_hf133"] = True
+                            st.session_state["_biblioteca3d_aviso_retorno_hf133"] = (
+                                "Edição fechada. Você voltou à Central de Pendências; "
+                                "nenhuma alteração deste formulário foi salva."
+                            )
                             st.rerun()
 
                         if salvar_ed_b3d:
@@ -33858,6 +33871,11 @@ if pagina_atual == "biblioteca_3d":
                                         if _novo_arq_path_b3d and str(modelo_b3d.get("arquivo_path") or "").strip():
                                             delete_private_3d_file(str(modelo_b3d.get("arquivo_path") or ""))
                                         st.session_state.pop("_biblioteca3d_editar_id", None)
+                                        st.session_state["_biblioteca3d_retornar_central_hf133"] = True
+                                        st.session_state["_biblioteca3d_aviso_retorno_hf133"] = (
+                                            "Produto 3D salvo e espelhado no catálogo. "
+                                            "Confira as pendências atualizadas e escolha outro produto."
+                                        )
                                         st.success("Produto 3D atualizado. O mesmo preço e configurações já foram espelhados para as propostas e para o site.")
                                         st.rerun()
                                     else:
