@@ -186,6 +186,7 @@ def render_central_oportunidades(
     registrar_envio: Callable[[str], Any] | None = None,
     encerrar_sem_retorno: Callable[[str], Any] | None = None,
     registrar_retorno_realizado: Callable[[str], Any] | None = None,
+    catalogo_produtos: List[Dict[str, Any]] | None = None,
 ) -> None:
     itens = dados_at.setdefault("itens", [])
     historico = historico or []
@@ -369,6 +370,19 @@ def render_central_oportunidades(
                         st.write(f"**Conteúdo que gerou o contato:** {item.get('conteudo_titulo')}")
                     if item.get("campanha") or item.get("produto_interesse"):
                         st.caption(f"Campanha: {item.get('campanha') or '—'} · Produto: {item.get('produto_interesse') or '—'}")
+                    # HF112: apenas atendimento real com produto informado; consulta exata ao Catalogo Oficial.
+                    if str(item.get("produto_interesse") or "").strip() and catalogo_produtos:
+                        from oportunidades_3d_vinculo_service import encontrar_produto_3d_exato
+                        _match_3d_hf112 = encontrar_produto_3d_exato(
+                            str(item.get("produto_interesse") or ""), catalogo_produtos
+                        )
+                        if _match_3d_hf112:
+                            st.info(
+                                f"🧊 Modelo 3D no Catálogo Oficial: {_match_3d_hf112['nome']} "
+                                f"· {_match_3d_hf112['subcategoria']}"
+                                + (f" · Preço cadastrado: R$ {_match_3d_hf112['preco']}" if _match_3d_hf112["preco"] else " · Preço sob consulta")
+                            )
+                            st.caption("Conferência somente leitura. Utilize o fluxo de orçamento existente para registrar uma proposta.")
                     if item.get("conteudo_url"):
                         st.link_button("🔗 Abrir conteúdo original", str(item.get("conteudo_url")), width="content")
                     st.caption(f"Canal de atendimento: **{item.get('canal_atendimento') or ('WhatsApp' if 'WhatsApp' in etapa_atual else 'Canal de origem')}**")
