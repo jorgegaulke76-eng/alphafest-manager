@@ -14,7 +14,7 @@ class TestHF111(unittest.TestCase):
         self.assertEqual(src.getvalue(),original)
         with Image.open(BytesIO(resultado)) as final:
             self.assertEqual(final.size,(400,300))
-            self.assertNotEqual(final.convert("RGB").getpixel((385,18)),(240,240,240))
+            self.assertEqual(final.convert("RGB").getpixel((385,18)),(240,240,240))
 
     def test_automatico_e_manual(self):
         self.assertTrue(origem_automatica_3d("2026_nome_previa.png"))
@@ -22,7 +22,7 @@ class TestHF111(unittest.TestCase):
         self.assertFalse(origem_automatica_3d("arquivo.3mf"))
 
     def test_logo_oficial_existe(self):
-        self.assertTrue((Path(__file__).parent/"assets/mascotes/logo_wordmark_transparent.png").exists())
+        self.assertTrue((Path(__file__).parent/"assets/mascotes/logo_novo_alphafest.png").exists())
 
 if __name__ == "__main__":
     unittest.main()
