@@ -32969,6 +32969,20 @@ if pagina_atual == "biblioteca_3d":
         st.caption("🔤 Catálogo 3D em ordem A–Z · produtos 3D do Catálogo Oficial são incorporados automaticamente · alterações comerciais são espelhadas para propostas e site.")
 
         if biblioteca_b3d:
+            # HF121: painel de metadados, sem uploads nem escrita no banco.
+            from catalogo_3d_diagnostico_hf121 import diagnosticar_catalogo_3d
+            with st.expander("🔎 Conferência de sincronização 3D (HF121)", expanded=False):
+                st.caption("Situação registrada no Catálogo Oficial; não comprova publicação no site.")
+                linhas_hf121 = diagnosticar_catalogo_3d(biblioteca_b3d, carregar_catalogo())
+                contagem_hf121 = {}
+                for linha_hf121 in linhas_hf121:
+                    situacao_hf121 = linha_hf121["Situacao"]
+                    contagem_hf121[situacao_hf121] = contagem_hf121.get(situacao_hf121, 0) + 1
+                for situacao_hf121, quantidade_hf121 in sorted(contagem_hf121.items()):
+                    st.caption(f"{situacao_hf121}: {quantidade_hf121}")
+                st.dataframe(linhas_hf121, hide_index=True, use_container_width=True)
+                st.caption("Para corrigir pendências, utilize a sincronização existente e confira as imagens antes de publicar.")
+
             if st.button("🔄 Sincronizar Catálogo 3D → Propostas e Site", type="primary", width="stretch", key="biblioteca3d_sync_site_hf657"):
                 catalogo_sync_b3d = carregar_catalogo()
                 criados_b3d = atualizados_b3d = falhas_b3d = pulados_dup_b3d = 0
