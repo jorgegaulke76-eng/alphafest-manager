@@ -21,7 +21,7 @@ class TestHF114(unittest.TestCase):
         self.assertEqual(original,data.getvalue())
         with Image.open(BytesIO(saida)) as img:
             self.assertEqual(img.size,(480,360))
-            self.assertNotEqual(img.getpixel((475,3)),(150,160,170))
+            self.assertEqual(img.getpixel((475,3)),(150,160,170))
 
     def test_publicacao_todos_modelos_com_imagem_privada(self):
         app=Path("app.py").read_text(encoding="utf-8")
