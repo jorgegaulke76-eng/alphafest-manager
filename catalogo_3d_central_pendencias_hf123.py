@@ -183,3 +183,23 @@ def resumo_pendencias_por_subcategoria_3d(linhas):
             grupo["Subcategoria"].casefold(),
         ),
     )
+
+
+def filtrar_subcategoria_pendente_3d(linhas, subcategoria="Todas", apenas_pendentes=True):
+    """HF132: restringe a visualizacao por subcategoria, sem alterar dados.
+
+    Quando apenas_pendentes, considera tanto ficha comercial quanto
+    sincronizacao; o preco sob consulta nao constitui pendencia.
+    """
+    opcao = str(subcategoria or "Todas").strip()
+    selecionadas = []
+    for linha in (linhas or []):
+        if not isinstance(linha, dict):
+            continue
+        categoria = str(linha.get("Subcategoria") or "").strip() or "Sem subcategoria"
+        if opcao != "Todas" and categoria != opcao:
+            continue
+        if apenas_pendentes and linha.get("Prioridade") == "Sem pendencia obrigatoria":
+            continue
+        selecionadas.append(dict(linha))
+    return selecionadas
