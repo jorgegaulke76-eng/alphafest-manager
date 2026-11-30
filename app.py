@@ -33017,7 +33017,15 @@ if pagina_atual == "biblioteca_3d":
                     ], key="hf123_filtro_pendencias"
                 )
                 busca_hf123 = st.text_input("Buscar produto ou ID", key="hf123_busca_pendencias")
+                from catalogo_3d_central_pendencias_hf123 import somente_fichas_incompletas_3d
+                apenas_incompletas_hf129 = st.checkbox(
+                    "Mostrar somente fichas comerciais incompletas",
+                    key="hf129_apenas_fichas_incompletas",
+                    help="Inclui fichas com sincronização pendente; não modifica os produtos.",
+                )
                 linhas_visiveis_hf123 = filtrar_pendencias_3d(linhas_hf123, filtro_hf123, busca_hf123)
+                if apenas_incompletas_hf129:
+                    linhas_visiveis_hf123 = somente_fichas_incompletas_3d(linhas_visiveis_hf123)
                 st.caption(f"Exibindo {len(linhas_visiveis_hf123)} produto(s). Preço sob consulta não é erro.")
                 st.dataframe(linhas_visiveis_hf123, hide_index=True, use_container_width=True)
                 from catalogo_3d_editor_hf124 import ids_editaveis
