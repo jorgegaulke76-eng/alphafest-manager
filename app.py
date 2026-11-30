@@ -32720,7 +32720,7 @@ def _biblioteca3d_comercial(modelo):
 
 
 def _biblioteca3d_imagem_publica(modelo, produto_existente=None):
-    """HF114: envia copia com simbolo AlphaFest de todas as imagens 3D privadas."""
+    """HF117: atualiza sob demanda o selo HF116 das imagens 3D privadas."""
     from biblioteca_3d_selo_service import aplicar_selo_alphafest
     modelo = dict(modelo or {})
     existente = dict(produto_existente or {})
@@ -32734,7 +32734,7 @@ def _biblioteca3d_imagem_publica(modelo, produto_existente=None):
         if str(x or "").strip() and str(x).strip().startswith(("https://", "http://", "data:image/"))
     ]
     anteriores = [str(x).strip() for x in (existente.get("Imagens") or []) if str(x or "").strip()]
-    if existente.get("SeloAlphaFestHF114") and anteriores:
+    if existente.get("SeloAlphaFestHF116") and anteriores:
         return anteriores[0], True
     caminho = str(modelo.get("imagem_path") or "").strip()
     if not caminho:
@@ -32746,7 +32746,7 @@ def _biblioteca3d_imagem_publica(modelo, produto_existente=None):
         copia = aplicar_selo_alphafest(original)
     except (OSError, ValueError, ImportError):
         return (refs[0] if refs else ""), False
-    nome = Path(caminho).stem + "_alphafest_hf114.png"
+    nome = Path(caminho).stem + "_alphafest_hf116.png"
     url = str(upload_catalog_image(_Biblioteca3DUploadMemoria(copia, nome, "image/png")) or "").strip()
     return (url, True) if url else ((refs[0] if refs else ""), False)
 
@@ -32860,7 +32860,8 @@ def _biblioteca3d_aplicar_no_catalogo(catalogo, modelo):
         "CodigoInterno": str(comercial.get("CodigoInterno") or existente.get("CodigoInterno") or "").strip(),
         "Imagens": list(dict.fromkeys(imagens))[:5],
         "SeloAlphaFestHF111": bool(selo_alphafest_aplicado),
-        "SeloAlphaFestHF114": bool(selo_alphafest_aplicado),
+        "SeloAlphaFestHF114": bool(existente.get("SeloAlphaFestHF114") or selo_alphafest_aplicado),
+        "SeloAlphaFestHF116": bool(selo_alphafest_aplicado),
         "VideoCatalogo": str(comercial.get("VideoCatalogo") or existente.get("VideoCatalogo") or "").strip(),
         "Descricao": str(comercial.get("DescricaoCurta") or comercial.get("Descricao") or modelo.get("descricao") or "").strip(),
         "DescricaoCurta": str(comercial.get("DescricaoCurta") or modelo.get("descricao") or "").strip(),
