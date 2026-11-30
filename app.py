@@ -33662,6 +33662,15 @@ if pagina_atual == "biblioteca_3d":
 
                     if st.session_state.get("_biblioteca3d_editar_id") == _id_b3d:
                         st.markdown("##### ✏️ Configurações do produto 3D")
+                        # HF125: avisos consultivos sobre a ficha atualmente aberta.
+                        from catalogo_3d_editor_orientacoes_hf125 import orientacoes_editor_3d
+                        _orientacoes_hf125 = orientacoes_editor_3d(modelo_b3d)
+                        if _orientacoes_hf125["avisos"]:
+                            st.warning("Campos para conferir: " + " | ".join(_orientacoes_hf125["avisos"]))
+                        if _orientacoes_hf125["preco_sob_consulta"]:
+                            st.info("Preço sob consulta: manter vazio é permitido; nenhum valor será sugerido automaticamente.")
+                        if not _orientacoes_hf125["avisos"]:
+                            st.caption("Nenhum campo obrigatório de conferência identificado nesta ficha.")
                         _catalogo_ed_b3d = carregar_catalogo()
                         _cats_ed_b3d = sorted({
                             str(cat).strip()
