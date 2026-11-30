@@ -32734,7 +32734,7 @@ def _biblioteca3d_imagem_publica(modelo, produto_existente=None):
         if str(x or "").strip() and str(x).strip().startswith(("https://", "http://", "data:image/"))
     ]
     anteriores = [str(x).strip() for x in (existente.get("Imagens") or []) if str(x or "").strip()]
-    if existente.get("SeloAlphaFestHF119") and anteriores:
+    if existente.get("SeloAlphaFestHF120") and anteriores:
         return anteriores[0], True
     caminho = str(modelo.get("imagem_path") or "").strip()
     if not caminho:
@@ -32746,7 +32746,7 @@ def _biblioteca3d_imagem_publica(modelo, produto_existente=None):
         copia = aplicar_selo_alphafest(original)
     except (OSError, ValueError, ImportError):
         return (refs[0] if refs else ""), False
-    nome = Path(caminho).stem + "_alphafest_hf119.png"
+    nome = Path(caminho).stem + "_alphafest_hf120.png"
     url = str(upload_catalog_image(_Biblioteca3DUploadMemoria(copia, nome, "image/png")) or "").strip()
     return (url, True) if url else ((refs[0] if refs else ""), False)
 
@@ -32863,7 +32863,8 @@ def _biblioteca3d_aplicar_no_catalogo(catalogo, modelo):
         "SeloAlphaFestHF114": bool(existente.get("SeloAlphaFestHF114") or selo_alphafest_aplicado),
         "SeloAlphaFestHF116": bool(existente.get("SeloAlphaFestHF116") or selo_alphafest_aplicado),
         "SeloAlphaFestHF118": bool(existente.get("SeloAlphaFestHF118") or selo_alphafest_aplicado),
-        "SeloAlphaFestHF119": bool(selo_alphafest_aplicado),
+        "SeloAlphaFestHF119": bool(existente.get("SeloAlphaFestHF119") or selo_alphafest_aplicado),
+        "SeloAlphaFestHF120": bool(selo_alphafest_aplicado),
         "VideoCatalogo": str(comercial.get("VideoCatalogo") or existente.get("VideoCatalogo") or "").strip(),
         "Descricao": str(comercial.get("DescricaoCurta") or comercial.get("Descricao") or modelo.get("descricao") or "").strip(),
         "DescricaoCurta": str(comercial.get("DescricaoCurta") or modelo.get("descricao") or "").strip(),
