@@ -1,4 +1,4 @@
-"""HF111: selo comercial AlphaFest em COPIAS de visualizacao de modelos 3D.
+"""HF114: selo comercial AlphaFest em COPIAS de visualizacao de modelos 3D.
 
 Nao altera bytes do 3MF/STL nem a foto de origem. Creditos/licencas do
 criador continuam sujeitos as respectivas condicoes e nao sao transferidos.
@@ -9,7 +9,7 @@ from io import BytesIO
 from pathlib import Path
 
 
-_LOGO = Path(__file__).resolve().parent / "assets" / "mascotes" / "logo_wordmark_transparent.png"
+_LOGO = Path(__file__).resolve().parent / "assets" / "mascotes" / "logo_novo_alphafest.png"
 
 
 def origem_automatica_3d(nome_imagem: str) -> bool:
@@ -20,7 +20,7 @@ def origem_automatica_3d(nome_imagem: str) -> bool:
 
 def aplicar_selo_alphafest(dados: bytes, *, logo_path: str | Path | None = None) -> bytes:
     """Retorna PNG de apresentacao. Requer logo oficial; falha sem modificar origem."""
-    from PIL import Image, ImageOps
+    from PIL import Image
     caminho = Path(logo_path) if logo_path is not None else _LOGO
     with Image.open(BytesIO(dados)) as original, Image.open(caminho) as marca:
         original.load()
@@ -33,8 +33,8 @@ def aplicar_selo_alphafest(dados: bytes, *, logo_path: str | Path | None = None)
         if not logo.getbbox():
             raise ValueError("Logo sem conteudo.")
         # Area fixa no canto: cobre o selo da miniatura sem afetar o produto.
-        largura_selo = max(56, int(base.width * 0.27))
-        altura_selo = max(40, int(base.height * 0.23))
+        largura_selo = max(64, int(base.width * 0.33))
+        altura_selo = max(44, int(base.height * 0.29))
         margem = max(2, int(min(base.size) * 0.008))
         logo.thumbnail((largura_selo - 2*margem, altura_selo - 2*margem), Image.Resampling.LANCZOS)
         x0 = base.width - largura_selo
