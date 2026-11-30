@@ -33026,6 +33026,22 @@ if pagina_atual == "biblioteca_3d":
                 linhas_visiveis_hf123 = filtrar_pendencias_3d(linhas_hf123, filtro_hf123, busca_hf123)
                 if apenas_incompletas_hf129:
                     linhas_visiveis_hf123 = somente_fichas_incompletas_3d(linhas_visiveis_hf123)
+                # HF130: a ordenacao e apenas visual e respeita os filtros.
+                from catalogo_3d_central_pendencias_hf123 import (
+                    ordenar_pendencias_por_urgencia_3d, urgencia_pendencia_3d
+                )
+                ordenar_urgencia_hf130 = st.checkbox(
+                    "Ordenar por urgência das pendências",
+                    value=True,
+                    key="hf130_ordenar_urgencia",
+                    help="Prioriza ficha e sincronização juntas; não define prazos comerciais.",
+                )
+                if ordenar_urgencia_hf130:
+                    linhas_visiveis_hf123 = ordenar_pendencias_por_urgencia_3d(linhas_visiveis_hf123)
+                linhas_visiveis_hf123 = [
+                    {**linha_hf130, "Urgência HF130": urgencia_pendencia_3d(linha_hf130)}
+                    for linha_hf130 in linhas_visiveis_hf123
+                ]
                 st.caption(f"Exibindo {len(linhas_visiveis_hf123)} produto(s). Preço sob consulta não é erro.")
                 st.dataframe(linhas_visiveis_hf123, hide_index=True, use_container_width=True)
                 from catalogo_3d_editor_hf124 import ids_editaveis
