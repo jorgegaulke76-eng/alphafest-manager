@@ -29,7 +29,23 @@ def central_pendencias_3d(modelos, catalogo):
             prioridade = "Ficha comercial"
         else:
             prioridade = "Sem pendencia obrigatoria"
+        # HF126: recalcula o acompanhamento a partir dos dados da leitura atual.
+        # Nao altera dados nem presume que houve salvamento.
+        faltas = [
+            item.strip() for item in str(ficha["Pendências"] or "").split(";")
+            if item.strip() and item.strip() not in ("Preço sob consulta", "Nenhuma")
+        ]
+        if pendente_sync and pendente_ficha:
+            acompanhamento = "Corrigir ficha e conferir sincronização"
+        elif pendente_ficha:
+            acompanhamento = "Corrigir ficha"
+        elif pendente_sync:
+            acompanhamento = "Ficha conferida; sincronização pendente"
+        else:
+            acompanhamento = "Sem pendências obrigatórias"
         linhas.append({
+            "Acompanhamento HF126": acompanhamento,
+            "Campos comerciais pendentes": len(faltas),
             "ID": str(modelo.get("id") or "").strip(),
             "Produto 3D": estado_sync["Produto 3D"],
             "Prioridade": prioridade,
