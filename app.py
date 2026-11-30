@@ -32983,6 +32983,17 @@ if pagina_atual == "biblioteca_3d":
                 st.dataframe(linhas_hf121, hide_index=True, use_container_width=True)
                 st.caption("Para corrigir pendências, utilize a sincronização existente e confira as imagens antes de publicar.")
 
+            # HF122: leitura comercial das fichas, sem preencher ou modificar campos.
+            from catalogo_3d_conferencia_comercial_hf122 import diagnosticar_fichas_3d
+            with st.expander("🧾 Conferência comercial 3D (HF122)", expanded=False):
+                st.caption("Identifica campos incompletos, sem criar preços ou alterar a política de preço sob consulta.")
+                linhas_hf122 = diagnosticar_fichas_3d(biblioteca_b3d)
+                revisar_hf122 = sum(1 for item_hf122 in linhas_hf122 if item_hf122["Situação comercial"] == "Revisar ficha")
+                sob_consulta_hf122 = sum(1 for item_hf122 in linhas_hf122 if item_hf122["Preço"] == "Sob consulta")
+                st.caption(f"Fichas para revisar: {revisar_hf122} · Preço sob consulta: {sob_consulta_hf122} · Total: {len(linhas_hf122)}")
+                st.dataframe(linhas_hf122, hide_index=True, use_container_width=True)
+                st.caption("A conferência não publica produtos e não modifica os valores registrados.")
+
             if st.button("🔄 Sincronizar Catálogo 3D → Propostas e Site", type="primary", width="stretch", key="biblioteca3d_sync_site_hf657"):
                 catalogo_sync_b3d = carregar_catalogo()
                 criados_b3d = atualizados_b3d = falhas_b3d = pulados_dup_b3d = 0
