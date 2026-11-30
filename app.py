@@ -32720,47 +32720,35 @@ def _biblioteca3d_comercial(modelo):
 
 
 def _biblioteca3d_imagem_publica(modelo, produto_existente=None):
-    """Entrega foto para o site; aplica a marca somente na COPIA de preview 3D."""
-    from biblioteca_3d_selo_service import aplicar_selo_alphafest, origem_automatica_3d
+    """HF114: envia copia com simbolo AlphaFest de todas as imagens 3D privadas."""
+    from biblioteca_3d_selo_service import aplicar_selo_alphafest
     modelo = dict(modelo or {})
-    produto_existente = produto_existente or {}
+    existente = dict(produto_existente or {})
     comercial = _biblioteca3d_comercial(modelo)
-    imagens_existentes = [
+    refs = [
         str(x).strip() for x in [
             modelo.get("imagem_publica"),
             *((comercial.get("Imagens") or [])),
-            *((produto_existente.get("Imagens") or [])),
-        ] if str(x or "").strip()
+            *((existente.get("Imagens") or [])),
+        ]
+        if str(x or "").strip() and str(x).strip().startswith(("https://", "http://", "data:image/"))
     ]
-    refs = [r for r in imagens_existentes if r.startswith(("https://", "http://", "data:image/"))]
+    anteriores = [str(x).strip() for x in (existente.get("Imagens") or []) if str(x or "").strip()]
+    if existente.get("SeloAlphaFestHF114") and anteriores:
+        return anteriores[0], True
     caminho = str(modelo.get("imagem_path") or "").strip()
-    automatico = origem_automatica_3d(caminho)
-    # Idempotente: nao gerar nova URL em cada sincronizacao.
-    if automatico and bool(produto_existente.get("SeloAlphaFestHF111")) and refs:
-        anteriores = [str(x).strip() for x in (produto_existente.get("Imagens") or []) if str(x).strip()]
-        return (anteriores[0] if anteriores else refs[0]), True
-    if not automatico and refs:
-        return refs[0], False
     if not caminho:
         return (refs[0] if refs else ""), False
-    dados = read_private_3d_file(caminho)
-    if not dados:
+    original = read_private_3d_file(caminho)
+    if not original:
         return (refs[0] if refs else ""), False
-    nome = Path(caminho).name or f"modelo_3d_{str(modelo.get('id') or '')[:8]}.webp"
-    if automatico:
-        try:
-            dados = aplicar_selo_alphafest(dados)
-            nome = Path(nome).stem + "_alphafest.png"
-            upload_mem = _Biblioteca3DUploadMemoria(dados, nome, "image/png")
-            url = str(upload_catalog_image(upload_mem) or "").strip()
-            if url:
-                return url, True
-        except (OSError, ValueError, ImportError):
-            pass
-        # Nunca substituir imagem publica valida por arquivo de origem sem selo.
+    try:
+        copia = aplicar_selo_alphafest(original)
+    except (OSError, ValueError, ImportError):
         return (refs[0] if refs else ""), False
-    upload_mem = _Biblioteca3DUploadMemoria(dados, nome, _biblioteca3d_mime_imagem(nome))
-    return str(upload_catalog_image(upload_mem) or "").strip(), False
+    nome = Path(caminho).stem + "_alphafest_hf114.png"
+    url = str(upload_catalog_image(_Biblioteca3DUploadMemoria(copia, nome, "image/png")) or "").strip()
+    return (url, True) if url else ((refs[0] if refs else ""), False)
 
 
 def _biblioteca3d_indice_produto_catalogo(catalogo, modelo):
@@ -32872,6 +32860,7 @@ def _biblioteca3d_aplicar_no_catalogo(catalogo, modelo):
         "CodigoInterno": str(comercial.get("CodigoInterno") or existente.get("CodigoInterno") or "").strip(),
         "Imagens": list(dict.fromkeys(imagens))[:5],
         "SeloAlphaFestHF111": bool(selo_alphafest_aplicado),
+        "SeloAlphaFestHF114": bool(selo_alphafest_aplicado),
         "VideoCatalogo": str(comercial.get("VideoCatalogo") or existente.get("VideoCatalogo") or "").strip(),
         "Descricao": str(comercial.get("DescricaoCurta") or comercial.get("Descricao") or modelo.get("descricao") or "").strip(),
         "DescricaoCurta": str(comercial.get("DescricaoCurta") or modelo.get("descricao") or "").strip(),
@@ -33512,16 +33501,12 @@ if pagina_atual == "biblioteca_3d":
                     imagem_bytes_b3d = _biblioteca3d_bytes_cache(str(modelo_b3d.get("imagem_path") or ""))
                     if imagem_bytes_b3d:
                         try:
-                            from biblioteca_3d_selo_service import aplicar_selo_alphafest, origem_automatica_3d
-                            _caminho_img_b3d = str(modelo_b3d.get("imagem_path") or "")
-                            if origem_automatica_3d(_caminho_img_b3d):
-                                try:
-                                    imagem_exibicao_b3d = aplicar_selo_alphafest(imagem_bytes_b3d)
-                                except (OSError, ValueError):
-                                    imagem_exibicao_b3d = imagem_bytes_b3d
-                                bi1.image(imagem_exibicao_b3d, width="stretch")
-                            else:
-                                bi1.image(imagem_bytes_b3d, width="stretch")
+                            from biblioteca_3d_selo_service import aplicar_selo_alphafest
+                            try:
+                                imagem_exibicao_b3d = aplicar_selo_alphafest(imagem_bytes_b3d)
+                            except (OSError, ValueError):
+                                imagem_exibicao_b3d = imagem_bytes_b3d
+                            bi1.image(imagem_exibicao_b3d, width="stretch")
                         except Exception:
                             bi1.caption("🖼️ Imagem salva")
                     else:

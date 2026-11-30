@@ -1,0 +1,29 @@
+name: AlphaFest HF114 - marca padrao nas imagens 3D
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - app.py
+      - biblioteca_3d_selo_service.py
+      - test_hf111_integracao.py
+      - test_hf114_selo_padrao.py
+      - .github/workflows/hf114-selo-padronizado.yml
+  push:
+    branches: [feature/hf114-selo-simbolo-todas-imagens-3d]
+permissions:
+  contents: read
+jobs:
+  validar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Instalar Pillow
+        run: python -m pip install pillow
+      - name: Validar selo no catalogo sem alterar originals
+        run: |
+          python -m py_compile app.py biblioteca_3d_selo_service.py
+          python -m unittest -v test_hf114_selo_padrao test_hf111_selo test_hf111_integracao test_hf113_seletor test_hf101_troca_modelo
