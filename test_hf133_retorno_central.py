@@ -8,7 +8,7 @@ class TestHF133(unittest.TestCase):
     def test_navegacao_e_aviso_sem_alterar_gravacao(self):
         src = Path("app.py").read_text(encoding="utf-8")
         ast.parse(src)
-        central = src.index('with st.expander(\n                "📋 Central de Pendências do Catálogo 3D (HF123)"')
+        central = src.index('with st.expander("📋 Central de Pendências do Catálogo 3D (HF123)"')
         fim_central = src.index('if st.button("🔄 Sincronizar Catálogo 3D → Propostas e Site"', central)
         trecho_central = src[central:fim_central]
         self.assertIn('expanded=bool(st.session_state.get("_biblioteca3d_retornar_central_hf133", False))', trecho_central)
