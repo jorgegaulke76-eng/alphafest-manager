@@ -32998,10 +32998,7 @@ if pagina_atual == "biblioteca_3d":
             from catalogo_3d_central_pendencias_hf123 import (
                 central_pendencias_3d, filtrar_pendencias_3d
             )
-            with st.expander(
-                "📋 Central de Pendências do Catálogo 3D (HF123)",
-                expanded=bool(st.session_state.get("_biblioteca3d_retornar_central_hf133", False)),
-            ):
+            with st.expander("📋 Central de Pendências do Catálogo 3D (HF123)", expanded=bool(st.session_state.get("_biblioteca3d_retornar_central_hf133", False))):
                 st.caption("Consolida metadados do Catálogo Oficial e fichas comerciais. Não confirma publicação no site.")
                 # HF133: manter a Central aberta no retorno do editor (somente navegação).
                 aviso_retorno_hf133 = st.session_state.pop("_biblioteca3d_aviso_retorno_hf133", None)
