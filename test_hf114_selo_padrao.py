@@ -11,7 +11,7 @@ class TestHF114(unittest.TestCase):
         fonte=Path("biblioteca_3d_selo_service.py").read_text(encoding="utf-8")
         self.assertIn('logo_novo_alphafest.png', fonte)
         self.assertNotIn('logo_wordmark_transparent.png',fonte)
-        self.assertIn('base.width * 0.33', fonte)
+        self.assertIn('base.width * 0.40', fonte)
 
     def test_copia_nao_altera_original(self):
         data=BytesIO()
