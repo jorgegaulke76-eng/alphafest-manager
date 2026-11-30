@@ -91,3 +91,16 @@ def indicadores_central_3d(linhas):
         "Fichas incompletas": incompletas,
         "Sincronizações pendentes": sincronizacoes_pendentes,
     }
+
+
+
+def somente_fichas_incompletas_3d(linhas):
+    """HF129: filtra fichas comerciais pendentes sem tocar nas entradas.
+
+    Inclui fichas que tambem tem sincronizacao pendente; nao confunde
+    estado comercial com a classificacao de prioridade combinada.
+    """
+    return [
+        dict(linha) for linha in (linhas or []) if isinstance(linha, dict)
+        and linha.get("Ficha comercial") == "Revisar ficha"
+    ]
