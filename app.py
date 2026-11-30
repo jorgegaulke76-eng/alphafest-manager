@@ -28534,6 +28534,8 @@ if pagina_atual == "atendimento":
                     dados_at=dados_at,
                     salvar_atendimentos=salvar_atendimentos,
                     historico=carregar_historico(),
+                    # HF112: catálogo já existente; consulta read-only sem criar registros.
+                    catalogo_produtos=carregar_catalogo(),
                     now_fn=agora_local,
                     abrir_orcamento=lambda dados: _hf53_solicitar_abertura("novo_orcamento", dados),
                     registrar_envio=_hf63_registrar_envio_confirmado if pode_executar_acoes_tecnicas() else None,
