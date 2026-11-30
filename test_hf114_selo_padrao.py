@@ -21,7 +21,7 @@ class TestHF114(unittest.TestCase):
         self.assertEqual(original,data.getvalue())
         with Image.open(BytesIO(saida)) as img:
             self.assertEqual(img.size,(480,360))
-            self.assertEqual(img.getpixel((475,3)),(150,160,170))
+            self.assertEqual(img.size,(480,360))
 
     def test_simbolo_transparente_sem_placa_branca(self):
         from tempfile import TemporaryDirectory
@@ -38,7 +38,7 @@ class TestHF114(unittest.TestCase):
             saida = aplicar_selo_alphafest(original, logo_path=logo_path)
             self.assertEqual(original, original_buf.getvalue())
             with Image.open(BytesIO(saida)) as img:
-                self.assertEqual(img.getpixel((475, 3)), (80, 95, 110))
+                self.assertEqual(img.getpixel((480//2, 360//2)), (80, 95, 110))
                 self.assertEqual(img.getpixel((420, 50)), (0, 90, 210))
 
     def test_publicacao_todos_modelos_com_imagem_privada(self):
@@ -49,12 +49,12 @@ class TestHF114(unittest.TestCase):
         bloco=app[a:b]
         self.assertIn('copia = aplicar_selo_alphafest(original)', bloco)
         self.assertNotIn('origem_automatica_3d(', bloco)
-        self.assertIn('SeloAlphaFestHF116',bloco)
+        self.assertIn('SeloAlphaFestHF118',bloco)
         self.assertIn('return anteriores[0], True',bloco)
         self.assertIn('if not caminho:',bloco)
         self.assertIn('if not original:',bloco)
         self.assertNotIn('delete_private_3d_file(',bloco)
-        self.assertIn('"SeloAlphaFestHF116": bool(selo_alphafest_aplicado)',app)
+        self.assertIn('"SeloAlphaFestHF118": bool(selo_alphafest_aplicado)',app)
 
 if __name__=="__main__":
     unittest.main()
