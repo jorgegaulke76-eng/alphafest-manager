@@ -32735,7 +32735,8 @@ def _biblioteca3d_imagem_publica(modelo, produto_existente=None):
     automatico = origem_automatica_3d(caminho)
     # Idempotente: nao gerar nova URL em cada sincronizacao.
     if automatico and bool(produto_existente.get("SeloAlphaFestHF111")) and refs:
-        return refs[0], True
+        anteriores = [str(x).strip() for x in (produto_existente.get("Imagens") or []) if str(x).strip()]
+        return (anteriores[0] if anteriores else refs[0]), True
     if not automatico and refs:
         return refs[0], False
     if not caminho:
@@ -33512,7 +33513,11 @@ if pagina_atual == "biblioteca_3d":
                             from biblioteca_3d_selo_service import aplicar_selo_alphafest, origem_automatica_3d
                             _caminho_img_b3d = str(modelo_b3d.get("imagem_path") or "")
                             if origem_automatica_3d(_caminho_img_b3d):
-                                bi1.image(aplicar_selo_alphafest(imagem_bytes_b3d), width="stretch")
+                                try:
+                                    imagem_exibicao_b3d = aplicar_selo_alphafest(imagem_bytes_b3d)
+                                except (OSError, ValueError):
+                                    imagem_exibicao_b3d = imagem_bytes_b3d
+                                bi1.image(imagem_exibicao_b3d, width="stretch")
                             else:
                                 bi1.image(imagem_bytes_b3d, width="stretch")
                         except Exception:
