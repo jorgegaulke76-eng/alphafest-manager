@@ -49,12 +49,12 @@ class TestHF114(unittest.TestCase):
         bloco=app[a:b]
         self.assertIn('copia = aplicar_selo_alphafest(original)', bloco)
         self.assertNotIn('origem_automatica_3d(', bloco)
-        self.assertIn('SeloAlphaFestHF114',bloco)
+        self.assertIn('SeloAlphaFestHF116',bloco)
         self.assertIn('return anteriores[0], True',bloco)
         self.assertIn('if not caminho:',bloco)
         self.assertIn('if not original:',bloco)
         self.assertNotIn('delete_private_3d_file(',bloco)
-        self.assertIn('"SeloAlphaFestHF114": bool(selo_alphafest_aplicado)',app)
+        self.assertIn('"SeloAlphaFestHF116": bool(selo_alphafest_aplicado)',app)
 
 if __name__=="__main__":
     unittest.main()
