@@ -1,0 +1,28 @@
+name: AlphaFest HF111 - selo de imagens 3D
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - app.py
+      - biblioteca_3d_selo_service.py
+      - test_hf111_selo.py
+      - test_hf111_integracao.py
+      - .github/workflows/hf111-selo.yml
+  push:
+    branches: [feature/hf111-selo-alphafest-3d]
+permissions:
+  contents: read
+jobs:
+  validar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install pillow
+      - name: Testar overlay e regressao sem producao
+        run: |
+          python -m py_compile app.py biblioteca_3d_selo_service.py
+          python -m unittest -v test_hf111_selo test_hf111_integracao test_hf109_filtros test_hf101_troca_modelo
