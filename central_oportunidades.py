@@ -395,9 +395,27 @@ def render_central_oportunidades(
                     s1, s2 = st.columns(2)
                     tipo = s1.selectbox("Tipo de conteúdo", TIPOS_CONTEUDO, index=TIPOS_CONTEUDO.index(item.get("tipo_conteudo")) if item.get("tipo_conteudo") in TIPOS_CONTEUDO else len(TIPOS_CONTEUDO)-1, key=f"opp_tipo_{item.get('id')}")
                     titulo_conteudo = s2.text_input("Nome do post, Reel, vídeo ou página", value=str(item.get("conteudo_titulo") or ""), key=f"opp_titulo_{item.get('id')}")
+                    # HF113: seletor opcional, sempre iniciado por acao humana.
+                    # Colocar antes do text_input permite atualizar o rascunho de forma segura.
+                    _produto_key_hf113 = f"opp_prod_{item.get('id')}"
+                    if _produto_key_hf113 not in st.session_state:
+                        st.session_state[_produto_key_hf113] = str(item.get("produto_interesse") or "")
+                    if catalogo_produtos:
+                        from oportunidades_3d_seletor_service import opcoes_modelos_3d
+                        _opcoes_3d_hf113 = opcoes_modelos_3d(catalogo_produtos)
+                        if _opcoes_3d_hf113:
+                            _seletor_3d_hf113 = st.selectbox(
+                                "Selecionar modelo 3D do Catálogo Oficial (opcional)",
+                                ["Não alterar produto informado"] + _opcoes_3d_hf113,
+                                key=f"opp_modelo_3d_hf113_{item.get('id')}",
+                            )
+                            if st.button("🧊 Usar modelo 3D selecionado", key=f"opp_usar_3d_hf113_{item.get('id')}", 
+                                         disabled=_seletor_3d_hf113 == "Não alterar produto informado"):
+                                st.session_state[_produto_key_hf113] = _seletor_3d_hf113
+                                st.info("Modelo aplicado ao campo abaixo. Clique em Salvar para registrar no atendimento.")
                     s3, s4 = st.columns(2)
                     campanha = s3.text_input("Campanha", value=str(item.get("campanha") or ""), key=f"opp_camp_{item.get('id')}")
-                    produto = s4.text_input("Produto relacionado", value=str(item.get("produto_interesse") or ""), key=f"opp_prod_{item.get('id')}")
+                    produto = s4.text_input("Produto relacionado", key=_produto_key_hf113)
                     url = st.text_input("Link do conteúdo", value=str(item.get("conteudo_url") or ""), key=f"opp_url_{item.get('id')}")
 
                 mensagem_convite = (

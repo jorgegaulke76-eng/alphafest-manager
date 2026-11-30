@@ -1,0 +1,27 @@
+name: AlphaFest HF113 - selecao manual 3D
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - central_oportunidades.py
+      - oportunidades_3d_seletor_service.py
+      - test_hf113_seletor.py
+      - test_hf113_integracao.py
+      - .github/workflows/hf113-seletor-3d.yml
+  push:
+    branches: [feature/hf113-seletor-modelos-3d]
+permissions:
+  contents: read
+jobs:
+  validar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Validar seletor seguro sem persistencia automatica
+        run: |
+          python -m py_compile central_oportunidades.py oportunidades_3d_seletor_service.py
+          python -m unittest -v test_hf113_seletor test_hf113_integracao test_hf112_vinculo
