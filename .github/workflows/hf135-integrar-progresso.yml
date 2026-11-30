@@ -1,0 +1,34 @@
+name: HF135 - integrar painel de progresso 3D
+on:
+  push:
+    branches: [feature/hf135-progresso-revisao-3d]
+    paths:
+      - scripts/aplicar_hf135_progresso.py
+      - .github/workflows/hf135-integrar-progresso.yml
+permissions:
+  contents: write
+jobs:
+  integrar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: true
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Aplicar alteracao pontual e validar sintaxe
+        run: |
+          python scripts/aplicar_hf135_progresso.py
+          python -m py_compile app.py catalogo_3d_progresso_hf135.py catalogo_3d_progresso_ui_hf135.py
+          python -m unittest -v test_hf135_progresso test_hf135_progresso_ui
+      - name: Registrar somente a alteracao do app
+        run: |
+          if ! git diff --quiet -- app.py; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add app.py
+            git commit -m "HF135: integrar indicadores de progresso na Central 3D"
+            git push origin HEAD:feature/hf135-progresso-revisao-3d
+          fi
