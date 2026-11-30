@@ -33010,6 +33010,15 @@ if pagina_atual == "biblioteca_3d":
                 ):
                     coluna_hf128.metric(rotulo_hf128, valor_hf128)
                 st.caption("Fichas comerciais e sincronização são indicadores independentes. Preço sob consulta não é pendência obrigatória.")
+                # HF131: resumo por subcategoria dos produtos 3D na leitura atual.
+                from catalogo_3d_central_pendencias_hf123 import resumo_pendencias_por_subcategoria_3d
+                resumo_subcategorias_hf131 = resumo_pendencias_por_subcategoria_3d(linhas_hf123)
+                with st.expander("📊 Pendências por subcategoria 3D (HF131)", expanded=False):
+                    st.caption("Mostra fichas incompletas e sincronizações pendentes separadamente. Não modifica cadastros.")
+                    if resumo_subcategorias_hf131:
+                        st.dataframe(resumo_subcategorias_hf131, hide_index=True, use_container_width=True)
+                    else:
+                        st.info("Nenhum produto 3D cadastrado para resumir.")
                 filtro_hf123 = st.selectbox(
                     "Filtrar pendências", [
                         "Todas", "Sincronizacao e ficha", "Sincronizacao",

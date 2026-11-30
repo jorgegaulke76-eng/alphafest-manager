@@ -46,6 +46,10 @@ def central_pendencias_3d(modelos, catalogo):
         linhas.append({
             "Acompanhamento HF126": acompanhamento,
             "Campos comerciais pendentes": len(faltas),
+            "Subcategoria": (
+                str((modelo.get("catalogo_comercial") or {}).get("Subcategoria") or "").strip()
+                if isinstance(modelo.get("catalogo_comercial"), dict) else ""
+            ) or "Sem subcategoria",
             "ID": str(modelo.get("id") or "").strip(),
             "Produto 3D": estado_sync["Produto 3D"],
             "Prioridade": prioridade,
@@ -142,3 +146,40 @@ def urgencia_pendencia_3d(linha):
     return NIVEIS_URGENCIA_HF130.get(
         (linha or {}).get("Prioridade"), ("Revisar classificacao", 4)
     )[0]
+
+
+def resumo_pendencias_por_subcategoria_3d(linhas):
+    """HF131: fotografia por subcategoria comercial, somente leitura.
+
+    "Sem subcategoria" e um grupo explicito; sincronizacao e ficha
+    comercial podem estar pendentes no mesmo produto.
+    """
+    grupos = {}
+    for linha in (linhas or []):
+        if not isinstance(linha, dict):
+            continue
+        raw = str(linha.get("Subcategoria") or "").strip()
+        categoria = raw if raw and raw.casefold() not in (
+            "não informado", "nao informado", "a definir", "pendente"
+        ) else "Sem subcategoria"
+        if categoria not in grupos:
+            grupos[categoria] = {
+                "Subcategoria": categoria,
+                "Produtos": 0,
+                "Fichas incompletas": 0,
+                "Sincronizações pendentes": 0,
+            }
+        grupo = grupos[categoria]
+        grupo["Produtos"] += 1
+        grupo["Fichas incompletas"] += int(linha.get("Ficha comercial") == "Revisar ficha")
+        grupo["Sincronizações pendentes"] += int(
+            linha.get("Sincronização") != "Selo HF120 registrado"
+        )
+    return sorted(
+        grupos.values(),
+        key=lambda grupo: (
+            -grupo["Fichas incompletas"],
+            -grupo["Sincronizações pendentes"],
+            grupo["Subcategoria"].casefold(),
+        ),
+    )
