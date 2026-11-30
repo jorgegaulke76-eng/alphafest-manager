@@ -33080,6 +33080,22 @@ if pagina_atual == "biblioteca_3d":
                     for linha in linhas_visiveis_hf123
                     if linha.get("ID") in ids_validos_hf124
                 }
+                # HF134: atalho consultivo, nunca salva nem altera a ficha.
+                from catalogo_3d_proximo_pendente_hf134 import proximo_produto_pendente_3d
+                proximo_id_hf134 = proximo_produto_pendente_3d(
+                    linhas_visiveis_hf123,
+                    ids_validos_hf124,
+                    st.session_state.get("_biblioteca3d_ultimo_revisado_hf134", ""),
+                )
+                if st.button(
+                    "✏️ Abrir próximo produto pendente",
+                    disabled=not bool(proximo_id_hf134),
+                    key="hf134_abrir_proximo_pendente",
+                ):
+                    st.session_state["_biblioteca3d_editar_id"] = proximo_id_hf134
+                    st.session_state["_biblioteca3d_destacar_id_hf124"] = proximo_id_hf134
+                    st.session_state["_biblioteca3d_retornar_central_hf133"] = True
+                    st.rerun()
                 if linhas_editaveis_hf124:
                     escolha_hf124 = st.selectbox(
                         "Escolher produto existente para corrigir",
@@ -33868,6 +33884,7 @@ if pagina_atual == "biblioteca_3d":
                                         if _novo_arq_path_b3d and str(modelo_b3d.get("arquivo_path") or "").strip():
                                             delete_private_3d_file(str(modelo_b3d.get("arquivo_path") or ""))
                                         st.session_state.pop("_biblioteca3d_editar_id", None)
+                                        st.session_state["_biblioteca3d_ultimo_revisado_hf134"] = _id_b3d
                                         st.session_state["_biblioteca3d_retornar_central_hf133"] = True
                                         st.session_state["_biblioteca3d_aviso_retorno_hf133"] = (
                                             "Produto 3D salvo e espelhado no catálogo. "
