@@ -1,0 +1,26 @@
+name: AlphaFest HF162 - contrato operacional
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - diagnostico_operacional_hf162.py
+      - test_diagnostico_operacional_hf162.py
+      - HF162_AUDITORIA_OPERACIONAL.md
+      - HF162_AUDITORIA_OPERACIONAL.sql
+      - .github/workflows/hf162-contrato-operacional.yml
+  push:
+    branches: [feature/hf162-auditoria-operacional-readonly]
+permissions:
+  contents: read
+jobs:
+  testar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Conferir sintaxe
+        run: python -m py_compile diagnostico_operacional_hf162.py test_diagnostico_operacional_hf162.py
+      - name: Testar contrato sem acesso ao Supabase
+        run: python -m unittest -v test_diagnostico_operacional_hf162 test_hf161_acl_setup
