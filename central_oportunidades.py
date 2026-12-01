@@ -719,6 +719,32 @@ def render_central_oportunidades(
             fila_hf68["registros"], agir, propostas_sem_envio
         )
         st.markdown("#### 📅 Painel comercial do dia")
+        # HF148: diagnóstico agregado sem reclassificar a Fonte Única de Status.
+        from funil_comercial_hf148 import diagnostico_funil_hf148
+        funil_hf148 = diagnostico_funil_hf148(historico)
+        with st.expander("📊 Jornada dos orçamentos — diagnóstico HF148", expanded=False):
+            st.caption(
+                "Indicadores do Histórico por número da proposta, não representam "
+                "mensagens recebidas, conversão validada ou pagamento."
+            )
+            f1, f2, f3, f4 = st.columns(4)
+            f1.metric("Propostas identificadas", funil_hf148["total_identificadas"])
+            f2.metric("Aprovadas não encerradas", funil_hf148["aprovadas_nao_encerradas"])
+            f3.metric("Abertas não aprovadas", funil_hf148["abertas_nao_aprovadas"])
+            f4.metric("Encerradas", funil_hf148["encerradas"])
+            st.caption(
+                f"Abertas com registro de envio: {funil_hf148['abertas_com_registro_envio']}. "
+                f"Abertas sem registro de envio: {funil_hf148['abertas_sem_registro_envio']}."
+            )
+            if (funil_hf148["numeros_duplicados"] or funil_hf148["registros_sem_numero"]
+                    or funil_hf148["registros_invalidos"]):
+                st.warning(
+                    "Conferir o Histórico: "
+                    f"{funil_hf148['numeros_duplicados']} número(s) repetido(s), "
+                    f"{funil_hf148['registros_sem_numero']} registro(s) sem número, "
+                    f"{funil_hf148['registros_invalidos']} registro(s) inválido(s). "
+                    "Registros inconsistentes não foram considerados novas oportunidades."
+                )
         resumo_hf71 = resumo_diario_hf71(
             quadro_hf70, propostas_sem_envio, retornos, hoje
         )
