@@ -33,6 +33,7 @@ on:
       - test_hf135_progresso_ui.py
       - catalogo_3d_acoes_hf136.py
       - test_hf136_acoes.py
+      - test_hf136_integracao.py
       - .github/workflows/hf114-selo-padronizado.yml
   push:
     branches: [feature/hf114-selo-simbolo-todas-imagens-3d]
@@ -52,4 +53,4 @@ jobs:
       - name: Validar selo no catalogo sem alterar originals
         run: |
           python -m py_compile app.py biblioteca_3d_selo_service.py
-          python -m unittest -v test_hf136_acoes test_hf135_progresso_ui test_hf135_progresso test_hf134_proximo_pendente test_hf133_retorno_central test_hf132_filtro_subcategorias test_hf131_resumo_subcategorias test_hf130_urgencia_pendencias test_hf129_atalho_incompletas test_hf128_cartoes_central test_hf127_indicadores_central test_hf126_acompanhamento_central test_hf125_orientacoes_editor test_hf124_editor_pendencias test_hf123_central_pendencias test_hf122_conferencia_comercial test_hf121_diagnostico test_hf114_selo_padrao test_hf111_selo test_hf111_integracao test_hf113_seletor test_hf101_troca_modelo
+          python -m unittest -v test_hf136_integracao test_hf136_acoes test_hf135_progresso_ui test_hf135_progresso test_hf134_proximo_pendente test_hf133_retorno_central test_hf132_filtro_subcategorias test_hf131_resumo_subcategorias test_hf130_urgencia_pendencias test_hf129_atalho_incompletas test_hf128_cartoes_central test_hf127_indicadores_central test_hf126_acompanhamento_central test_hf125_orientacoes_editor test_hf124_editor_pendencias test_hf123_central_pendencias test_hf122_conferencia_comercial test_hf121_diagnostico test_hf114_selo_padrao test_hf111_selo test_hf111_integracao test_hf113_seletor test_hf101_troca_modelo
