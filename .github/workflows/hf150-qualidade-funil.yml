@@ -1,0 +1,25 @@
+name: AlphaFest HF150 - qualidade do funil
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - central_oportunidades.py
+      - qualidade_funil_hf150.py
+      - test_qualidade_funil_hf150.py
+      - .github/workflows/hf150-qualidade-funil.yml
+  push:
+    branches: [feature/hf150-auditoria-qualidade-funil]
+permissions:
+  contents: read
+jobs:
+  testar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Conferir sintaxe
+        run: python -m py_compile central_oportunidades.py qualidade_funil_hf150.py test_qualidade_funil_hf150.py
+      - name: Testar integridade sem banco
+        run: python -m unittest -v test_qualidade_funil_hf150 test_funil_comercial_hf148 test_interface_comercial_hf74

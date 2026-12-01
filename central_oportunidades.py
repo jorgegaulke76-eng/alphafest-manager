@@ -722,7 +722,21 @@ def render_central_oportunidades(
         # HF148: diagnóstico agregado sem reclassificar a Fonte Única de Status.
         from funil_comercial_hf148 import diagnostico_funil_hf148
         funil_hf148 = diagnostico_funil_hf148(historico)
+        from qualidade_funil_hf150 import avaliar_qualidade_funil_hf150
+        qualidade_hf150 = avaliar_qualidade_funil_hf150(funil_hf148)
         with st.expander("📊 Jornada dos orçamentos — diagnóstico HF148", expanded=False):
+            st.caption(
+                "HF150 — Qualidade dos dados: " + qualidade_hf150["mensagem"]
+                + " Taxa de conversão indisponível até validação da base e"
+                " definição formal do denominador comercial."
+            )
+            if qualidade_hf150["estado"] in ("dados_inconsistentes", "dados_insuficientes"):
+                st.error("Indicadores exigem conferência antes de serem utilizados.")
+            elif qualidade_hf150["estado"] == "revisao_necessaria":
+                st.warning(
+                    f"{qualidade_hf150['conferencias']} registro(s) com necessidade "
+                    "de conferência estrutural; não representa clientes distintos."
+                )
             st.caption(
                 "Indicadores do Histórico por número da proposta, não representam "
                 "mensagens recebidas, conversão validada ou pagamento."
