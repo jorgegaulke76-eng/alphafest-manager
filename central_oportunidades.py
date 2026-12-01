@@ -944,6 +944,15 @@ def render_central_oportunidades(
                                    else "Concluída" if indicadores_hf165["concluida"]
                                    else "Sem encerramento operacional registrado")
                             )
+                            # HF166: sinalizar divergências sem reclassificar a ficha.
+                            from alertas_status_hf166 import alertas_status_hf166
+                            alertas_hf166 = alertas_status_hf166(previa_hf165)
+                            if alertas_hf166["conferir"]:
+                                st.warning(
+                                    "Conferir status no Histórico: "
+                                    + " ".join(alertas_hf166["motivos"])
+                                    + " Nenhuma alteração automática foi realizada."
+                                )
                         elif previa_hf165["estado"] == "numero_duplicado":
                             st.warning("Número duplicado no Histórico. Confira manualmente as fichas antes de agir.")
                         else:
