@@ -33089,6 +33089,11 @@ if pagina_atual == "biblioteca_3d":
                     for linha in linhas_visiveis_hf123
                     if linha.get("ID") in ids_validos_hf124
                 }
+                # HF141: proximo pendente respeita a subcategoria ativa e a ordem da tela.
+                from catalogo_3d_proximo_subcategoria_ui_hf141 import mostrar_proximo_subcategoria_hf141
+                mostrar_proximo_subcategoria_hf141(
+                    st, linhas_visiveis_hf123, ids_validos_hf124, filtro_subcategoria_hf132
+                )
                 # HF134: atalho consultivo, nunca salva nem altera a ficha.
                 from catalogo_3d_proximo_pendente_hf134 import proximo_produto_pendente_3d
                 proximo_id_hf134 = proximo_produto_pendente_3d(
