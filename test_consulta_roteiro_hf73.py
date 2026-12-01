@@ -35,6 +35,35 @@ class ConsultaRoteiroHF73(unittest.TestCase):
         self.assertEqual(r["exibidos"], 3)
         self.assertEqual(len(r["registros"]), 3)
 
+    def test_hf145_paginacao_sem_perder_registros(self):
+        quadro = {"comercial": [
+            {"Proposta": f"ORC-{i:03}", "Prioridade": "alta"}
+            for i in range(71)
+        ]}
+        paginas = [
+            consultar_categoria_hf73("alta", quadro, [], limite=30, pagina=n)
+            for n in (1, 2, 3)
+        ]
+        self.assertEqual([p["exibidos"] for p in paginas], [30, 30, 11])
+        self.assertEqual([p["pagina"] for p in paginas], [1, 2, 3])
+        self.assertEqual([p["total_paginas"] for p in paginas], [3, 3, 3])
+        numeros = [r["Proposta"] for p in paginas for r in p["registros"]]
+        self.assertEqual(numeros, [f"ORC-{i:03}" for i in range(71)])
+
+    def test_hf145_limites_de_pagina_e_pesquisa(self):
+        quadro = {"comercial": [
+            {"Proposta": f"ORC-{i:03}", "Prioridade": "urgente"}
+            for i in range(35)
+        ]}
+        primeira = consultar_categoria_hf73("urgente", quadro, [], limite=10, pagina=-5)
+        ultima = consultar_categoria_hf73("urgente", quadro, [], limite=10, pagina=999)
+        filtrada = consultar_categoria_hf73("urgente", quadro, [], busca="ORC-034", pagina=9)
+        self.assertEqual(primeira["pagina"], 1)
+        self.assertEqual(ultima["pagina"], 4)
+        self.assertEqual(ultima["exibidos"], 5)
+        self.assertEqual(filtrada["pagina"], 1)
+        self.assertEqual(filtrada["registros"][0]["Proposta"], "ORC-034")
+
     def test_sem_dados_pessoais_e_sem_mutacao(self):
         antes = copy.deepcopy((self.quadro, self.sem_envio))
         for categoria, _ in __import__("consulta_roteiro_hf73").CATEGORIAS:

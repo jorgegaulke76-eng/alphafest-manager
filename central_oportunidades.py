@@ -833,24 +833,35 @@ def render_central_oportunidades(
                 key="hf73_busca_proposta",
                 placeholder="Número completo ou parcial",
             )
-            consulta_hf73 = consultar_categoria_hf73(
+            # HF145: paginacao na consulta existente, sem salvar nem alterar propostas.
+            consulta_base_hf145 = consultar_categoria_hf73(
                 categoria_hf73, quadro_hf70, propostas_sem_envio,
                 busca=busca_hf73, limite=30,
             )
+            pagina_hf145 = st.number_input(
+                "Página da consulta",
+                min_value=1,
+                max_value=consulta_base_hf145["total_paginas"],
+                value=1,
+                step=1,
+                key="hf145_pagina_consulta",
+            )
+            consulta_hf73 = consultar_categoria_hf73(
+                categoria_hf73, quadro_hf70, propostas_sem_envio,
+                busca=busca_hf73, limite=30, pagina=int(pagina_hf145),
+            )
             st.caption(
                 f"{consulta_hf73['total']} registro(s) encontrado(s). "
-                f"Exibindo até {consulta_hf73['exibidos']} nesta consulta."
+                f"Página {consulta_hf73['pagina']} de {consulta_hf73['total_paginas']}; "
+                f"exibindo {consulta_hf73['exibidos']} nesta página."
             )
             if consulta_hf73["registros"]:
                 st.dataframe(
                     pd.DataFrame(consulta_hf73["registros"]),
                     hide_index=True, use_container_width=True,
                 )
-                if consulta_hf73["total"] > consulta_hf73["exibidos"]:
-                    st.caption(
-                        "Refine a pesquisa pelo número para encontrar outros registros. "
-                        "A consulta não altera o Histórico."
-                    )
+                if consulta_hf73["total_paginas"] > 1:
+                    st.caption("Use o controle de página acima para consultar os demais registros.")
             else:
                 st.info("Nenhuma proposta encontrada para esta categoria e pesquisa.")
         if agir:
