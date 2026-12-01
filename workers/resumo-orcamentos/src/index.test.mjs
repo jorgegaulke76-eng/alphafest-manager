@@ -84,3 +84,30 @@ test("reserva unica impede reenvio no mesmo dia",async()=>{
   assert.equal((await runDaily(env,fetcher,clock)).status,"already-claimed");
   assert.equal(messages,1);
 });
+
+test("HF144: historico com registro corrompido nao gera falso resumo zerado",()=>{
+  for (const invalido of [null, 5, "registro", [], false]) {
+    assert.throws(
+      () => summarizeQuotes([{enviado:true,ultimo_envio_em:"24/11/2026"}, invalido],clock),
+      /formato invalido/
+    );
+  }
+});
+
+test("HF144: registro valido sem envio continua ignorado",()=>{
+  const result = summarizeQuotes([{enviado:false},{enviado:true,ultimo_envio_em:"24/11/2026"}],clock);
+  assert.equal(result.pending,1);
+  assert.equal(result.late,1);
+});
+
+test("HF144: dados corrompidos impedem mensagem ao Telegram",async()=>{
+  let sends=0;
+  const env={QUOTE_SUMMARY_ENABLED:"true",SUPABASE_URL:"https://example.supabase.co",
+    SUPABASE_SECRET_KEY:"fake",TELEGRAM_BOT_TOKEN:"fake",TELEGRAM_CHAT_ID:"-123"};
+  const fetcher=async(url)=>{
+    if (url.includes("telegram")) { sends++; return {ok:true,json:async()=>({ok:true})}; }
+    return {ok:true,json:async()=>[{value:[{enviado:true},null]}]};
+  };
+  await assert.rejects(runDaily(env,fetcher,clock),/formato invalido/);
+  assert.equal(sends,0);
+});

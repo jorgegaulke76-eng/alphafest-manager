@@ -64,7 +64,11 @@ export function summarizeQuotes(document, clock = new Date()) {
   const today = dateParts(clock);
   const counts = {pending:0, actionable:0, highPriority:0, waiting:0, next:0, late:0, unknown:0, deliveryUrgent:0};
   for (const p of document) {
-    if (!p || typeof p !== "object" || Array.isArray(p)) continue;
+    // HF144: rejeitar registros corrompidos em vez de anunciar um falso zero.
+    // Nenhum dado pessoal e usado no erro e nenhum alerta e enviado.
+    if (!p || typeof p !== "object" || Array.isArray(p)) {
+      throw new Error("Historico contem proposta em formato invalido");
+    }
     if (!truthy(p.enviado) || statusBool(p,"aprovado") || statusBool(p,"entregue") || closed(p)) continue;
     counts.pending++;
     const last = dateOnly(p.ultimo_envio_em) ?? dateOnly(p.enviado_em) ?? dateOnly(p.data_geracao) ?? dateOnly(p.data);
