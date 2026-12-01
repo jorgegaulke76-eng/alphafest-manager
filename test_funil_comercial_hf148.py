@@ -35,6 +35,34 @@ class FunilHF148(unittest.TestCase):
         self.assertEqual(resumo["registros_sem_numero"], 1)
         self.assertEqual(resumo["registros_invalidos"], 2)
 
+    def test_hf149_duplicatas_conflitantes_nao_definem_status(self):
+        historico = [
+            {"numero_proposta": "P1", "aprovado": True},
+            {"numero_proposta": "P1", "status_comercial": "recusado"},
+            {"numero_proposta": "P2", "enviado": True},
+            {"numero_proposta": "P3", "aprovado": True},
+        ]
+        original = copy.deepcopy(historico)
+        resumo = diagnostico_funil_hf148(historico)
+        self.assertEqual(resumo["total_identificadas"], 3)
+        self.assertEqual(resumo["propostas_classificaveis"], 2)
+        self.assertEqual(resumo["propostas_ambiguas"], 1)
+        self.assertEqual(resumo["numeros_duplicados"], 1)
+        self.assertEqual(resumo["aprovadas_nao_encerradas"], 1)
+        self.assertEqual(resumo["abertas_nao_aprovadas"], 1)
+        self.assertEqual(resumo["encerradas"], 0)
+        self.assertEqual(historico, original)
+
+    def test_hf149_independe_ordem_e_duplicatas_identicas(self):
+        a = {"numero_proposta": "P1", "aprovado": True}
+        b = {"numero_proposta": "P1", "status_comercial": "recusado"}
+        for itens in ([a, b], [b, a], [a, a]):
+            resumo = diagnostico_funil_hf148(itens)
+            self.assertEqual(resumo["propostas_ambiguas"], 1)
+            self.assertEqual(resumo["propostas_classificaveis"], 0)
+            self.assertEqual(resumo["aprovadas_nao_encerradas"], 0)
+            self.assertEqual(resumo["encerradas"], 0)
+
     def test_encerramento_antigo_nao_oculta_pedido_pago(self):
         r = diagnostico_funil_hf148([
             {"numero_proposta": "P2", "nao_fechado_sem_retorno": True,
