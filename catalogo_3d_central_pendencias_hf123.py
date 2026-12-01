@@ -58,7 +58,9 @@ def central_pendencias_3d(modelos, catalogo):
             "Preço": ficha["Preço"],
             "Detalhes": ficha["Pendências"],
         })
-    return linhas
+    # HF136: adicionar orientacoes somente leitura, mostradas na tabela existente.
+    from catalogo_3d_acoes_hf136 import adicionar_acoes_pendentes_3d
+    return adicionar_acoes_pendentes_3d(linhas)
 
 
 def filtrar_pendencias_3d(linhas, filtro="Todas", busca=""):
