@@ -1,0 +1,25 @@
+name: AlphaFest HF153 - inventario de recuperacao
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - cobertura_recuperacao_hf153.py
+      - test_cobertura_recuperacao_hf153.py
+      - HF153_INVENTARIO_RECUPERACAO.md
+      - .github/workflows/hf153-cobertura-gate.yml
+  push:
+    branches: [security/hf153-inventario-recuperacao]
+permissions:
+  contents: read
+jobs:
+  verificar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Sintaxe
+        run: python -m py_compile cobertura_recuperacao_hf153.py test_cobertura_recuperacao_hf153.py
+      - name: Testes artificiais sem banco
+        run: python -m unittest -v test_cobertura_recuperacao_hf153 test_backup_readiness_hf152
