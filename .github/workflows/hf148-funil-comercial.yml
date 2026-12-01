@@ -1,0 +1,25 @@
+name: AlphaFest HF148 - funil comercial
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - central_oportunidades.py
+      - funil_comercial_hf148.py
+      - test_funil_comercial_hf148.py
+      - .github/workflows/hf148-funil-comercial.yml
+  push:
+    branches: [feature/hf148-funil-comercial-conservador]
+permissions:
+  contents: read
+jobs:
+  testar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verificar sintaxe
+        run: python -m py_compile central_oportunidades.py funil_comercial_hf148.py test_funil_comercial_hf148.py
+      - name: Testar funil e status com dados artificiais
+        run: python -m unittest -v test_funil_comercial_hf148 test_prioridades_comerciais_hf70 test_interface_comercial_hf74
