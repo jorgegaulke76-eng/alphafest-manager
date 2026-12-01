@@ -1,0 +1,26 @@
+name: AlphaFest HF171 - integridade ZIP publico
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - site_cloudflare_publish_service.py
+      - test_hf171_zip_integridade.py
+      - .github/workflows/hf171-zip-integridade.yml
+  push:
+    branches: [fix/hf171-zip-integrity-check]
+permissions:
+  contents: read
+jobs:
+  verificar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Dependencias minimas
+        run: python -m pip install requests pillow
+      - name: Verificar sintaxe
+        run: python -m py_compile site_cloudflare_publish_service.py test_hf171_zip_integridade.py
+      - name: Testes de ZIP e compatibilidade
+        run: python -m unittest -v test_hf171_zip_integridade test_site_imagens_hf76
