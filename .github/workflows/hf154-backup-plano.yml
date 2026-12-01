@@ -1,0 +1,25 @@
+name: AlphaFest HF154 - plano de backup Free
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - backup_plano_hf154.py
+      - test_backup_plano_hf154.py
+      - HF154_ESTRATEGIA_BACKUP_FREE.md
+      - .github/workflows/hf154-backup-plano.yml
+  push:
+    branches: [security/hf154-free-backup-plan]
+permissions:
+  contents: read
+jobs:
+  testar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Sintaxe
+        run: python -m py_compile backup_plano_hf154.py test_backup_plano_hf154.py
+      - name: Testes de cobertura sem banco e sem Secrets
+        run: python -m unittest -v test_backup_plano_hf154 test_cobertura_recuperacao_hf153 test_backup_readiness_hf152
