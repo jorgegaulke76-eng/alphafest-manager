@@ -925,6 +925,29 @@ def render_central_oportunidades(
                     )
                     st.code(escolha_hf164, language=None)
                     st.caption("Use o ícone de copiar acima e confira o Histórico antes de qualquer contato.")
+                    # HF165: consulta local, sem abrir ou editar ficha no Histórico.
+                    from previa_historico_hf165 import previa_proposta_hf165
+                    previa_hf165 = previa_proposta_hf165(escolha_hf164, historico)
+                    with st.expander("🔎 Conferir status da proposta selecionada", expanded=False):
+                        if previa_hf165["estado"] == "encontrada":
+                            indicadores_hf165 = previa_hf165["indicadores"]
+                            st.caption("Status do Histórico oficial; não confirma contato com o cliente.")
+                            st.write(
+                                "Aprovada: " + ("Sim" if indicadores_hf165["aprovado"] else "Não")
+                                + " · Paga: " + ("Sim" if indicadores_hf165["pago"] else "Não")
+                                + " · Pronta: " + ("Sim" if indicadores_hf165["pronto"] else "Não")
+                                + " · Entregue: " + ("Sim" if indicadores_hf165["entregue"] else "Não")
+                            )
+                            st.caption(
+                                "Situação comercial: "
+                                + ("Encerrada" if indicadores_hf165["encerrada"]
+                                   else "Concluída" if indicadores_hf165["concluida"]
+                                   else "Sem encerramento operacional registrado")
+                            )
+                        elif previa_hf165["estado"] == "numero_duplicado":
+                            st.warning("Número duplicado no Histórico. Confira manualmente as fichas antes de agir.")
+                        else:
+                            st.info("Proposta não encontrada ou Histórico indisponível. Confira manualmente.")
                 # HF163: exportacao manual somente de numeros da pagina atual.
                 from exportacao_consulta_hf163 import exportar_pagina_hf163
                 exportacao_hf163 = exportar_pagina_hf163(categoria_hf73, consulta_hf73)

@@ -1,0 +1,25 @@
+name: AlphaFest HF165 - previa de historico segura
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - previa_historico_hf165.py
+      - central_oportunidades.py
+      - test_previa_historico_hf165.py
+      - .github/workflows/hf165-previa-historico.yml
+  push:
+    branches: [feature/hf165-previa-historico-segura]
+permissions:
+  contents: read
+jobs:
+  testar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Validar sintaxe
+        run: python -m py_compile previa_historico_hf165.py central_oportunidades.py test_previa_historico_hf165.py
+      - name: Testes sintéticos sem Supabase
+        run: python -m unittest -v test_previa_historico_hf165 test_copiar_proposta_hf164 test_exportacao_consulta_hf163
