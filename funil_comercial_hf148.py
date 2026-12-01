@@ -11,6 +11,7 @@ from proposal_status import resumo_status, valor_bool
 def diagnostico_funil_hf148(historico: list[dict[str, Any]] | None) -> dict[str, int]:
     """Sinais nao excludentes e contagem segura por numero de proposta."""
     unicas = {}
+    numeros_ambiguos = set()
     duplicados = 0
     sem_numero = 0
     invalidos = 0
@@ -23,12 +24,17 @@ def diagnostico_funil_hf148(historico: list[dict[str, Any]] | None) -> dict[str,
             sem_numero += 1
             continue
         if numero in unicas:
+            # HF149: manter o numero para o total de identificadas, mas impedir
+            # que a primeira ficha ganhe arbitrariamente em indicadores de status.
             duplicados += 1
+            numeros_ambiguos.add(numero)
             continue
         unicas[numero] = item
 
     aprovadas = encerradas = abertas = enviadas_abertas = sem_registro_envio = 0
-    for proposta in unicas.values():
+    for numero, proposta in unicas.items():
+        if numero in numeros_ambiguos:
+            continue
         estado = resumo_status(proposta)
         if estado["encerrada"]:
             encerradas += 1
@@ -43,6 +49,8 @@ def diagnostico_funil_hf148(historico: list[dict[str, Any]] | None) -> dict[str,
 
     return {
         "total_identificadas": len(unicas),
+        "propostas_classificaveis": len(unicas) - len(numeros_ambiguos),
+        "propostas_ambiguas": len(numeros_ambiguos),
         "aprovadas_nao_encerradas": aprovadas,
         "encerradas": encerradas,
         "abertas_nao_aprovadas": abertas,
