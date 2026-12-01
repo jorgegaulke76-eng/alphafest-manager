@@ -18,7 +18,11 @@ def render_system_health_tab(*, diagnostico_sistema: Callable[[], dict[str, Any]
     d1, d2, d3, d4 = st.columns(4)
     d1.metric("Supabase", "🟢 Online" if diag["supabase_ok"] else "🟡 Contingência")
     d2.metric("Integridade", "🟢 OK" if diag["integridade_ok"] else "🔴 Atenção")
-    d3.metric("Backup", "🟢 Atual" if diag["backup_ok"] else "🟡 Verificar")
+    # HF167: registro interno recente não comprova restauração integral.
+    from estado_backup_saude_hf167 import estado_backup_saude_hf167
+    backup_hf167 = estado_backup_saude_hf167(diag)
+    d3.metric("Backup interno", backup_hf167["rotulo"])
+    st.caption(backup_hf167["descricao"])
     d4.metric("Estrutura de dados", f"v{diag['schema_version']}")
     st.caption(diag["supabase_mensagem"])
     if diag["backup_idade_horas"] is not None:
