@@ -91,6 +91,46 @@ class SiteMobileHF81(unittest.TestCase):
         self.assertEqual(called,[])
         self.assertEqual(status["popup_mobile"],0)
 
+    def test_hf168_mesma_fonte_banner_e_popup_tem_variantes_distintas(self):
+        html = (
+            '<img src="' + URL + '" alt="Banner informativo AlphaFest">'
+            '<img class="afc65-art" src="' + URL
+            + '" alt="Campanha especial AlphaFest">'
+        )
+        geradas = []
+        def baixar_simulado(url):
+            geradas.append(url)
+            return self.image
+
+        novo, arquivos, status = otimizar_imagens_mobile_hf81(
+            html, {}, baixar=baixar_simulado
+        )
+        self.assertEqual(status["banners_mobile"], 1)
+        self.assertEqual(status["popup_mobile"], 1)
+        self.assertEqual(len(geradas), 2)
+        self.assertEqual(novo.count("<picture"), 2)
+        variantes = {
+            k: Image.open(io.BytesIO(v)).size
+            for k, v in arquivos.items() if k.endswith(".webp")
+        }
+        self.assertEqual(len(variantes), 2)
+        self.assertEqual({size[0] for size in variantes.values()}, {600, 720})
+        self.assertEqual(novo.count('src="' + URL + '"'), 2)
+
+    def test_hf168_repeticao_mesma_categoria_reaproveita_variacao(self):
+        html = ''.join(
+            '<img src="' + URL + '" alt="Banner informativo AlphaFest">'
+            for _ in range(3)
+        )
+        chamadas = []
+        novo, arquivos, status = otimizar_imagens_mobile_hf81(
+            html, {}, baixar=lambda url: (chamadas.append(url), self.image)[1]
+        )
+        self.assertEqual(len(chamadas), 1)
+        self.assertEqual(status["banners_mobile"], 3)
+        self.assertEqual(len(arquivos), 1)
+        self.assertEqual(novo.count("<picture"), 3)
+
     def test_dois_processamentos_nao_duplicam_picture(self):
         html = '<img src="' + URL + '" alt="Banner informativo AlphaFest">'
         first, assets, _ = otimizar_imagens_mobile_hf81(html, {}, baixar=lambda u:self.image)
