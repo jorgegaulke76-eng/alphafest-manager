@@ -98,7 +98,7 @@ def extrair_pacote_publico(pacote_zip: bytes) -> Tuple[Dict[str, bytes], Dict[st
             for info in infos:
                 nome = info.filename
                 partes = nome.split("/")
-                if (not nome or nome.startswith("/") or "\\\\" in nome
+                if (not nome or nome.startswith("/") or "\\" in nome
                         or any(parte in ("", ".", "..") for parte in partes)
                         or re.match(r"^[A-Za-z]:", nome)):
                     raise CloudflarePublishError("Pacote com caminho de arquivo inseguro.")
