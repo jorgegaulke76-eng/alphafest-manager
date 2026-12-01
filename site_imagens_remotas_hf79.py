@@ -105,7 +105,10 @@ def otimizar_imagens_remotas_hf79(
     atendidos = {"banner": 0, "campanha": 0, "produto": 0}
     # Limitar a quantidade de tentativas para nao prolongar a geracao do ZIP.
     tentativas = {"banner": 0, "campanha": 0, "produto": 0}
-    urls_ja_vistas = set()
+    # HF169: variantes sao especificas da categoria, mas a fonte pode ser
+    # baixada uma unica vez durante a geracao deste pacote.
+    pares_ja_vistos = set()
+    downloads_por_url: dict[str, bytes | None] = {}
 
     def trocar(match: re.Match) -> str:
         tag = match.group(0)
@@ -129,12 +132,15 @@ def otimizar_imagens_remotas_hf79(
         if not _permitida(url):
             relatorio["origens_ignoradas"] += 1
             return tag
-        if url in urls_ja_vistas or tentativas[categoria] >= 6:
+        par = (categoria, url)
+        if par in pares_ja_vistos or tentativas[categoria] >= 6:
             return tag
-        urls_ja_vistas.add(url)
+        pares_ja_vistos.add(par)
         tentativas[categoria] += 1
         relatorio["imagens_tentadas"] += 1
-        bruto = baixar(url)
+        if url not in downloads_por_url:
+            downloads_por_url[url] = baixar(url)
+        bruto = downloads_por_url[url]
         if not bruto:
             relatorio["falhas_download"] += 1
             return tag
