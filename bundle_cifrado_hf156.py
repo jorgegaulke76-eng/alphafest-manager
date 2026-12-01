@@ -16,12 +16,13 @@ from pathlib import Path
 import secrets
 import tarfile
 
+from cryptography.exceptions import InvalidTag
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 
 from verificador_backup_hf155 import verificar_conjunto_hf155
 
 MAX_BYTES = 32 * 1024 * 1024
-MAGIC = b"ALPHAFEST-HF156\\x00\\x01"
+MAGIC = b"ALPHAFEST-HF156" + bytes([0, 1])
 AAD = b"alphafest:hf156:local-bundle:v1"
 
 
@@ -75,8 +76,13 @@ def criar_pacote_local(pasta, manifesto, chave, destino, *, autorizacao_local=Fa
             info = tarfile.TarInfo("dados/" + nome)
             info.size = tamanho
             info.mode = 0o600
+            if origem.is_symlink() or not origem.is_file():
+                raise PacoteErro("Origem alterada apos a verificacao.")
             with origem.open("rb") as entrada:
-                tar.addfile(info, entrada)
+                conteudo = entrada.read(MAX_BYTES + 1)
+            if len(conteudo) != tamanho or hashlib.sha256(conteudo).hexdigest() != item["sha256"]:
+                raise PacoteErro("Arquivo de origem alterado durante empacotamento.")
+            tar.addfile(info, io.BytesIO(conteudo))
     if memoria.tell() > MAX_BYTES + 2 * 1024 * 1024:
         raise PacoteErro("Pacote temporario excede limite.")
     nonce = secrets.token_bytes(12)
@@ -106,7 +112,7 @@ def conferir_pacote_local(caminho, chave):
     nonce = conteudo[len(MAGIC):len(MAGIC) + 12]
     try:
         claro = AESGCM(chave).decrypt(nonce, conteudo[len(MAGIC) + 12:], AAD)
-    except (ValueError, Exception) as err:
+    except (InvalidTag, ValueError):
         raise PacoteErro("Falha de autenticacao do pacote.") from None
     try:
         with tarfile.open(fileobj=io.BytesIO(claro), mode="r:") as tar:
