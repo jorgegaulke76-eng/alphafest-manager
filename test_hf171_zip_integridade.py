@@ -41,7 +41,7 @@ class IntegridadeZipHF171(unittest.TestCase):
 
     def test_entrada_duplicada_bloqueia_publicacao(self):
         for nome in ("index.html", "privacidade/index.html", "_headers"):
-            entradas = PAGINAS + [(nome, "conteudo substituto")]
+            entradas = PAGINAS + [(nome, "conteudo original"), (nome, "conteudo substituto")]
             with self.subTest(nome=nome), self.assertRaisesRegex(
                 CloudflarePublishError, "duplicados"
             ):
