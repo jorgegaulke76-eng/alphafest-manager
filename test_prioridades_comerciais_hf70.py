@@ -31,6 +31,40 @@ class PrioridadesHF70(unittest.TestCase):
         self.assertEqual(r["cadastro_total"], 2)
         self.assertEqual(r["comercial_total"], 0)
 
+    def test_hf146_mantem_prioridade_maxima_independente_da_ordem(self):
+        for retornos in (
+            [{"numero_proposta": "P9", "nivel": "normal"},
+             {"numero_proposta": "P9", "nivel": "urgente"},
+             {"numero_proposta": "P9", "nivel": "alta"}],
+            [{"numero_proposta": "P9", "nivel": "urgente"},
+             {"numero_proposta": "P9", "nivel": "normal"}],
+        ):
+            original = copy.deepcopy(retornos)
+            resultado = quadro_prioridades_hf70([], retornos, [])
+            self.assertEqual(resultado["comercial_total"], 1)
+            self.assertEqual(resultado["comercial"][0]["Prioridade"], "urgente")
+            self.assertEqual(retornos, original)
+
+    def test_hf146_bloqueios_continuam_prevalecendo(self):
+        retornos = [
+            {"numero_proposta": "A", "nivel": "normal"},
+            {"numero_proposta": "A", "nivel": "urgente"},
+            {"numero_proposta": "B", "nivel": "alta"},
+            {"numero_proposta": "B", "nivel": "urgente"},
+            {"numero_proposta": "C", "nivel": "normal"},
+            {"numero_proposta": "C", "nivel": "alta"},
+            {"numero_proposta": "D", "nivel": "aguardar"},
+        ]
+        resultado = quadro_prioridades_hf70(
+            [{"Proposta": "A", "Situacao": "Sem atendimento vinculado"}],
+            retornos, [{"numero_proposta": "B"}],
+        )
+        self.assertEqual(resultado["comercial"], [{
+            "Proposta": "C", "Prioridade": "alta",
+            "Proxima acao": "Conferir o retorno sugerido no painel de orçamentos enviados",
+        }])
+        self.assertEqual(resultado["retornos_bloqueados_por_conferencia"], 1)
+
     def test_nulos_e_sinais_desconhecidos_nao_geram_prioridade(self):
         self.assertEqual(quadro_prioridades_hf70(None, None, None)["comercial_total"], 0)
         self.assertEqual(quadro_prioridades_hf70([None, {}], [None, {}, {"numero_proposta": "1", "nivel": "novo"}], [])["cadastro_total"], 0)
