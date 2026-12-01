@@ -733,6 +733,8 @@ def render_central_oportunidades(
             f3.metric("Abertas não aprovadas", funil_hf148["abertas_nao_aprovadas"])
             f4.metric("Encerradas", funil_hf148["encerradas"])
             st.caption(
+                f"Propostas com classificação confiável: {funil_hf148['propostas_classificaveis']}. "
+                f"Aguardando conferência por número duplicado: {funil_hf148['propostas_ambiguas']}. "
                 f"Abertas com registro de envio: {funil_hf148['abertas_com_registro_envio']}. "
                 f"Abertas sem registro de envio: {funil_hf148['abertas_sem_registro_envio']}."
             )
