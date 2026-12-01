@@ -1,7 +1,7 @@
 {
-  "version": "20.4.9-I8.13.5-HF53.3-HF8-HF65.24.61-HF137",
-  "created_at": "2026-12-01T11:14:39Z",
+  "version": "20.4.9-I8.13.5-HF53.3-HF8-HF65.24.61-HF138",
+  "created_at": "2026-12-01T11:24:45Z",
   "timezone": "America/Sao_Paulo",
-  "description": "HF137: sincronização automática após merge no GitHub.",
-  "source_commit": "cced16f8e03a303444f1e95505ed63ebd3721dc1"
+  "description": "HF138: sincronização automática após merge no GitHub.",
+  "source_commit": "cf8c238837a06bfe2149745b6b3f7b141ab7c94c"
 }
