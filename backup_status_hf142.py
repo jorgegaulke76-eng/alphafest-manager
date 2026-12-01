@@ -20,8 +20,25 @@ def situacao_protecao_hf142(config, indice, *, agora):
         nivel = "warning"
         mensagem = "Rotina interna de backup desativada. Verifique a estrategia de recuperacao."
     elif estado == "recente_sem_restauracao_validada":
-        nivel = "info"
-        mensagem = "Backup interno recente registrado. A restauracao ainda nao foi comprovada."
+        # HF151: metadados recentes e uma assinatura armazenada nao
+        # comprovam integridade. Ausencia de assinatura ou divergencia
+        # de datas exige conferencia antes de tratar o registro como normal.
+        motivos = diagnostico.get("motivos") or []
+        divergencia = any(
+            "diverge" in str(m).casefold()
+            or "data futura" in str(m).casefold()
+            or "ausente ou inválida" in str(m).casefold()
+            for m in motivos
+        )
+        if not diagnostico.get("assinatura_registrada") or divergencia:
+            nivel = "warning"
+            mensagem = (
+                "Backup interno recente com metadados incompletos ou divergentes. "
+                "Conferir indice, configuracao e arquivo antes de confiar no registro."
+            )
+        else:
+            nivel = "info"
+            mensagem = "Backup interno recente registrado. A restauracao ainda nao foi comprovada."
     else:
         nivel = "warning"
         mensagem = "Nao ha evidencia suficiente de backup interno recente."
