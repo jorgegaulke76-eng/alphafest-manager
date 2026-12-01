@@ -1,0 +1,25 @@
+name: AlphaFest HF167 - saude backup conservadora
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - estado_backup_saude_hf167.py
+      - system_health_ui.py
+      - test_estado_backup_saude_hf167.py
+      - .github/workflows/hf167-backup-health.yml
+  push:
+    branches: [fix/hf167-saude-backup-honesto]
+permissions:
+  contents: read
+jobs:
+  testar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Compilar módulos de saúde
+        run: python -m py_compile estado_backup_saude_hf167.py system_health_ui.py test_estado_backup_saude_hf167.py
+      - name: Testar rótulos sem conexão com banco
+        run: python -m unittest -v test_estado_backup_saude_hf167
