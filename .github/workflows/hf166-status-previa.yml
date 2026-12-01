@@ -1,0 +1,25 @@
+name: AlphaFest HF166 - avisos de status da prévia
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - alertas_status_hf166.py
+      - central_oportunidades.py
+      - test_alertas_status_hf166.py
+      - .github/workflows/hf166-status-previa.yml
+  push:
+    branches: [feature/hf166-alertas-status-previa]
+permissions:
+  contents: read
+jobs:
+  testar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Compilar
+        run: python -m py_compile alertas_status_hf166.py central_oportunidades.py test_alertas_status_hf166.py
+      - name: Validar cenários com dados fictícios
+        run: python -m unittest -v test_alertas_status_hf166 test_previa_historico_hf165 test_copiar_proposta_hf164
