@@ -1,0 +1,25 @@
+name: AlphaFest HF147 - paginacao comercial segura
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - central_oportunidades.py
+      - paginacao_consulta_hf147.py
+      - test_paginacao_consulta_hf147.py
+      - .github/workflows/hf147-paginacao.yml
+  push:
+    branches: [fix/hf147-reset-paginacao-comercial]
+permissions:
+  contents: read
+jobs:
+  testar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Validar sintaxe
+        run: python -m py_compile central_oportunidades.py paginacao_consulta_hf147.py test_paginacao_consulta_hf147.py
+      - name: Testar paginacao e consultas sem banco
+        run: python -m unittest -v test_paginacao_consulta_hf147 test_consulta_roteiro_hf73 test_interface_comercial_hf74

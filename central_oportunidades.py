@@ -838,11 +838,20 @@ def render_central_oportunidades(
                 categoria_hf73, quadro_hf70, propostas_sem_envio,
                 busca=busca_hf73, limite=30,
             )
+            # HF147: ajustar o estado antes de criar o widget Streamlit.
+            from paginacao_consulta_hf147 import ajustar_pagina_consulta
+            contexto_hf147 = (categoria_hf73, str(busca_hf73 or "").strip().casefold())
+            anterior_hf147 = st.session_state.get("_hf147_contexto_consulta")
+            st.session_state["hf145_pagina_consulta"] = ajustar_pagina_consulta(
+                st.session_state.get("hf145_pagina_consulta", 1),
+                anterior_hf147, contexto_hf147,
+                consulta_base_hf145["total_paginas"],
+            )
+            st.session_state["_hf147_contexto_consulta"] = contexto_hf147
             pagina_hf145 = st.number_input(
                 "Página da consulta",
                 min_value=1,
                 max_value=consulta_base_hf145["total_paginas"],
-                value=1,
                 step=1,
                 key="hf145_pagina_consulta",
             )
