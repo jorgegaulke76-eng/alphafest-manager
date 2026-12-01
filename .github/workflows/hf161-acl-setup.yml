@@ -1,0 +1,24 @@
+name: AlphaFest HF161 - preservar ACL nos scripts
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - supabase_setup.sql
+      - supabase_hardening_zero_cost.sql
+      - SUPABASE_SITE_METRICS_HF52_1.sql
+      - test_hf161_acl_setup.py
+      - .github/workflows/hf161-acl-setup.yml
+  push:
+    branches: [security/hf161-persistir-acl-setup]
+permissions:
+  contents: read
+jobs:
+  conferir:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Testes estaticos sem credenciais
+        run: python -m unittest -v test_hf161_acl_setup test_hf160_acl_replay
