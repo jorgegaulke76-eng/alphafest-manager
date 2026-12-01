@@ -32,6 +32,31 @@ class TestHF142(unittest.TestCase):
         self.assertEqual(res["nivel"], "info")
         self.assertFalse(res["restauracao_comprovada"])
 
+    def test_hf151_backup_recente_sem_assinatura_gera_alerta(self):
+        res = situacao_protecao_hf142(
+            {"ativo": True, "ultimo_backup_em": RECENTE},
+            [{"criado_em": RECENTE}], agora=AGORA
+        )
+        self.assertEqual(res["nivel"], "warning")
+        self.assertFalse(res["integridade_comprovada"])
+
+    def test_hf151_backup_recente_com_data_divergente_gera_alerta(self):
+        antigo = (AGORA - timedelta(days=20)).isoformat()
+        res = situacao_protecao_hf142(
+            {"ativo": True, "ultimo_backup_em": antigo},
+            [{"criado_em": RECENTE, "sha256": SHA}], agora=AGORA
+        )
+        self.assertEqual(res["nivel"], "warning")
+        self.assertFalse(res["restauracao_comprovada"])
+
+    def test_hf151_data_futura_na_configuracao_gera_alerta(self):
+        futuro = (AGORA + timedelta(days=1)).isoformat()
+        res = situacao_protecao_hf142(
+            {"ativo": True, "ultimo_backup_em": futuro},
+            [{"criado_em": RECENTE, "sha256": SHA}], agora=AGORA
+        )
+        self.assertEqual(res["nivel"], "warning")
+
     def test_sem_registro_e_agendamento_inativo(self):
         self.assertEqual(situacao_protecao_hf142({"ativo": True}, [], agora=AGORA)["nivel"], "warning")
         self.assertEqual(situacao_protecao_hf142(
