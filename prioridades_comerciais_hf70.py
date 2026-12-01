@@ -39,23 +39,29 @@ def quadro_prioridades_hf70(pendencias: list[dict[str, Any]] | None,
         if numero:
             envios.add(numero)
 
-    comerciais = []
-    vistos_retornos = set()
+    # HF146: registros duplicados da fila oficial nunca devem ocultar uma
+    # prioridade mais alta. Mantemos somente o nivel, sem alterar propostas.
+    ordem = {"urgente": 0, "alta": 1, "normal": 2}
+    por_proposta = {}
     for r in retornos or []:
         if not isinstance(r, dict):
             continue
         numero = str(r.get("numero_proposta") or "").strip()
         nivel = str(r.get("nivel") or "").strip().casefold()
-        if not numero or numero in vistos_retornos or numero in bloqueados or numero in envios:
+        if not numero or numero in bloqueados or numero in envios:
             continue
-        if nivel not in ("normal", "alta", "urgente"):
+        if nivel not in ordem:
             continue
-        vistos_retornos.add(numero)
-        comerciais.append({
+        anterior = por_proposta.get(numero)
+        if anterior is None or ordem[nivel] < ordem[anterior]:
+            por_proposta[numero] = nivel
+    comerciais = [
+        {
             "Proposta": numero, "Prioridade": nivel,
             "Proxima acao": "Conferir o retorno sugerido no painel de orçamentos enviados",
-        })
-    ordem = {"urgente": 0, "alta": 1, "normal": 2}
+        }
+        for numero, nivel in por_proposta.items()
+    ]
     comerciais.sort(key=lambda x: (ordem[x["Prioridade"]], x["Proposta"]))
     return {
         "cadastro": documentos,
