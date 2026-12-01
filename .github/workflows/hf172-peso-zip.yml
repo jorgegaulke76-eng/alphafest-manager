@@ -1,0 +1,27 @@
+name: AlphaFest HF172 - relatorio de peso do ZIP
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - relatorio_peso_zip_hf172.py
+      - site_production_service.py
+      - test_relatorio_peso_zip_hf172.py
+      - .github/workflows/hf172-peso-zip.yml
+  push:
+    branches: [feature/hf172-relatorio-peso-zip]
+permissions:
+  contents: read
+jobs:
+  verificar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Dependencias de pacote
+        run: python -m pip install requests pillow
+      - name: Sintaxe
+        run: python -m py_compile relatorio_peso_zip_hf172.py site_production_service.py test_relatorio_peso_zip_hf172.py
+      - name: Testes de peso e regressao
+        run: python -m unittest -v test_relatorio_peso_zip_hf172 test_site_imagens_hf76
