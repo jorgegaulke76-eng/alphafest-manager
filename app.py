@@ -33026,6 +33026,9 @@ if pagina_atual == "biblioteca_3d":
                         st.dataframe(resumo_subcategorias_hf131, hide_index=True, use_container_width=True)
                     else:
                         st.info("Nenhum produto 3D cadastrado para resumir.")
+                # HF139: priorizacao consultiva por subcategoria da leitura atual.
+                from catalogo_3d_prioridades_ui_hf139 import mostrar_prioridades_hf139
+                mostrar_prioridades_hf139(st, resumo_subcategorias_hf131)
                 # HF132: selecionar subcategoria e mostrar as pendencias na lista
                 # principal, que ja oferece abertura direta do editor HF124.
                 opcoes_subcategorias_hf132 = ["Todas"] + [
