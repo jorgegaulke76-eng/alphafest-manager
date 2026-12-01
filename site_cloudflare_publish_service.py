@@ -91,7 +91,20 @@ def extrair_pacote_publico(pacote_zip: bytes) -> Tuple[Dict[str, bytes], Dict[st
         raise CloudflarePublishError("Pacote de produção vazio.")
     try:
         with zipfile.ZipFile(io.BytesIO(bruto), "r") as zf:
-            nomes = {n for n in zf.namelist() if not n.endswith("/")}
+            # HF171: rejeitar nomes duplicados e entradas inseguras antes
+            # de qualquer leitura; set(namelist()) ocultava ambiguidades.
+            infos = [item for item in zf.infolist() if not item.is_dir()]
+            nomes = set()
+            for info in infos:
+                nome = info.filename
+                partes = nome.split("/")
+                if (not nome or nome.startswith("/") or "\\" in nome
+                        or any(parte in ("", ".", "..") for parte in partes)
+                        or re.match(r"^[A-Za-z]:", nome)):
+                    raise CloudflarePublishError("Pacote com caminho de arquivo inseguro.")
+                if nome in nomes:
+                    raise CloudflarePublishError("Pacote com caminhos duplicados: gere novamente o ZIP.")
+                nomes.add(nome)
             if "index.html" not in nomes:
                 raise CloudflarePublishError("Pacote de produção sem index.html.")
             assets: Dict[str, bytes] = {}
