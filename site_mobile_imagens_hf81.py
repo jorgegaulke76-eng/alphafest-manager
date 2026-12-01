@@ -98,8 +98,12 @@ def otimizar_imagens_mobile_hf81(
         if not src_match:
             return tag
         original_src = html_lib.unescape(src_match.group(2))
-        if original_src in memo:
-            item = memo[original_src]
+        # HF168: a mesma fonte pode ser banner (720px) e popup (600px).
+        # Cada categoria precisa da própria variante e não deve herdar
+        # as dimensões ou a qualidade da outra.
+        memo_key = (categoria, original_src)
+        if memo_key in memo:
+            item = memo[memo_key]
         else:
             if tentativas[categoria] >= 6:
                 return tag
@@ -126,7 +130,7 @@ def otimizar_imagens_mobile_hf81(
                     item = ("/" + key, orig_w, orig_h)
             if not item:
                 relatorio["falhas_ou_sem_economia"] += 1
-            memo[original_src] = item
+            memo[memo_key] = item
         if not item:
             return tag
         src_mobile, largura_original, altura_original = item
