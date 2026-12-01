@@ -22,6 +22,9 @@ alter table public.site_metrics_events enable row level security;
 grant insert on table public.site_metrics_events to anon, authenticated;
 grant usage, select on sequence public.site_metrics_events_id_seq to anon, authenticated;
 revoke select, update, delete on table public.site_metrics_events from anon, authenticated;
+-- HF161: preservar bloqueios de operacoes estruturais da API publica.
+REVOKE TRUNCATE, TRIGGER, REFERENCES ON TABLE public.site_metrics_events FROM anon, authenticated;
+
 
 drop policy if exists "public_insert_site_metrics" on public.site_metrics_events;
 create policy "public_insert_site_metrics"

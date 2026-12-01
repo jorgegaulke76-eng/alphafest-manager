@@ -16,6 +16,11 @@ drop policy if exists "alphafest_insert" on public.app_data;
 drop policy if exists "alphafest_update" on public.app_data;
 drop policy if exists "alphafest_delete" on public.app_data;
 revoke all on table public.app_data from anon;
+-- HF161: manter as protecoes ACL verificadas em producao nas HF159/HF160.
+-- TRUNCATE/TRIGGER/REFERENCES nao sao necessarios aos papeis de API.
+-- Nunca reduzir privilegios do papel administrativo service_role aqui.
+REVOKE TRUNCATE, TRIGGER, REFERENCES ON TABLE public.app_data FROM anon, authenticated;
+
 
 -- Bucket público SOMENTE para leitura do catálogo publicado.
 insert into storage.buckets (id, name, public)
