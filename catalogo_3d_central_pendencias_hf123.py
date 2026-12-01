@@ -177,7 +177,7 @@ def resumo_pendencias_por_subcategoria_3d(linhas):
         grupo["Sincronizações pendentes"] += int(
             linha.get("Sincronização") != "Selo HF120 registrado"
         )
-    return sorted(
+    resumo_ordenado = sorted(
         grupos.values(),
         key=lambda grupo: (
             -grupo["Fichas incompletas"],
@@ -185,6 +185,9 @@ def resumo_pendencias_por_subcategoria_3d(linhas):
             grupo["Subcategoria"].casefold(),
         ),
     )
+    # HF138: complementa o resumo existente com progresso sem contagem dupla.
+    from catalogo_3d_resumo_hf138 import detalhar_resumo_subcategorias_hf138
+    return detalhar_resumo_subcategorias_hf138(linhas, resumo_ordenado)
 
 
 def filtrar_subcategoria_pendente_3d(linhas, subcategoria="Todas", apenas_pendentes=True):
