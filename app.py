@@ -18522,13 +18522,14 @@ def _reservar_slot_backup_automatico(config, slot, agora):
     cas_func = getattr(_cloud_db, "save_document_cas", None) if _cloud_db else None
     online_func = getattr(_cloud_db, "online_configured", None) if _cloud_db else None
     online = bool(online_func()) if callable(online_func) else False
-    if online and callable(cas_func):
-        ok, _motivo = cas_func("backup_config", config, reservado, ARQUIVO_BACKUP_CONFIG)
-        if not ok:
-            invalidate_document_cache("backup_config")
+    if online:
+        # HF143: em banco compartilhado, nunca substituir CAS por gravação comum.
+        # Sem compare-and-swap não é possível garantir uma única reserva entre sessões.
+        if not callable(cas_func):
             return False
+        ok, _motivo = cas_func("backup_config", config, reservado, ARQUIVO_BACKUP_CONFIG)
         invalidate_document_cache("backup_config")
-        return True
+        return bool(ok)
 
     # Contingência local: não há concorrência entre servidores remotos.
     return bool(salvar_config_backup(reservado))

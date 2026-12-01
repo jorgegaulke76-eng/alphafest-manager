@@ -1,0 +1,25 @@
+name: AlphaFest HF143 - backup guard
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - app.py
+      - backup_schedule_service.py
+      - test_hf143_backup_guard.py
+      - .github/workflows/hf143-backup-guard.yml
+  push:
+    branches: [fix/hf143-backup-fail-closed]
+permissions:
+  contents: read
+jobs:
+  verificar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verificar sintaxe e agenda sem banco
+        run: |
+          python -m py_compile backup_schedule_service.py test_hf143_backup_guard.py
+          python -m unittest -v test_hf143_backup_guard
