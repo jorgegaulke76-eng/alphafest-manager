@@ -1,0 +1,25 @@
+name: AlphaFest HF152 - preflight backup independente
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - backup_readiness_hf152.py
+      - test_backup_readiness_hf152.py
+      - HF152_PRONTIDAO_BACKUP.md
+      - .github/workflows/hf152-backup-readiness.yml
+  push:
+    branches: [security/hf152-backup-readiness]
+permissions:
+  contents: read
+jobs:
+  verificar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Validar sintaxe sem segredos
+        run: python -m py_compile backup_readiness_hf152.py test_backup_readiness_hf152.py
+      - name: Testar preflight de backups sem rede
+        run: python -m unittest -v test_backup_readiness_hf152 test_hf142_backup_status
