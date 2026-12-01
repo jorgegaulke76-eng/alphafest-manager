@@ -64,6 +64,7 @@ def cifrar_arquivo_local(origem, destino, chave, *, autorizado=False):
     # Criacao exclusiva; nenhuma dependencia de servico externo.
     fd = None
     criado = False
+    concluido = False
     try:
         fd = os.open(dst, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
         criado = True
@@ -90,6 +91,7 @@ def cifrar_arquivo_local(origem, destino, chave, *, autorizado=False):
             saida.write(HEADER.pack(FINAL) + fim)
             saida.flush()
             os.fsync(saida.fileno())
+        concluido = True
         return {"cifrado": True, "bytes_origem": total, "blocos": indice,
                 "restauracao_comprovada": False}
     except (OSError, ValueError, InvalidTag) as e:
@@ -97,7 +99,11 @@ def cifrar_arquivo_local(origem, destino, chave, *, autorizado=False):
     finally:
         if fd is not None:
             os.close(fd)
-        # Nao apagar saida bem-sucedida, mas limpar falhas parciais na etapa 157.
+        if criado and not concluido:
+            try:
+                dst.unlink(missing_ok=True)
+            except OSError:
+                pass
 
 
 def conferir_arquivo_cifrado(caminho, chave):
