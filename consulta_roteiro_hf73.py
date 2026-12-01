@@ -18,6 +18,7 @@ def consultar_categoria_hf73(
     *,
     busca: str = "",
     limite: int = 30,
+    pagina: int = 1,
 ) -> dict[str, Any]:
     """Retorna apenas numero, categoria e orientacao, jamais nomes ou telefone.
 
@@ -65,5 +66,11 @@ def consultar_categoria_hf73(
         vistos.add(chave)
         registros.append(p)
     limite = max(1, min(int(limite), 100))
-    return {"total": len(registros), "exibidos": min(len(registros), limite),
-            "registros": registros[:limite]}
+    total = len(registros)
+    total_paginas = max(1, (total + limite - 1) // limite)
+    pagina = max(1, min(int(pagina), total_paginas))
+    inicio = (pagina - 1) * limite
+    itens = registros[inicio:inicio + limite]
+    return {"total": total, "exibidos": len(itens),
+            "pagina": pagina, "total_paginas": total_paginas,
+            "registros": itens}
