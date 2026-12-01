@@ -1,0 +1,25 @@
+name: AlphaFest HF158 - destino externo preflight
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - destino_backup_hf158.py
+      - test_destino_backup_hf158.py
+      - HF158_DESTINO_BACKUP.md
+      - .github/workflows/hf158-destino-backup.yml
+  push:
+    branches: [security/hf158-destino-externo-preflight]
+permissions:
+  contents: read
+jobs:
+  verificar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Validar sintaxe
+        run: python -m py_compile destino_backup_hf158.py test_destino_backup_hf158.py
+      - name: Testes sintéticos e isolados
+        run: python -m unittest -v test_destino_backup_hf158 test_backup_plano_hf154
