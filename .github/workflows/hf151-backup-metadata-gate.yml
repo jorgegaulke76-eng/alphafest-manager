@@ -1,0 +1,24 @@
+name: AlphaFest HF151 - alerta de integridade backup
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - backup_status_hf142.py
+      - test_hf142_backup_status.py
+      - .github/workflows/hf151-backup-metadata-gate.yml
+  push:
+    branches: [fix/hf151-alerta-metadados-backup]
+permissions:
+  contents: read
+jobs:
+  testar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Conferir sintaxe
+        run: python -m py_compile backup_continuidade_hf85.py backup_status_hf142.py backup_status_ui_hf142.py test_hf142_backup_status.py
+      - name: Testar diagnostico sem acesso ao banco
+        run: python -m unittest -v test_hf142_backup_status test_backup_continuidade_hf85
