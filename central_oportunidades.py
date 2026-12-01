@@ -913,6 +913,18 @@ def render_central_oportunidades(
                 )
                 if consulta_hf73["total_paginas"] > 1:
                     st.caption("Use o controle de página acima para consultar os demais registros.")
+                # HF164: selecionar o número para copiar com o botão do bloco de código.
+                # Sem redirecionar, contactar clientes ou modificar registros.
+                from copiar_proposta_hf164 import numeros_copiaveis_hf164
+                numeros_hf164 = numeros_copiaveis_hf164(consulta_hf73)
+                if numeros_hf164:
+                    escolha_hf164 = st.selectbox(
+                        "Selecionar proposta para copiar o número",
+                        options=numeros_hf164,
+                        key="hf164_numero_para_copiar",
+                    )
+                    st.code(escolha_hf164, language=None)
+                    st.caption("Use o ícone de copiar acima e confira o Histórico antes de qualquer contato.")
                 # HF163: exportacao manual somente de numeros da pagina atual.
                 from exportacao_consulta_hf163 import exportar_pagina_hf163
                 exportacao_hf163 = exportar_pagina_hf163(categoria_hf73, consulta_hf73)
