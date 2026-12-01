@@ -1,0 +1,21 @@
+name: AlphaFest HF144 - integridade resumo comercial
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'workers/resumo-orcamentos/src/**'
+      - '.github/workflows/hf144-resumo-comercial.yml'
+  push:
+    branches: [feature/hf144-resumo-comercial-integridade]
+permissions:
+  contents: read
+jobs:
+  testar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Testes do resumo comercial sem rede
+        run: node --test workers/resumo-orcamentos/src/index.test.mjs
