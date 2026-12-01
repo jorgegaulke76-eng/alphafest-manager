@@ -10,6 +10,9 @@ on:
       - scripts/hf84_preflight_seguranca.py
       - scripts/sincronizar_release_rodape.py
       - test_hf84_preflight.py
+      - backup_status_hf142.py
+      - backup_status_ui_hf142.py
+      - test_hf142_backup_status.py
       - test_sincronizar_release_rodape.py
       - .github/workflows/sincronizar-rodape-manager.yml
       - .github/workflows/hf84-fundacao-segura.yml
@@ -34,4 +37,4 @@ jobs:
       - name: Preflight de versao e integridade
         run: python scripts/hf84_preflight_seguranca.py --min-hf 83
       - name: Testes de nao regressao do rodape
-        run: python -m unittest -v test_hf84_preflight test_sincronizar_release_rodape
+        run: python -m unittest -v test_hf142_backup_status test_hf84_preflight test_sincronizar_release_rodape

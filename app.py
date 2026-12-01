@@ -42324,15 +42324,11 @@ if pagina_atual == "configuracoes":
                 salvar_config_backup(cfg_backup)
                 st.success("Rotina de backup salva.")
 
-        ultimo_backup = str(cfg_backup.get("ultimo_backup_em", "")).strip()
-        if ultimo_backup:
-            try:
-                ultimo_fmt = datetime.fromisoformat(ultimo_backup).astimezone(agora_local().tzinfo).strftime("%d/%m/%Y às %H:%M")
-            except Exception:
-                ultimo_fmt = ultimo_backup
-            st.success(f"🟢 Proteção ativa — último backup: {ultimo_fmt}")
-        else:
-            st.warning("Ainda não existe backup completo registrado. Faça o primeiro backup agora.")
+        # HF142: registros de backups nao comprovam recuperacao ou integridade.
+        from backup_status_ui_hf142 import mostrar_situacao_protecao_hf142
+        mostrar_situacao_protecao_hf142(
+            st, cfg_backup, carregar_indice_backups(), agora=agora_local()
+        )
 
         problemas_integridade, contagens_integridade = verificar_integridade_dados()
         c1, c2, c3, c4 = st.columns(4)
