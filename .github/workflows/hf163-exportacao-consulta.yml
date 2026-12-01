@@ -1,0 +1,25 @@
+name: AlphaFest HF163 - exportacao comercial sem PII
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - exportacao_consulta_hf163.py
+      - central_oportunidades.py
+      - test_exportacao_consulta_hf163.py
+      - .github/workflows/hf163-exportacao-consulta.yml
+  push:
+    branches: [feature/hf163-export-consulta-comercial]
+permissions:
+  contents: read
+jobs:
+  testar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Validar sintaxe
+        run: python -m py_compile exportacao_consulta_hf163.py central_oportunidades.py test_exportacao_consulta_hf163.py
+      - name: Testar exportacao sem banco
+        run: python -m unittest -v test_exportacao_consulta_hf163 test_consulta_roteiro_hf73

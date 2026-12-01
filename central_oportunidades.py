@@ -913,6 +913,19 @@ def render_central_oportunidades(
                 )
                 if consulta_hf73["total_paginas"] > 1:
                     st.caption("Use o controle de página acima para consultar os demais registros.")
+                # HF163: exportacao manual somente de numeros da pagina atual.
+                from exportacao_consulta_hf163 import exportar_pagina_hf163
+                exportacao_hf163 = exportar_pagina_hf163(categoria_hf73, consulta_hf73)
+                if exportacao_hf163["valido"]:
+                    st.download_button(
+                        "📥 Baixar números desta página (.txt)",
+                        data=exportacao_hf163["texto"].encode("utf-8"),
+                        file_name="alphafest-consulta-propostas-hf163.txt",
+                        mime="text/plain",
+                        key="hf163_exportar_pagina_consulta",
+                    )
+                else:
+                    st.caption("Exportação indisponível: confira os números desta consulta.")
             else:
                 st.info("Nenhuma proposta encontrada para esta categoria e pesquisa.")
         if agir:
