@@ -1,0 +1,26 @@
+name: AlphaFest HF170 - single pass paginas de producao
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - site_production_service.py
+      - test_hf170_paginas_unicas.py
+      - .github/workflows/hf170-paginas-unicas.yml
+  push:
+    branches: [fix/hf170-single-pass-site-pages]
+permissions:
+  contents: read
+jobs:
+  verificar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Instalar dependencias
+        run: python -m pip install requests pillow
+      - name: Conferir sintaxe
+        run: python -m py_compile site_production_service.py test_hf170_paginas_unicas.py
+      - name: Testes de sitemap e pacote sem publicar
+        run: python -m unittest -v test_hf170_paginas_unicas test_site_imagens_hf76
