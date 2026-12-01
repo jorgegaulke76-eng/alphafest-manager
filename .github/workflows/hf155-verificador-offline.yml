@@ -1,0 +1,25 @@
+name: AlphaFest HF155 - verificador offline
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - verificador_backup_hf155.py
+      - test_verificador_backup_hf155.py
+      - HF155_VERIFICADOR_OFFLINE.md
+      - .github/workflows/hf155-verificador-offline.yml
+  push:
+    branches: [security/hf155-verificador-backup-offline]
+permissions:
+  contents: read
+jobs:
+  verificar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Validar sintaxe
+        run: python -m py_compile verificador_backup_hf155.py test_verificador_backup_hf155.py
+      - name: Testar integridade com dados ficticios e sem rede
+        run: python -m unittest -v test_verificador_backup_hf155
