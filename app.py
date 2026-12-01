@@ -33099,6 +33099,9 @@ if pagina_atual == "biblioteca_3d":
                     st.session_state["_biblioteca3d_destacar_id_hf124"] = proximo_id_hf134
                     st.session_state["_biblioteca3d_retornar_central_hf133"] = True
                     st.rerun()
+                # HF137: guia consultivo para abrir editor existente por tipo de pendencia.
+                from catalogo_3d_guia_ui_hf137 import mostrar_guia_hf137
+                mostrar_guia_hf137(st, linhas_visiveis_hf123, ids_validos_hf124)
                 if linhas_editaveis_hf124:
                     escolha_hf124 = st.selectbox(
                         "Escolher produto existente para corrigir",
