@@ -33029,6 +33029,9 @@ if pagina_atual == "biblioteca_3d":
                 # HF139: priorizacao consultiva por subcategoria da leitura atual.
                 from catalogo_3d_prioridades_ui_hf139 import mostrar_prioridades_hf139
                 mostrar_prioridades_hf139(st, resumo_subcategorias_hf131)
+                # HF140: atalho de filtro antes de instanciar os widgets HF132/HF123.
+                from catalogo_3d_foco_ui_hf140 import mostrar_atalho_subcategoria_hf140
+                mostrar_atalho_subcategoria_hf140(st, resumo_subcategorias_hf131)
                 # HF132: selecionar subcategoria e mostrar as pendencias na lista
                 # principal, que ja oferece abertura direta do editor HF124.
                 opcoes_subcategorias_hf132 = ["Todas"] + [
