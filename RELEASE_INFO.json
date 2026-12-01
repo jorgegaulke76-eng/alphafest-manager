@@ -1,7 +1,7 @@
 {
-  "version": "20.4.9-I8.13.5-HF53.3-HF8-HF65.24.61-HF169",
-  "created_at": "2026-12-01T17:10:17Z",
+  "version": "20.4.9-I8.13.5-HF53.3-HF8-HF65.24.61-HF170",
+  "created_at": "2026-12-01T17:19:37Z",
   "timezone": "America/Sao_Paulo",
-  "description": "HF169: sincronização automática após merge no GitHub.",
-  "source_commit": "2b66becdd340c08dfe8d1200b6a710368410e8a1"
+  "description": "HF170: sincronização automática após merge no GitHub.",
+  "source_commit": "e1f4a6bb650ebcf4f586de920ce64557bea41958"
 }
