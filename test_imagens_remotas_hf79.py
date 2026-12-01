@@ -104,6 +104,56 @@ class ImagensRemotasHF79(unittest.TestCase):
         self.assertIn("assets/img/", novo)
         self.assertTrue(arquivos)
 
+    def test_hf169_mesma_url_banner_e_produto_gera_variantes_sem_redownload(self):
+        html = (
+            '<img src="' + self.url + '" alt="Banner informativo AlphaFest">'
+            '<img class="hf50-carousel-product-img" src="' + self.url + '" alt="Produto">'
+        )
+        downloads = []
+        result, assets, report = otimizar_imagens_remotas_hf79(
+            html, {}, baixar=lambda u: (downloads.append(u), self.dados)[1]
+        )
+        self.assertEqual(downloads, [self.url])
+        self.assertEqual(report["imagens_otimizadas"], 2)
+        self.assertEqual(report["imagens_tentadas"], 2)
+        self.assertEqual(result.count("<img"), 2)
+        self.assertNotIn('src="' + self.url + '"', result)
+        self.assertTrue(assets)
+        larguras = set()
+        for dados in assets.values():
+            with Image.open(io.BytesIO(dados)) as imagem:
+                larguras.add(imagem.width)
+        self.assertIn(1280, larguras)
+        self.assertIn(760, larguras)
+
+    def test_hf169_repeticao_mesma_categoria_nao_baixa_de_novo(self):
+        html = ''.join(
+            '<img src="' + self.url + '" alt="Banner informativo AlphaFest">'
+            for _ in range(3)
+        )
+        downloads = []
+        result, assets, report = otimizar_imagens_remotas_hf79(
+            html, {}, baixar=lambda u: (downloads.append(u), self.dados)[1]
+        )
+        self.assertEqual(downloads, [self.url])
+        self.assertEqual(report["imagens_otimizadas"], 1)
+        self.assertEqual(result.count('src="' + self.url + '"'), 2)
+        self.assertTrue(assets)
+
+    def test_hf169_falha_de_download_compartilhada_sem_requisicao_extra(self):
+        html = (
+            '<img src="' + self.url + '" alt="Banner informativo AlphaFest">'
+            '<img class="hf50-carousel-product-img" src="' + self.url + '">'
+        )
+        downloads = []
+        novo, assets, report = otimizar_imagens_remotas_hf79(
+            html, {}, baixar=lambda u: (downloads.append(u), None)[1]
+        )
+        self.assertEqual(downloads, [self.url])
+        self.assertEqual(novo, html)
+        self.assertEqual(assets, {})
+        self.assertEqual(report["imagens_otimizadas"], 0)
+
     def test_maximo_uma_imagem_por_categoria(self):
         html = ''.join('<img class="hf50-carousel-product-img" src="' + self.url +
                        '" alt="Produto ' + str(i) + '">' for i in range(8))
