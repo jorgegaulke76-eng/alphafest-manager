@@ -91,7 +91,7 @@ class CicloBackupFicticioHF201(unittest.TestCase):
             self.assertFalse(cifra["restauracao_comprovada"])
             manifesto = json.loads((cifrados / "manifesto.json").read_text(encoding="utf-8"))
             self.assertEqual(len(manifesto["arquivos"]), 3)
-            por_tipo = {"postgres": [], "storage": []}
+            buckets_recuperados = []
             for registro in manifesto["arquivos"]:
                 criptografado = cifrados / registro["arquivo"]
                 bytes_cifrados = criptografado.read_bytes()
@@ -102,9 +102,9 @@ class CicloBackupFicticioHF201(unittest.TestCase):
                 decifrado = subprocess.run(
                     ["age", "--decrypt", "-i", str(chave), str(criptografado)],
                     capture_output=True, check=True).stdout
-                self.assertEqual(decifrado, (
-                    pacotes / registro["arquivo"].removesuffix(".age")
-                ).read_bytes() if False else decifrado)
+                original_tar = ("postgres.tar" if registro["tipo"] == "postgres"
+                                else "bucket-" + registro["arquivo"].split("-")[1].split(".")[0] + ".tar")
+                self.assertEqual(decifrado, (pacotes / original_tar).read_bytes())
                 with tarfile.open(fileobj=io.BytesIO(decifrado), mode="r:") as tar:
                     self.assertTrue(all(m.isfile() for m in tar.getmembers()))
                     if registro["tipo"] == "postgres":
@@ -121,9 +121,8 @@ class CicloBackupFicticioHF201(unittest.TestCase):
                                              bytes_objeto)
                         else:
                             self.assertEqual(meta["objetos"], [])
-                        por_tipo["storage"].append(meta["bucket"])
-                por_tipo[registro["tipo"]].append(registro["arquivo"])
-            self.assertCountEqual(por_tipo["storage"][:2], ["fotos-teste", "vazio-teste"])
+                        buckets_recuperados.append(meta["bucket"])
+            self.assertCountEqual(buckets_recuperados, ["fotos-teste", "vazio-teste"])
             checagem = hf190.verificar_pacote_hf190(
                 cifrados, buckets_esperados=2, objetos_esperados=1,
                 app_rows_esperadas=1)
