@@ -1,0 +1,27 @@
+name: AlphaFest HF175 - ZIP imagens precomprimidas
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - zip_assets_hf175.py
+      - site_production_service.py
+      - test_zip_assets_hf175.py
+      - .github/workflows/hf175-zip-assets.yml
+  push:
+    branches: [perf/hf175-zip-precompressed-assets]
+permissions:
+  contents: read
+jobs:
+  verificar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Dependencias de geracao
+        run: python -m pip install requests "pillow>=10,<13"
+      - name: Sintaxe
+        run: python -m py_compile zip_assets_hf175.py site_production_service.py test_zip_assets_hf175.py
+      - name: Testes de arquivos e pacote publicavel
+        run: python -m unittest -v test_zip_assets_hf175 test_relatorio_peso_zip_hf172
