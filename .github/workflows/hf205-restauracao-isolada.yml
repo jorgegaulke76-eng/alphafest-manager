@@ -1,0 +1,57 @@
+name: AlphaFest HF205 - restauracao postgres isolada
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - test_restauracao_postgres_isolada_hf205.py
+      - HF205_RESTAURACAO_POSTGRES_ISOLADA.md
+      - .github/workflows/hf205-restauracao-isolada.yml
+      - scripts/preparar_pacotes_backup_hf200.py
+      - scripts/empacotar_backup_privado_hf196.py
+  push:
+    branches: [test/hf205-restauracao-postgres-isolada]
+permissions:
+  contents: read
+jobs:
+  verificar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: hf205_ci
+          POSTGRES_PASSWORD: apenas_ci_sintetico_205
+          POSTGRES_DB: hf205_ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U hf205_ci -d hf205_ci"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    env:
+      CI: 'true'
+      HF205_SOMENTE_FICTICIO: '1'
+      PGHOST: 127.0.0.1
+      PGPORT: '5432'
+      PGUSER: hf205_ci
+      PGDATABASE: hf205_ci
+      PGPASSWORD: apenas_ci_sintetico_205
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Instalar age e cliente PostgreSQL
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y age postgresql-client
+          command -v age
+          command -v age-keygen
+          command -v psql
+          pg_isready -h 127.0.0.1 -p 5432 -U hf205_ci
+      - name: Conferir sintaxe
+        run: python -m py_compile test_restauracao_postgres_isolada_hf205.py
+      - name: Restaurar apenas fixtures no postgres isolado e executar regressao
+        run: python -m unittest -v test_restauracao_postgres_isolada_hf205 test_ciclo_completo_age_hf201 test_preparar_pacotes_backup_hf200
