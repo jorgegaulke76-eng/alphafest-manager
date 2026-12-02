@@ -1,0 +1,25 @@
+name: AlphaFest HF196 - empacotamento privado de exportacoes
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - scripts/empacotar_backup_privado_hf196.py
+      - test_empacotar_backup_privado_hf196.py
+      - HF196_EMPACOTAMENTO_OFFLINE.md
+      - .github/workflows/hf196-empacotamento-privado.yml
+  push:
+    branches: [security/hf196-empacotador-privado-cifrado]
+permissions:
+  contents: read
+jobs:
+  verificar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Validar sintaxe
+        run: python -m py_compile scripts/empacotar_backup_privado_hf196.py test_empacotar_backup_privado_hf196.py
+      - name: Testes sintéticos sem rede nem criptografia real
+        run: python -m unittest -v test_empacotar_backup_privado_hf196 test_preflight_backup_hf195 test_verificar_pacote_backup_hf190
