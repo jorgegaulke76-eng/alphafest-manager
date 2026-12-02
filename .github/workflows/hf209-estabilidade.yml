@@ -1,0 +1,26 @@
+name: AlphaFest HF209 - estabilidade SQL Storage offline
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - scripts/auditar_estabilidade_sql_storage_hf209.py
+      - test_auditar_estabilidade_sql_storage_hf209.py
+      - HF209_ESTABILIDADE_SQL_STORAGE.md
+      - .github/workflows/hf209-estabilidade.yml
+  push:
+    branches: [audit/hf209-estabilidade-sql-storage]
+permissions:
+  contents: read
+jobs:
+  verificar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Sintaxe
+        run: python -m py_compile scripts/auditar_estabilidade_sql_storage_hf209.py test_auditar_estabilidade_sql_storage_hf209.py
+      - name: Testes com dados ficticios e regressao HF208
+        run: python -m unittest -v test_auditar_estabilidade_sql_storage_hf209 test_auditar_storage_metadados_bytes_hf208
