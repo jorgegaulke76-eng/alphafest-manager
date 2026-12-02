@@ -1,0 +1,26 @@
+name: AlphaFest HF212 - assinatura e manifesto offline
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - scripts/verificar_assinatura_origem_hf212.py
+      - test_verificar_assinatura_origem_hf212.py
+      - HF212_ASSINATURA_ORIGEM.md
+      - .github/workflows/hf212-assinatura.yml
+  push:
+    branches: [audit/hf212-assinatura-origem-evidencias]
+permissions:
+  contents: read
+jobs:
+  verificar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Sintaxe
+        run: python -m py_compile scripts/verificar_assinatura_origem_hf212.py test_verificar_assinatura_origem_hf212.py
+      - name: Assinatura Ed25519 ficticia e regressao HF211
+        run: python -m unittest -v test_verificar_assinatura_origem_hf212 test_verificar_evidencias_locais_hf211
