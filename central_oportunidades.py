@@ -724,6 +724,17 @@ def render_central_oportunidades(
             })
 
     with tab_retornos:
+        # HF185: somente fichas com número único entram em ações de retorno.
+        # O diagnóstico do funil continua consultando o Histórico integral.
+        from historico_unico_hf185 import filtrar_propostas_unicas_hf185
+        filtro_hf185 = filtrar_propostas_unicas_hf185(historico)
+        historico_seguro_hf185 = filtro_hf185["propostas"]
+        if filtro_hf185["numeros_ambiguos"]:
+            st.warning(
+                f"{filtro_hf185['numeros_ambiguos']} número(s) de proposta duplicado(s) "
+                "no Histórico. Essas fichas não são exibidas nas ações de registrar "
+                "envio ou acompanhar retorno. Confira manualmente no Histórico."
+            )
         st.markdown("#### 📋 Orçamentos sem registro de envio")
         st.caption(
             "Estes orçamentos ainda não têm envio registrado no Manager. "
@@ -814,7 +825,7 @@ def render_central_oportunidades(
             "Não envia WhatsApp ou Telegram, não registra um contato e não altera pedidos."
         )
         hoje = (now_fn() if now_fn else datetime.now()).date()
-        retornos = montar_retornos_comerciais(historico, hoje, limite=200)
+        retornos = montar_retornos_comerciais(historico_seguro_hf185, hoje, limite=200)
         agir = [item for item in retornos if item.get("nivel") != "aguardar"]
         alta = sum(item.get("nivel") in ("alta", "urgente") for item in agir)
         c1, c2, c3 = st.columns(3)

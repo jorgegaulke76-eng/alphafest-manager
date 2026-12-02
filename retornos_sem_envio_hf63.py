@@ -9,6 +9,7 @@ from datetime import date, datetime
 from typing import Any
 
 from proposal_status import resumo_status, valor_bool
+from historico_unico_hf185 import filtrar_propostas_unicas_hf185
 
 
 def _data_proposta(proposta: dict[str, Any]) -> date:
@@ -27,18 +28,16 @@ def _data_proposta(proposta: dict[str, Any]) -> date:
 def listar_sem_registro_envio(historico: list[dict[str, Any]] | None) -> list[dict[str, Any]]:
     """Lista propostas oficiais pendentes, mesmo as legadas sem atendimento_id.
 
-    Duplicatas por numero sao mostradas uma vez, sem alterar o Historico.
+    HF185: numeros duplicados ficam fora das acoes ate conferencia no Historico.
     Exclui pedidos aprovados/pagos/em producao/concluidos/encerrados.
     """
     resultado = []
-    ids = set()
-    for proposta in historico or []:
+    # Filtragem pela base INTEIRA antes da lista, não apenas pela primeira ocorrência.
+    unicas_hf185 = filtrar_propostas_unicas_hf185(historico)["propostas"]
+    for proposta in unicas_hf185:
         if not isinstance(proposta, dict):
             continue
         numero = str(proposta.get("numero_proposta") or "").strip()
-        if not numero or numero in ids:
-            continue
-        ids.add(numero)
         estado = resumo_status(proposta)
         if any(estado.get(campo) for campo in ("aprovado", "pago", "pronto", "entregue", "encerrada", "concluida")):
             continue
