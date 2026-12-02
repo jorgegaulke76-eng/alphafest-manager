@@ -1,0 +1,26 @@
+name: AlphaFest HF173 - prioridades por peso ZIP
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - relatorio_peso_zip_hf172.py
+      - test_prioridades_zip_hf173.py
+      - .github/workflows/hf173-prioridades-zip.yml
+  push:
+    branches: [feature/hf173-prioridade-peso-site]
+permissions:
+  contents: read
+jobs:
+  verificar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Instalar dependencias do gerador
+        run: python -m pip install requests pillow
+      - name: Verificar sintaxe
+        run: python -m py_compile relatorio_peso_zip_hf172.py test_prioridades_zip_hf173.py
+      - name: Testes sinteticos e de regressao do ZIP
+        run: python -m unittest -v test_prioridades_zip_hf173 test_relatorio_peso_zip_hf172
