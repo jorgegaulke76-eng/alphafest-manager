@@ -1,7 +1,7 @@
 {
-  "version": "20.4.9-I8.13.5-HF53.3-HF8-HF65.24.61-HF183",
-  "created_at": "2026-12-02T16:18:39Z",
+  "version": "20.4.9-I8.13.5-HF53.3-HF8-HF65.24.61-HF184",
+  "created_at": "2026-12-02T16:21:31Z",
   "timezone": "America/Sao_Paulo",
-  "description": "HF183: sincronização automática após merge no GitHub.",
-  "source_commit": "a7c6b4de63968c711a02b7ca1cd2657379aef0de"
+  "description": "HF184: sincronização automática após merge no GitHub.",
+  "source_commit": "d12f22451d4afcb5041ed5ed0f39ed3a17b13063"
 }
