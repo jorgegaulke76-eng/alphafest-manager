@@ -1,0 +1,26 @@
+name: AlphaFest HF174 - peso realmente publicavel
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - peso_publicavel_hf174.py
+      - test_peso_publicavel_hf174.py
+      - .github/workflows/hf174-peso-publicavel.yml
+  push:
+    branches: [feature/hf174-peso-publicavel-zip]
+permissions:
+  contents: read
+jobs:
+  verificar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Dependencias do gerador
+        run: python -m pip install requests pillow
+      - name: Validacao sintatica
+        run: python -m py_compile peso_publicavel_hf174.py test_peso_publicavel_hf174.py
+      - name: Testes com pacotes ficticios
+        run: python -m unittest -v test_peso_publicavel_hf174 test_prioridades_zip_hf173 test_relatorio_peso_zip_hf172
