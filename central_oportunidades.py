@@ -684,6 +684,36 @@ def render_central_oportunidades(
             f"{hf66_indicadores['pedidos_atribuidos']} pedido(s) aprovado(s) com origem vinculada. "
             "A taxa é por atendimento identificado, não por quantidade de propostas."
         )
+        # HF189: conferência agregada usando a Fonte Única de Status; sem escrita.
+        from conferencia_pedidos_hf189 import conferencia_pedidos_hf189
+        hf189_resumo = conferencia_pedidos_hf189(historico)
+        with st.expander("🔎 Conferência de pedidos, pagamentos e entregas", expanded=False):
+            st.caption(
+                "Leitura somente dos status oficiais do Histórico, sem nomes ou telefones. "
+                "Propostas com número repetido não são classificadas nesta conferência. "
+                "Pagamento não registrado não comprova dívida ou falta de recebimento."
+            )
+            h189_a, h189_b, h189_c = st.columns(3)
+            h189_a.metric("Aprovados aguardando entrega", hf189_resumo["aprovados_aguardando_entrega"])
+            h189_b.metric("Prontos aguardando entrega", hf189_resumo["prontos_aguardando_entrega"])
+            h189_c.metric("Entregues sem pagamento registrado", hf189_resumo["entregues_pagamento_nao_registrado"])
+            st.caption(
+                "A última contagem exclui faturamento mensal e serve apenas para "
+                "conferir o registro financeiro com o atendimento real."
+            )
+            st.write({
+                "Propostas com número duplicado": hf189_resumo["numeros_duplicados"],
+                "Registros sem número": hf189_resumo["sem_numero"],
+                "Registros inválidos": hf189_resumo["invalidos"],
+                "Entregues sem aprovação oficial": hf189_resumo["entregues_sem_aprovacao"],
+                "Prontos sem aprovação oficial": hf189_resumo["prontos_sem_aprovacao"],
+                "Pagos sem aprovação oficial": hf189_resumo["pagos_sem_aprovacao"],
+            })
+            if hf189_resumo["pendencias_estruturais"]:
+                st.warning("Existem registros a conferir manualmente no Histórico oficial.")
+            else:
+                st.caption("Sem alertas estruturais nesta conferência agregada.")
+
         st.markdown("##### 📣 Canais com pedidos aprovados")
         if hf66_dados["por_canal"]:
             st.dataframe(
