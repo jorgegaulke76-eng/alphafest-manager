@@ -1,0 +1,35 @@
+name: AlphaFest HF217 - consistencia de pedidos
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - conferencia_consistencia_pedidos_hf217.py
+      - central_oportunidades.py
+      - test_conferencia_consistencia_pedidos_hf217.py
+      - HF217_CONSISTENCIA_PEDIDOS.md
+      - .github/workflows/hf217-consistencia-pedidos.yml
+  push:
+    branches: [feat/hf217-alertas-consistencia-pedidos]
+permissions:
+  contents: read
+jobs:
+  verificar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    env:
+      SUPABASE_URL: ''
+      SUPABASE_KEY: ''
+      SUPABASE_SERVICE_KEY: ''
+      CLOUDFLARE_API_TOKEN: ''
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Sintaxe
+        run: python -m py_compile conferencia_consistencia_pedidos_hf217.py central_oportunidades.py test_conferencia_consistencia_pedidos_hf217.py
+      - name: Testes sinteticos HF217 e regressao HF189
+        run: python -m unittest -v test_conferencia_consistencia_pedidos_hf217 test_conferencia_pedidos_hf189

@@ -27,12 +27,25 @@ class ConferenciaIDsHF182(unittest.TestCase):
         fonte = Path("central_oportunidades.py").read_text(encoding="utf-8")
         ast.parse(fonte)
         self.assertIn("resumo_ids_captacao_hf182(itens, diagnostico_ids_hf181)", fonte)
-        inicio = fonte.index('if situacao_id_hf181 != "seguro":')
-        fim = fonte.index('esq, dir_ = st.columns([2, 1])', inicio)
-        bloqueio = fonte[inicio:fim]
+        # HF217: a HF188 trocou colunas por containers. Conferir o
+        # bloqueio na AST em vez de depender da posição de widgets de layout.
+        arvore = ast.parse(fonte)
+        bloqueios = [
+            node for node in ast.walk(arvore)
+            if isinstance(node, ast.If)
+            and isinstance(node.test, ast.Compare)
+            and isinstance(node.test.left, ast.Name)
+            and node.test.left.id == "situacao_id_hf181"
+            and any(isinstance(op, ast.NotEq) for op in node.test.ops)
+            and any(isinstance(c, ast.Constant) and c.value == "seguro"
+                    for c in node.test.comparators)
+        ]
+        self.assertEqual(len(bloqueios), 1)
+        node = bloqueios[0]
+        bloqueio = ast.get_source_segment(fonte, node) or ""
         self.assertIn("Mensagem registrada:", bloqueio)
         self.assertIn("Conferir o atendimento original", bloqueio)
-        self.assertIn("continue", bloqueio)
+        self.assertTrue(any(isinstance(n, ast.Continue) for n in ast.walk(node)))
         self.assertNotIn("st.button(", bloqueio)
         self.assertNotIn("st.selectbox(", bloqueio)
         self.assertNotIn("salvar_atendimentos(", bloqueio)

@@ -709,6 +709,29 @@ def render_central_oportunidades(
                 "Prontos sem aprovação oficial": hf189_resumo["prontos_sem_aprovacao"],
                 "Pagos sem aprovação oficial": hf189_resumo["pagos_sem_aprovacao"],
             })
+            # HF217: estados conflitantes e indicadores legados (somente leitura).
+            from conferencia_consistencia_pedidos_hf217 import conferencia_consistencia_hf217
+            hf217_resumo = conferencia_consistencia_hf217(historico)
+            st.markdown("**HF217 — consistência dos status registrados**")
+            st.caption(
+                "Os alertas podem se sobrepor e não representam quantidade de pedidos. "
+                "Entrega implica Pronto na Fonte Única, mesmo sem campo explícito. "
+                "Nenhuma correção ou mudança de status é automática."
+            )
+            st.write({
+                "Números repetidos com status divergentes":
+                    hf217_resumo["numeros_duplicados_com_status_divergentes"],
+                "Registros com status oficial e legado conflitantes":
+                    hf217_resumo["registros_com_alias_status_conflitante"],
+                "Registros com marcadores de status ambíguos":
+                    hf217_resumo["registros_com_marcador_status_ambiguo"],
+                "Cancelados com progresso operacional registrado":
+                    hf217_resumo["cancelados_com_progresso_operacional"],
+                "Entregues sem Pronto explícito no registro":
+                    hf217_resumo["entregues_sem_pronto_explicito"],
+            })
+            if hf217_resumo["alertas_para_conferencia"]:
+                st.warning("HF217: confira os marcadores de status no Histórico. Nenhum pedido foi alterado.")
             if hf189_resumo["pendencias_estruturais"]:
                 st.warning("Existem registros a conferir manualmente no Histórico oficial.")
             else:
