@@ -396,6 +396,21 @@ def render_central_oportunidades(
         # HF181: diagnosticar em TODA a base, não apenas na página ou nos filtros.
         from ids_captacao_hf181 import validar_ids_captacao_hf181, estado_id_captacao_hf181
         diagnostico_ids_hf181 = validar_ids_captacao_hf181(itens)
+        # HF182: visão agregada da base inteira, sem expor dados de clientes.
+        from conferencia_ids_captacao_hf182 import resumo_ids_captacao_hf182
+        resumo_ids_hf182 = resumo_ids_captacao_hf182(itens, diagnostico_ids_hf181)
+        if resumo_ids_hf182["pendentes"]:
+            st.warning(
+                f"Conferência de identificadores: {resumo_ids_hf182['pendentes']} "
+                f"atendimento(s) com ID ausente, repetido ou inválido. "
+                "Eles permanecem visíveis somente para consulta; nenhuma correção é automática."
+            )
+            st.caption(
+                f"IDs repetidos: {resumo_ids_hf182['repetidos']} · "
+                f"ausentes: {resumo_ids_hf182['ausentes']} · "
+                f"inválidos: {resumo_ids_hf182['invalidos']}. "
+                "Totais de toda a base, independentemente da pesquisa e da página atual."
+            )
         for item in paginacao_hf177["registros"]:
             origem = _origem(item)
             etapa_atual = _etapa(item)
@@ -409,6 +424,16 @@ def render_central_oportunidades(
                         ) + ". Edição e ações desabilitadas para evitar modificar outro registro. "
                         "Confira o cadastro original antes de corrigir o identificador."
                     )
+                    # HF182: dados de contexto somente leitura para conferência manual.
+                    # Nunca criar widgets ou ações associados ao ID ambíguo.
+                    st.write(f"**Mensagem registrada:** {item.get('mensagem') or 'Sem mensagem registrada'}")
+                    st.caption(
+                        f"Origem: {origem} · Etapa: {etapa_atual} · "
+                        f"Conteúdo: {item.get('conteudo_titulo') or 'Não identificado'}"
+                    )
+                    if item.get("produto_interesse"):
+                        st.caption(f"Produto informado: {item.get('produto_interesse')}")
+                    st.caption("Conferir o atendimento original antes de qualquer ajuste de ID no cadastro oficial.")
                     continue
                 esq, dir_ = st.columns([2, 1])
                 with esq:
