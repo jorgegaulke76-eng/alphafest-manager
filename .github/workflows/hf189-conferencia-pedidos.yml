@@ -1,0 +1,25 @@
+name: AlphaFest HF189 - conferencia de pedidos e pagamentos
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - central_oportunidades.py
+      - conferencia_pedidos_hf189.py
+      - test_conferencia_pedidos_hf189.py
+      - .github/workflows/hf189-conferencia-pedidos.yml
+  push:
+    branches: [fix/hf189-conferencia-pedidos-pagamentos-entregas]
+permissions:
+  contents: read
+jobs:
+  verificar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Sintaxe
+        run: python -m py_compile central_oportunidades.py conferencia_pedidos_hf189.py test_conferencia_pedidos_hf189.py
+      - name: Conferencia de status e regressao
+        run: python -m unittest -v test_conferencia_pedidos_hf189 test_analytics_vendas_produtos_hf66 test_alertas_status_hf166 test_funil_comercial_hf148
