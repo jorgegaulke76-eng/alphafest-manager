@@ -1,0 +1,36 @@
+name: AlphaFest HF216 - saude operacional segura
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - saude_sistema_hf216.py
+      - system_health_ui.py
+      - test_saude_sistema_hf216.py
+      - HF216_SAUDE_OPERACIONAL.md
+      - .github/workflows/hf216-saude.yml
+  push:
+    branches: [feat/hf216-saude-conectividade-segura]
+permissions:
+  contents: read
+jobs:
+  verificar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    env:
+      SUPABASE_URL: ''
+      SUPABASE_KEY: ''
+      SUPABASE_SERVICE_KEY: ''
+      SUPABASE_SERVICE_ROLE_KEY: ''
+      CLOUDFLARE_API_TOKEN: ''
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Sintaxe dos módulos
+        run: python -m py_compile saude_sistema_hf216.py system_health_ui.py test_saude_sistema_hf216.py
+      - name: Testes sintéticos HF216 e regressão backup HF167
+        run: python -m unittest -v test_saude_sistema_hf216 test_estado_backup_saude_hf167
