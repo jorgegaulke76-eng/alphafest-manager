@@ -1,7 +1,7 @@
 {
-  "version": "20.4.9-I8.13.5-HF53.3-HF8-HF65.24.61-HF212",
-  "created_at": "2026-12-02T20:04:20Z",
+  "version": "20.4.9-I8.13.5-HF53.3-HF8-HF65.24.61-HF213",
+  "created_at": "2026-12-02T20:16:45Z",
   "timezone": "America/Sao_Paulo",
-  "description": "HF212: sincronização automática após merge no GitHub.",
-  "source_commit": "8f8d05222663fc90d768511d22139c7e49b025c4"
+  "description": "HF213: sincronização automática após merge no GitHub.",
+  "source_commit": "fd28169c705556e1e95f3206e72bc9c161abbf64"
 }
