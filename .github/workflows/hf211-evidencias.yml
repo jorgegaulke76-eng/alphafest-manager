@@ -1,0 +1,26 @@
+name: AlphaFest HF211 - verificar comprovantes locais
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - scripts/verificar_evidencias_locais_hf211.py
+      - test_verificar_evidencias_locais_hf211.py
+      - HF211_EVIDENCIAS_PRIVADAS.md
+      - .github/workflows/hf211-evidencias.yml
+  push:
+    branches: [audit/hf211-validar-evidencias-privadas]
+permissions:
+  contents: read
+jobs:
+  verificar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Sintaxe
+        run: python -m py_compile scripts/verificar_evidencias_locais_hf211.py test_verificar_evidencias_locais_hf211.py
+      - name: Testes ficticios e regressao HF210
+        run: python -m unittest -v test_verificar_evidencias_locais_hf211 test_avaliar_prontidao_homologacao_hf210
