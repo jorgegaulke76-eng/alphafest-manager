@@ -32,3 +32,24 @@ usuarios_config.json
 # Mídias e artefatos gerados em runtime
 catalogos_publicados/
 catalogos_exportados/
+
+# HF214 — segredos, backups cifrados e comprovantes de recuperacao
+*.pem
+*.key
+*.p12
+*.pfx
+*.age
+*.sqlite
+*.sqlite3
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+**/privado/
+**/comprovantes/
+**/cifrados/
+**/pacotes/
+**/sql_backup/
+**/storage_backup/
+**/inventarios_privados/
+**/evidencias_privadas/
