@@ -190,7 +190,11 @@ def render_central_oportunidades(
 ) -> None:
     itens = dados_at.setdefault("itens", [])
     historico = historico or []
-    propostas_map = _propostas_por_atendimento(historico)
+    # HF183: nunca atribuir vendas a IDs ambíguos ou propostas sem número único.
+    # A lista completa de propostas continua intocada no Histórico.
+    from atribuicao_comercial_hf183 import mapa_atribuicao_hf183
+    atribuicao_hf183 = mapa_atribuicao_hf183(itens, historico)
+    propostas_map = atribuicao_hf183["mapa"]
 
     st.subheader("🎯 Central de Oportunidades")
     st.caption("Instagram, Facebook, TikTok, YouTube, site e Google captam o interesse. O atendimento comercial é migrado para o WhatsApp sem perder a origem do conteúdo.")
@@ -205,9 +209,16 @@ def render_central_oportunidades(
     c4.metric("Orçamentos vinculados", sum(_tem_orcamento_vinculado(i, propostas_map) for i in captacoes))
     c5.metric("Vendas confirmadas", sum(_tem_venda_confirmada(i, propostas_map) for i in captacoes))
     st.caption(
-        "Orçamentos e vendas confirmadas exigem vínculo com o Histórico pelo atendimento_id; "
-        "venda exige aprovação oficial. Etapas marcadas manualmente não aumentam esses totais."
+        "Orçamentos e vendas confirmadas exigem proposta numerada, identificador único "
+        "de atendimento e aprovação oficial da venda. Etapas marcadas manualmente "
+        "não aumentam esses totais."
     )
+    if atribuicao_hf183["total_pendentes"]:
+        st.warning(
+            f"{atribuicao_hf183['total_pendentes']} proposta(s) sem atribuição segura "
+            "à captação. Continuam no Histórico para revisão; não entram nos "
+            "totais atribuídos por canal ou conteúdo nesta Central."
+        )
 
     # Diagnóstico da ligação real entre captação, WhatsApp e proposta.
     # Eventos anônimos do site são métricas, não cadastros de clientes.
@@ -233,8 +244,9 @@ def render_central_oportunidades(
         q3.metric("Etapa comercial sem proposta vinculada", len(sem_vinculo))
         st.metric("Vendas marcadas sem aprovação vinculada", len(vendas_sem_confirmacao))
         st.caption(
-            "Vínculo de proposta significa que o Histórico contém atendimento_id correspondente. "
-            "Uma etapa marcada manualmente não comprova, por si só, que existe orçamento vinculado ou venda aprovada."
+            "Vínculo seguro exige atendimento_id único e número de proposta não repetido. "
+            "Uma etapa marcada manualmente não comprova orçamento ou venda aprovada. "
+            "Registros pendentes permanecem disponíveis no Histórico para revisão."
         )
         for registro in sem_vinculo[:10]:
             st.write(
