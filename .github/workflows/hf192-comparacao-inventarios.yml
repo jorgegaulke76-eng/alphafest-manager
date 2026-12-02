@@ -1,0 +1,25 @@
+name: AlphaFest HF192 - conferencia offline de inventarios
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - scripts/comparar_inventarios_backup_hf192.py
+      - test_comparar_inventarios_backup_hf192.py
+      - HF192_CONFERENCIA_INVENTARIO_PRIVADO.md
+      - .github/workflows/hf192-comparacao-inventarios.yml
+  push:
+    branches: [security/hf192-comparacao-inventario-backup]
+permissions:
+  contents: read
+jobs:
+  verificar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Validar sintaxe
+        run: python -m py_compile scripts/comparar_inventarios_backup_hf192.py test_comparar_inventarios_backup_hf192.py
+      - name: Testar inventarios ficticios sem acesso a dados
+        run: python -m unittest -v test_comparar_inventarios_backup_hf192 test_autenticar_manifesto_backup_hf191 test_verificar_pacote_backup_hf190
