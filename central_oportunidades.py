@@ -378,6 +378,17 @@ def render_central_oportunidades(
         # Apenas a renderizacao dos formularios e paginada.
         from paginacao_captacao_hf177 import pagina_fila_hf177
         paginacao_previa_hf177 = pagina_fila_hf177(lista)
+        # HF186: filtro/pesquisa alterado volta a pagina 1, mesmo se a pagina
+        # anterior ainda existir no novo resultado. Ajusta ANTES do widget.
+        from estado_pagina_captacao_hf186 import ajustar_pagina_filtros_hf186
+        contexto_filtros_hf186 = (busca, canal, etapa_f)
+        st.session_state["hf177_pagina_fila"] = ajustar_pagina_filtros_hf186(
+            st.session_state.get("hf177_pagina_fila", 1),
+            st.session_state.get("_hf186_contexto_captacao"),
+            contexto_filtros_hf186,
+            paginacao_previa_hf177["paginas"],
+        )
+        st.session_state["_hf186_contexto_captacao"] = contexto_filtros_hf186
         if paginacao_previa_hf177["paginas"] > 1:
             # Quando os filtros mudam, uma pagina anteriormente escolhida pode
             # deixar de existir. Corrigir somente o estado da interface.
