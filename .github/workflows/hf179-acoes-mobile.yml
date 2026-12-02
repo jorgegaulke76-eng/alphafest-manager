@@ -1,0 +1,24 @@
+name: AlphaFest HF179 - ações comerciais mobile
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - central_oportunidades.py
+      - test_acoes_mobile_hf179.py
+      - .github/workflows/hf179-acoes-mobile.yml
+  push:
+    branches: [ui/hf179-actions-mobile]
+permissions:
+  contents: read
+jobs:
+  verificar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Conferir sintaxe
+        run: python -m py_compile central_oportunidades.py test_acoes_mobile_hf179.py
+      - name: Testes de controles existentes
+        run: python -m unittest -v test_acoes_mobile_hf179 test_interface_comercial_hf74 test_paginacao_captacao_hf177

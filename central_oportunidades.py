@@ -467,7 +467,9 @@ def render_central_oportunidades(
                 convite_completo = mensagem_convite + (link_destino or "[link do WhatsApp da Alphafest]")
                 st.text_area("Mensagem para convidar ao WhatsApp", value=convite_completo, key=f"opp_convite_{item.get('id')}", height=95)
 
-                b1, b2, b3, b4 = st.columns(4)
+                # HF179: ações em pares, evitando quatro botões estreitos no celular.
+                b1, b2 = st.columns(2, gap="small")
+                b3, b4 = st.columns(2, gap="small")
                 if b1.button("💾 Salvar", key=f"opp_salvar_{item.get('id')}", width="stretch"):
                     anterior = etapa_atual
                     item.update({
@@ -518,7 +520,9 @@ def render_central_oportunidades(
                             "atendimento_id": str(item.get("id") or ""),
                         })
 
-                r1, r2, r3 = st.columns(3)
+                # HF179: preservar ações e bloqueios, com largura útil maior.
+                r1, r2 = st.columns(2, gap="small")
+                r3, _espaco_hf179 = st.columns(2, gap="small")
                 if r1.button("🚫 Recusar", key=f"opp_recusar_{item.get('id')}", width="stretch"):
                     item["etapa_captacao"] = "Recusada"
                     _evento(item, "Oportunidade recusada pela política comercial", now_fn)
