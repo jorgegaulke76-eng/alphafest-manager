@@ -466,7 +466,8 @@ def render_central_oportunidades(
                         st.caption(f"Produto informado: {item.get('produto_interesse')}")
                     st.caption("Conferir o atendimento original antes de qualquer ajuste de ID no cadastro oficial.")
                     continue
-                esq, dir_ = st.columns([2, 1])
+                # HF188: campos da ficha em largura total, sem coluna lateral estreita.
+                esq, dir_ = st.container(), st.container()
                 with esq:
                     st.write(f"**Mensagem:** {item.get('mensagem') or 'Sem mensagem registrada'}")
                     st.caption(f"Origem: **{origem}** · Tipo: {item.get('tipo_conteudo') or 'Não identificado'} · Motivo: {item.get('motivo_contato') or 'Não classificado'}")
@@ -496,7 +497,8 @@ def render_central_oportunidades(
                     whatsapp = st.text_input("WhatsApp", value=str(item.get("telefone") or ""), key=f"opp_wa_{item.get('id')}")
 
                 with st.expander("✏️ Fonte da venda / conteúdo", expanded=False):
-                    s1, s2 = st.columns(2)
+                    # HF188: rótulos longos não ficam comprimidos no celular.
+                    s1, s2 = st.container(), st.container()
                     tipo = s1.selectbox("Tipo de conteúdo", TIPOS_CONTEUDO, index=TIPOS_CONTEUDO.index(item.get("tipo_conteudo")) if item.get("tipo_conteudo") in TIPOS_CONTEUDO else len(TIPOS_CONTEUDO)-1, key=f"opp_tipo_{item.get('id')}")
                     titulo_conteudo = s2.text_input("Nome do post, Reel, vídeo ou página", value=str(item.get("conteudo_titulo") or ""), key=f"opp_titulo_{item.get('id')}")
                     # HF113: seletor opcional, sempre iniciado por acao humana.
@@ -517,7 +519,7 @@ def render_central_oportunidades(
                                          disabled=_seletor_3d_hf113 == "Não alterar produto informado"):
                                 st.session_state[_produto_key_hf113] = _seletor_3d_hf113
                                 st.info("Modelo aplicado ao campo abaixo. Clique em Salvar para registrar no atendimento.")
-                    s3, s4 = st.columns(2)
+                    s3, s4 = st.container(), st.container()
                     campanha = s3.text_input("Campanha", value=str(item.get("campanha") or ""), key=f"opp_camp_{item.get('id')}")
                     produto = s4.text_input("Produto relacionado", key=_produto_key_hf113)
                     url = st.text_input("Link do conteúdo", value=str(item.get("conteudo_url") or ""), key=f"opp_url_{item.get('id')}")
