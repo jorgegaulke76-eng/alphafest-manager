@@ -11,31 +11,63 @@ from typing import Callable, Any
 import pandas as pd
 import streamlit as st
 
+from saude_sistema_hf216 import resumir_saude_sistema_hf216, verificar_site_publico_hf216
+
 
 def render_system_health_tab(*, diagnostico_sistema: Callable[[], dict[str, Any]]) -> None:
     """Renderiza Configurações → Núcleo Profissional → Saúde do sistema."""
     diag = diagnostico_sistema()
+    saude_hf216 = resumir_saude_sistema_hf216(diag)
     d1, d2, d3, d4 = st.columns(4)
-    d1.metric("Supabase", "🟢 Online" if diag["supabase_ok"] else "🟡 Contingência")
-    d2.metric("Integridade", "🟢 OK" if diag["integridade_ok"] else "🔴 Atenção")
+    d1.metric("Supabase", saude_hf216["supabase_rotulo"])
+    d2.metric("Integridade", saude_hf216["integridade_rotulo"])
     # HF167: registro interno recente não comprova restauração integral.
     from estado_backup_saude_hf167 import estado_backup_saude_hf167
     backup_hf167 = estado_backup_saude_hf167(diag)
     d3.metric("Backup interno", backup_hf167["rotulo"])
     st.caption(backup_hf167["descricao"])
-    d4.metric("Estrutura de dados", f"v{diag['schema_version']}")
-    st.caption(diag["supabase_mensagem"])
-    if diag["backup_idade_horas"] is not None:
-        st.caption(f"Último backup há aproximadamente {diag['backup_idade_horas']:.1f} hora(s).")
-    if diag["problemas"]:
-        for problema in diag["problemas"]:
-            st.error(problema)
+    d4.metric("Estrutura de dados", saude_hf216["schema_rotulo"])
+    # Mensagens de conexão e integridade podem conter exceções com URL/chaves;
+    # nenhum texto arbitrário do backend é apresentado nesta tela.
+    st.caption(saude_hf216["supabase_detalhe"])
+    if saude_hf216["backup_idade_horas"] is not None:
+        st.caption(
+            f"Último registro interno há aproximadamente "
+            f"{saude_hf216['backup_idade_horas']:.1f} hora(s); recuperação não comprovada."
+        )
+    total_problemas = saude_hf216["problemas_total"]
+    if total_problemas is None:
+        st.warning("Integridade: detalhes do diagnóstico não verificáveis.")
+    elif total_problemas or saude_hf216["integridade_rotulo"] != "🟢 Indicador OK":
+        st.error(
+            f"Integridade exige atenção ({total_problemas} alerta(s) reportados). "
+            "Consulte os dados e a auditoria em área administrativa."
+        )
     else:
-        st.success("Estruturas principais válidas.")
+        st.success("Estruturas principais válidas segundo a checagem interna.")
+    auditorias = saude_hf216["auditorias"]
+    lixeira = saude_hf216["lixeira"]
     st.write(
-        f"Registros de auditoria: **{diag['auditorias']}** • "
-        f"Itens recuperáveis na lixeira: **{diag['lixeira']}**"
+        f"Registros de auditoria: **{auditorias if auditorias is not None else 'Não verificado'}** • "
+        f"Itens recuperáveis na lixeira: **{lixeira if lixeira is not None else 'Não verificado'}**"
     )
+    st.subheader("Conectividade e integrações — HF216")
+    st.caption(
+        "Indicadores de alcance não garantem funcionamento completo das integrações. "
+        "Nenhuma mensagem, token ou senha é exibido ou enviado nesta verificação."
+    )
+    st.dataframe(pd.DataFrame(saude_hf216["integracoes"]), width="stretch", hide_index=True)
+    if st.button("🌐 Verificar resposta do site público", key="hf216_probe_site", width="stretch"):
+        st.session_state["hf216_site_probe"] = verificar_site_publico_hf216()
+    resultado_site = st.session_state.get("hf216_site_probe")
+    if isinstance(resultado_site, dict):
+        rotulo = resultado_site.get("rotulo", "Não verificado")
+        codigo = resultado_site.get("codigo_http")
+        sufixo = f" (HTTP {codigo})" if type(codigo) is int else ""
+        st.info(
+            f"Site público: {rotulo}{sufixo}. Apenas resposta HTTP; "
+            "conteúdo, compras e WhatsApp não testados."
+        )
     if st.button("🔄 Executar diagnóstico novamente", key="health_refresh", width="stretch"):
         st.rerun()
 
