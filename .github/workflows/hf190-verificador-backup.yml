@@ -1,0 +1,25 @@
+name: AlphaFest HF190 - validador offline de backup
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - scripts/verificar_pacote_backup_hf190.py
+      - test_verificar_pacote_backup_hf190.py
+      - HF190_VALIDACAO_RECUPERACAO_EXTERNA.md
+      - .github/workflows/hf190-verificador-backup.yml
+  push:
+    branches: [security/hf190-verificador-pacote-backup]
+permissions:
+  contents: read
+jobs:
+  verificar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verificar sintaxe
+        run: python -m py_compile scripts/verificar_pacote_backup_hf190.py test_verificar_pacote_backup_hf190.py
+      - name: Testes sinteticos sem conexao a banco ou Storage
+        run: python -m unittest -v test_verificar_pacote_backup_hf190 test_hf142_backup_status
