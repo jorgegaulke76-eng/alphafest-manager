@@ -1,0 +1,25 @@
+name: AlphaFest HF199 - exportacao privada de Storage simulada
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - scripts/exportar_storage_s3_privado_hf199.py
+      - test_exportar_storage_s3_hf199.py
+      - HF199_EXPORTACAO_STORAGE_PRIVADA.md
+      - .github/workflows/hf199-exportacao-storage.yml
+  push:
+    branches: [security/hf199-exportacao-storage-s3-privada]
+permissions:
+  contents: read
+jobs:
+  verificar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Sintaxe
+        run: python -m py_compile scripts/exportar_storage_s3_privado_hf199.py test_exportar_storage_s3_hf199.py
+      - name: Testes ficticios sem chamadas remotas
+        run: python -m unittest -v test_exportar_storage_s3_hf199 test_exportar_sql_privado_hf198
