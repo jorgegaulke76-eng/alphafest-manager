@@ -1,4 +1,4 @@
-name: AlphaFest HF203 - consistencia do Storage em teste
+name: AlphaFest HF203 HF204 - consistencia e janela
 on:
   pull_request:
     branches: [main]
@@ -6,9 +6,12 @@ on:
       - scripts/exportar_storage_s3_privado_hf199.py
       - test_exportar_storage_s3_hf199.py
       - HF203_CONSISTENCIA_STORAGE.md
+      - scripts/verificar_janela_backup_hf204.py
+      - test_verificar_janela_backup_hf204.py
+      - HF204_JANELA_CONSISTENCIA_DECLARADA.md
       - .github/workflows/hf203-consistencia-storage.yml
   push:
-    branches: [fix/hf203-consistencia-storage-2-passagens]
+    branches: [fix/hf203-consistencia-storage-2-passagens, security/hf204-evidencia-janela-backup]
 permissions:
   contents: read
 jobs:
@@ -21,6 +24,6 @@ jobs:
         with:
           python-version: '3.12'
       - name: Sintaxe
-        run: python -m py_compile scripts/exportar_storage_s3_privado_hf199.py test_exportar_storage_s3_hf199.py
+        run: python -m py_compile scripts/exportar_storage_s3_privado_hf199.py test_exportar_storage_s3_hf199.py scripts/verificar_janela_backup_hf204.py test_verificar_janela_backup_hf204.py
       - name: Testes sem rede HF203 e regressao HF198
-        run: python -m unittest -v test_exportar_storage_s3_hf199 test_exportar_sql_privado_hf198
+        run: python -m unittest -v test_exportar_storage_s3_hf199 test_exportar_sql_privado_hf198 test_verificar_janela_backup_hf204
