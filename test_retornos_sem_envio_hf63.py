@@ -32,8 +32,14 @@ class SemEnvioHF63(unittest.TestCase):
         ]
         self.assertEqual(
             [x["numero_proposta"] for x in listar_sem_registro_envio(rows)],
-            ["C", "B", "A"],
+            ["C", "B"],
         )
+
+    def test_duplicado_aprovado_ou_enviado_nao_libera_registro_ambíguo(self):
+        rows = [{"numero_proposta": "X", "enviado": False},
+                {"numero_proposta": " X ", "enviado": True},
+                {"numero_proposta": "Y", "enviado": False}]
+        self.assertEqual([p["numero_proposta"] for p in listar_sem_registro_envio(rows)], ["Y"])
 
     def test_ignora_listas_invalidas(self):
         self.assertEqual(listar_sem_registro_envio([None, "erro", {}, []]), [])
