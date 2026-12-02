@@ -1,0 +1,25 @@
+name: AlphaFest HF181 - IDs ambíguos captação
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - ids_captacao_hf181.py
+      - central_oportunidades.py
+      - test_ids_captacao_hf181.py
+      - .github/workflows/hf181-ids-captacao.yml
+  push:
+    branches: [fix/hf181-ids-ambiguos-captacao]
+permissions:
+  contents: read
+jobs:
+  verificar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Validar sintaxe
+        run: python -m py_compile ids_captacao_hf181.py central_oportunidades.py test_ids_captacao_hf181.py
+      - name: Testes offline da proteção de IDs
+        run: python -m unittest -v test_ids_captacao_hf181 test_paginacao_captacao_hf177 test_filtros_mobile_hf180
