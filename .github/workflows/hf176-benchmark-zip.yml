@@ -1,0 +1,26 @@
+name: AlphaFest HF176 - benchmark sintetico ZIP
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - benchmark_zip_hf176.py
+      - test_benchmark_zip_hf176.py
+      - .github/workflows/hf176-benchmark-zip.yml
+  push:
+    branches: [perf/hf176-benchmark-zip-comparison]
+permissions:
+  contents: read
+jobs:
+  verificar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Conferir sintaxe
+        run: python -m py_compile benchmark_zip_hf176.py test_benchmark_zip_hf176.py
+      - name: Testes isolados
+        run: python -m unittest -v test_benchmark_zip_hf176
+      - name: Bench comparativo em memoria
+        run: python benchmark_zip_hf176.py
