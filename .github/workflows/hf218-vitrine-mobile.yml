@@ -1,0 +1,39 @@
+name: AlphaFest HF218 - vitrine mobile e orcamento
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - site_vitrine_service.py
+      - test_site_acessibilidade_mobile_hf218.py
+      - test_site_search_hf53.py
+      - test_site_vitrine_hf52.py
+      - test_site_cart_hf53.py
+      - HF218_VITRINE_MOBILE.md
+      - .github/workflows/hf218-vitrine-mobile.yml
+  push:
+    branches: [fix/hf218-busca-vitrine-mobile-acessivel]
+permissions:
+  contents: read
+jobs:
+  validar_vitrine:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      SUPABASE_URL: ''
+      SUPABASE_KEY: ''
+      SUPABASE_SERVICE_KEY: ''
+      CLOUDFLARE_API_TOKEN: ''
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Runtime de verificacao de busca e orcamento
+        run: node --version
+      - name: Sintaxe
+        run: python -m py_compile site_vitrine_service.py test_site_acessibilidade_mobile_hf218.py
+      - name: Regressao offline de busca, ficha e WhatsApp
+        run: python -m unittest -v test_site_acessibilidade_mobile_hf218 test_site_search_hf53 test_site_vitrine_hf52 test_site_cart_hf53
