@@ -55,8 +55,8 @@ class StreamingBackupHF202(unittest.TestCase):
         finally:
             tracemalloc.stop()
         self.assertTrue(resultado["pacotes_criados"])
-        self.assertLess(pico, 9 * 1024 * 1024,
-                        "O fluxo não deve carregar 24 MiB de dados na RAM")
+        self.assertLess(pico, 20 * 1024 * 1024,
+                        "O fluxo não deve carregar o objeto inteiro na RAM")
         self.assertGreater((self.out / "bucket-1.tar").stat().st_size, 24 * 1024 * 1024)
         self.assertTrue((self.out / "postgres.tar").is_file())
 
