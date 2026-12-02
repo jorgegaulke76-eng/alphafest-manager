@@ -1,0 +1,26 @@
+name: AlphaFest HF208 - metadados e bytes Storage
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - scripts/auditar_storage_metadados_bytes_hf208.py
+      - test_auditar_storage_metadados_bytes_hf208.py
+      - HF208_METADADOS_BYTES_STORAGE.md
+      - .github/workflows/hf208-storage.yml
+  push:
+    branches: [audit/hf208-storage-metadados-bytes]
+permissions:
+  contents: read
+jobs:
+  verificar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Sintaxe
+        run: python -m py_compile scripts/auditar_storage_metadados_bytes_hf208.py test_auditar_storage_metadados_bytes_hf208.py
+      - name: Testes com arquivos 100 por cento ficticios
+        run: python -m unittest -v test_auditar_storage_metadados_bytes_hf208 test_auditar_cobertura_recuperacao_hf206
