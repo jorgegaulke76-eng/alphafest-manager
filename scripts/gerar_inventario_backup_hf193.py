@@ -22,7 +22,18 @@ _ENV = "ALPHAFEST_BACKUP_INVENTORY_HMAC_KEY_HEX"
 
 
 def _pasta_privada(p):
-    return p.is_dir() and not p.is_symlink() and os.stat(p).st_mode & 0o077 == 0
+    """Exige diretorio regular privado pertencente ao executor (POSIX)."""
+    try:
+        st = p.lstat()
+        return (stat.S_ISDIR(st.st_mode) and st.st_uid == os.getuid()
+                and st.st_mode & 0o077 == 0)
+    except OSError:
+        return False
+
+
+def _arquivo_privado(st):
+    return (stat.S_ISREG(st.st_mode) and st.st_uid == os.getuid()
+            and st.st_mode & 0o077 == 0)
 
 
 def _id_hmac(chave, dominio, *partes):
@@ -35,12 +46,14 @@ def _hash_arquivo(caminho):
     p = Path(caminho)
     if p.is_symlink():
         raise ValueError("objeto_link_inseguro")
+    if not _pasta_privada(p.parent):
+        raise ValueError("pasta_objeto_nao_privada")
     flags = os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0)
     try:
         fd = os.open(p, flags)
         with os.fdopen(fd, "rb") as fonte:
-            if not stat.S_ISREG(os.fstat(fonte.fileno()).st_mode):
-                raise ValueError("objeto_nao_regular")
+            if not _arquivo_privado(os.fstat(fonte.fileno())):
+                raise ValueError("objeto_nao_privado")
             h, tamanho = hashlib.sha256(), 0
             for bloco in iter(lambda: fonte.read(1024 * 1024), b""):
                 tamanho += len(bloco)
@@ -59,13 +72,24 @@ def gerar_inventario_hf193(relatorio, destino, *, papel, snapshot, chave):
     entrada, saida = Path(relatorio), Path(destino)
     if not _pasta_privada(entrada.parent) or not _pasta_privada(saida.parent):
         raise ValueError("diretorio_nao_privado")
-    if entrada.is_symlink() or not entrada.is_file() or entrada.stat().st_size > _MAX_INPUT:
+    if entrada.is_symlink():
         raise ValueError("relatorio_invalido")
     if saida.exists() or saida.is_symlink():
         raise ValueError("destino_ja_existe")
     try:
-        dados = json.loads(entrada.read_text(encoding="utf-8"))
-    except (ValueError, OSError, UnicodeError) as exc:
+        # HF194: descritor aberto com NOFOLLOW e validado por fstat.
+        # Evita confiar apenas em checagens de caminho antes da leitura.
+        flags_leitura = os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0)
+        fd = os.open(entrada, flags_leitura)
+        with os.fdopen(fd, "rb") as origem:
+            estado = os.fstat(origem.fileno())
+            if not _arquivo_privado(estado) or estado.st_size > _MAX_INPUT:
+                raise ValueError("relatorio_nao_privado")
+            bruto = origem.read(_MAX_INPUT + 1)
+            if len(bruto) > _MAX_INPUT:
+                raise ValueError("relatorio_grande_demais")
+        dados = json.loads(bruto.decode("utf-8"))
+    except (OSError, UnicodeError, json.JSONDecodeError) as exc:
         raise ValueError("relatorio_ilegivel") from exc
     if (not isinstance(dados, dict) or dados.get("versao") != 1
             or not all(isinstance(dados.get(k), list) for k in ("tabelas", "buckets", "objetos"))):
