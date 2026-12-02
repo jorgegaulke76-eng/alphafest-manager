@@ -109,12 +109,12 @@ def auditar_cobertura_hf206(esperado, evidencias, *, projeto_esperado,
     if not isinstance(snapshot_esperado, str) or not HASH.fullmatch(snapshot_esperado):
         raise ValueError("snapshot_invalido")
     exp, ev = _ler_privado(esperado), _ler_privado(evidencias)
-    for doc in (exp, ev):
-        if (doc.get("projeto") != projeto_esperado or
-                doc.get("snapshot") != snapshot_esperado):
-            raise ValueError("identidade_divergente")
     e = _validar(exp, evidencia=False)
     v = _validar(ev, evidencia=True)
+    for doc in (exp, ev):
+        if (doc["projeto"] != projeto_esperado or
+                doc["snapshot"] != snapshot_esperado):
+            raise ValueError("identidade_divergente")
     por_dominio = {}
     for dominio in DOMINIOS:
         esk = {k for k in e if k[0] == dominio}
