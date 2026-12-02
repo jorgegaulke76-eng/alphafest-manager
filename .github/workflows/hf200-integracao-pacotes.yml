@@ -1,0 +1,26 @@
+name: AlphaFest HF200 - integracao offline dos pacotes
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - scripts/preparar_pacotes_backup_hf200.py
+      - test_preparar_pacotes_backup_hf200.py
+      - HF200_INTEGRACAO_PACOTES_PRIVADOS.md
+      - .github/workflows/hf200-integracao-pacotes.yml
+  push:
+    branches: [security/hf200-integracao-pacotes-privados]
+permissions:
+  contents: read
+jobs:
+  verificar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Sintaxe
+        run: python -m py_compile scripts/preparar_pacotes_backup_hf200.py test_preparar_pacotes_backup_hf200.py
+      - name: Testes de pacotes ficticios e regressao HF196
+        run: python -m unittest -v test_preparar_pacotes_backup_hf200 test_empacotar_backup_privado_hf196
