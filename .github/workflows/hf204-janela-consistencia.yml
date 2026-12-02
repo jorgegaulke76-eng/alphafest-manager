@@ -1,0 +1,26 @@
+name: AlphaFest HF204 - janela declarada offline
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - scripts/verificar_janela_backup_hf204.py
+      - test_verificar_janela_backup_hf204.py
+      - HF204_JANELA_CONSISTENCIA_DECLARADA.md
+      - .github/workflows/hf204-janela-consistencia.yml
+  push:
+    branches: [security/hf204-evidencia-janela-backup]
+permissions:
+  contents: read
+jobs:
+  verificar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verificar sintaxe
+        run: python -m py_compile scripts/verificar_janela_backup_hf204.py test_verificar_janela_backup_hf204.py
+      - name: Testes ficticios e regressao HF200/HF203
+        run: python -m unittest -v test_verificar_janela_backup_hf204 test_preparar_pacotes_backup_hf200 test_exportar_storage_s3_hf199
