@@ -1,0 +1,25 @@
+name: AlphaFest HF184 - indicadores sem duplicidade
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - analytics_vendas_produtos_hf66.py
+      - central_oportunidades.py
+      - test_analytics_vendas_produtos_hf66.py
+      - .github/workflows/hf184-indicadores-seguros.yml
+  push:
+    branches: [fix/hf184-indicadores-hf66-sem-duplicidade]
+permissions:
+  contents: read
+jobs:
+  verificar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verificar sintaxe
+        run: python -m py_compile analytics_vendas_produtos_hf66.py central_oportunidades.py test_analytics_vendas_produtos_hf66.py
+      - name: Testar indicadores e atribuição
+        run: python -m unittest -v test_analytics_vendas_produtos_hf66 test_atribuicao_comercial_hf183 test_conferencia_vinculos_hf68 test_ids_captacao_hf181
