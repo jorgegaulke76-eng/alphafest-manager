@@ -1,0 +1,25 @@
+name: AlphaFest HF182 - conferencia segura de IDs
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - conferencia_ids_captacao_hf182.py
+      - central_oportunidades.py
+      - test_conferencia_ids_captacao_hf182.py
+      - .github/workflows/hf182-conferencia-ids.yml
+  push:
+    branches: [fix/hf182-conferencia-ids-captacao]
+permissions:
+  contents: read
+jobs:
+  verificar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Validar sintaxe
+        run: python -m py_compile conferencia_ids_captacao_hf182.py central_oportunidades.py test_conferencia_ids_captacao_hf182.py
+      - name: Testar protecao e conferencia offline
+        run: python -m unittest -v test_conferencia_ids_captacao_hf182 test_ids_captacao_hf181 test_paginacao_captacao_hf177 test_filtros_mobile_hf180
