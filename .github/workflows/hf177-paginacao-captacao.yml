@@ -1,0 +1,25 @@
+name: AlphaFest HF177 - paginar fila captacao
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - paginacao_captacao_hf177.py
+      - central_oportunidades.py
+      - test_paginacao_captacao_hf177.py
+      - .github/workflows/hf177-paginacao-captacao.yml
+  push:
+    branches: [feature/hf177-paginar-fila-captacao]
+permissions:
+  contents: read
+jobs:
+  verificar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Conferir sintaxe
+        run: python -m py_compile paginacao_captacao_hf177.py central_oportunidades.py test_paginacao_captacao_hf177.py
+      - name: Testes de pagina e regressao de consulta
+        run: python -m unittest -v test_paginacao_captacao_hf177 test_consulta_roteiro_hf73
