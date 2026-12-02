@@ -117,6 +117,15 @@ class JanelaFicticiaHF204(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "objeto_duplicado"):
             self.verificar()
 
+    def test_bucket_com_tipo_invalido_rejeitado_sem_excecao_nao_controlada(self):
+        self.registro["buckets"] = [{"nome": "invalido"}]
+        self.salvar_indice()
+        self.documento["storage"]["buckets"] = 1
+        self.documento["storage"]["inventario_sha256"] = hash_bytes(self.indice)
+        self.salvar()
+        with self.assertRaisesRegex(ValueError, "buckets_invalidos"):
+            self.verificar()
+
     def test_evidencia_aberta_para_terceiros_rejeitada(self):
         self.evidencia.chmod(0o644)
         with self.assertRaisesRegex(ValueError, "arquivo_nao_privado"):
