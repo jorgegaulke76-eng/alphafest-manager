@@ -1,0 +1,25 @@
+name: AlphaFest HF187 - indices comerciais em memoria
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - central_oportunidades.py
+      - indices_comerciais_hf187.py
+      - test_indices_comerciais_hf187.py
+      - .github/workflows/hf187-indices-comerciais.yml
+  push:
+    branches: [perf/hf187-indices-comerciais-em-memoria]
+permissions:
+  contents: read
+jobs:
+  verificar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Validar sintaxe
+        run: python -m py_compile central_oportunidades.py indices_comerciais_hf187.py test_indices_comerciais_hf187.py
+      - name: Testes de desempenho e regressao comercial
+        run: python -m unittest -v test_indices_comerciais_hf187 test_atribuicao_comercial_hf183 test_analytics_vendas_produtos_hf66 test_estado_pagina_captacao_hf186
