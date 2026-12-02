@@ -65,7 +65,7 @@ def _psql(data):
     """Conecta SOMENTE ao banco sintético local e faz rollback em erro."""
     _guardas()
     resultado = subprocess.run(
-        ["psql", "-X", "-q", "-h", "127.0.0.1", "-p", "5432",
+        ["psql", "-X", "-q", "-A", "-t", "-h", "127.0.0.1", "-p", "5432",
          "-U", "hf205_ci", "-d", "hf205_ci", "-v", "ON_ERROR_STOP=1"],
         input=data, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
         check=False, timeout=20,
