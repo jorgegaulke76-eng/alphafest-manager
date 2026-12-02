@@ -1,0 +1,26 @@
+name: AlphaFest HF213 - consolidar prontidao
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - scripts/consolidar_relatorio_recuperacao_hf213.py
+      - test_consolidar_relatorio_recuperacao_hf213.py
+      - HF213_RELATORIO_PRONTIDAO.md
+      - .github/workflows/hf213-relatorio.yml
+  push:
+    branches: [audit/hf213-relatorio-prontidao-integrado]
+permissions:
+  contents: read
+jobs:
+  verificar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Sintaxe
+        run: python -m py_compile scripts/consolidar_relatorio_recuperacao_hf213.py test_consolidar_relatorio_recuperacao_hf213.py
+      - name: Testes sinteticos de relatorio e regressao HF212
+        run: python -m unittest -v test_consolidar_relatorio_recuperacao_hf213 test_verificar_assinatura_origem_hf212
