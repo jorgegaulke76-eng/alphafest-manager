@@ -1,0 +1,27 @@
+name: AlphaFest HF185 - retornos sem fichas ambiguas
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - historico_unico_hf185.py
+      - retornos_sem_envio_hf63.py
+      - central_oportunidades.py
+      - test_historico_unico_hf185.py
+      - test_retornos_sem_envio_hf63.py
+      - .github/workflows/hf185-retornos-seguros.yml
+  push:
+    branches: [fix/hf185-retornos-propostas-unicas]
+permissions:
+  contents: read
+jobs:
+  verificar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Validar sintaxe
+        run: python -m py_compile historico_unico_hf185.py retornos_sem_envio_hf63.py central_oportunidades.py test_historico_unico_hf185.py
+      - name: Testes comerciais offline
+        run: python -m unittest -v test_historico_unico_hf185 test_retornos_sem_envio_hf63 test_sem_envio_hf178 test_funil_comercial_hf148
