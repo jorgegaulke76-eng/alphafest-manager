@@ -1,7 +1,7 @@
 {
-  "version": "20.4.9-I8.13.5-HF53.3-HF8-HF65.24.61-HF200",
-  "created_at": "2026-12-02T17:41:15Z",
+  "version": "20.4.9-I8.13.5-HF53.3-HF8-HF65.24.61-HF201",
+  "created_at": "2026-12-02T17:48:14Z",
   "timezone": "America/Sao_Paulo",
-  "description": "HF200: sincronização automática após merge no GitHub.",
-  "source_commit": "ac311a519e3806d6bffc8fd061f1ee909e14822d"
+  "description": "HF201: sincronização automática após merge no GitHub.",
+  "source_commit": "b00a41a7f51aebcd87b091a0afaeb1a297d6b042"
 }
