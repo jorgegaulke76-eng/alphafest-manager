@@ -1,13 +1,13 @@
-"""HF200: organiza SQL da HF198 + bytes Storage da HF199 em tar privados.
+"""HF202: empacota SQL e Storage por streaming em diretórios Linux privados.
 
-Funciona offline. Dry-run por padrao. Gera especificacao para HF196,
-SEM alegar integridade da origem, consistencia temporal ou recuperacao.
+Compatível com HF200 e HF196. Nunca contata Supabase ou produz backup completo.
+Leitura de dados em blocos, sem carregar SQL nem objetos inteiros na RAM.
 """
 from __future__ import annotations
 
 import argparse
+from contextlib import contextmanager
 import hashlib
-import io
 import json
 import os
 from pathlib import Path
@@ -17,44 +17,88 @@ import tarfile
 SQL = ("roles.sql", "schema.sql", "data.sql")
 MAX_INVENTARIO = 16 * 1024 * 1024
 MAX_OBJETOS = 100000
+BLOCO = 1024 * 1024
 
 
 def _privado(path, *, pasta=False):
     try:
         s = path.lstat()
-        tipo_ok = stat.S_ISDIR(s.st_mode) if pasta else stat.S_ISREG(s.st_mode)
-        return tipo_ok and s.st_uid == os.getuid() and s.st_mode & 0o077 == 0
+        correto = stat.S_ISDIR(s.st_mode) if pasta else stat.S_ISREG(s.st_mode)
+        return correto and s.st_uid == os.getuid() and s.st_mode & 0o077 == 0
     except OSError:
         return False
 
 
-def _leitura(path):
-    """Abrir arquivo regular privado, sem seguir symlinks finais."""
+@contextmanager
+def _abrir_privado(path):
     if not _privado(path.parent, pasta=True):
         raise ValueError("pasta_origem_nao_privada")
     try:
         fd = os.open(path, os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0))
-        with os.fdopen(fd, "rb") as f:
-            s = os.fstat(f.fileno())
-            if not stat.S_ISREG(s.st_mode) or s.st_uid != os.getuid() or s.st_mode & 0o077:
-                raise ValueError("arquivo_origem_nao_privado")
-            return f.read()
     except OSError as exc:
         raise ValueError("arquivo_origem_ilegivel") from exc
+    with os.fdopen(fd, "rb") as f:
+        s = os.fstat(f.fileno())
+        if (not stat.S_ISREG(s.st_mode) or s.st_uid != os.getuid()
+                or s.st_mode & 0o077):
+            raise ValueError("arquivo_origem_nao_privado")
+        yield f, s.st_size
 
 
-def _tar_member(tar, name, data):
-    item = tarfile.TarInfo(name)
-    item.size = len(data)
-    item.mtime = 0
-    item.mode = 0o600
-    item.uid = item.gid = 0
-    tar.addfile(item, io.BytesIO(data))
+def _hash_stream(path, *, tamanho=None, sha=None):
+    with _abrir_privado(path) as (f, size):
+        if tamanho is not None and size != tamanho:
+            raise ValueError("objeto_corrompido")
+        h = hashlib.sha256()
+        lidos = 0
+        while True:
+            chunk = f.read(BLOCO)
+            if not chunk:
+                break
+            h.update(chunk)
+            lidos += len(chunk)
+        if lidos != size or (sha is not None and h.hexdigest() != sha):
+            raise ValueError("objeto_corrompido")
+        return size, h.hexdigest()
+
+
+class _LeitorHash:
+    """Lê bytes sob demanda e verifica hash durante escrita no tar."""
+    def __init__(self, f):
+        self.f = f
+        self.h = hashlib.sha256()
+        self.lidos = 0
+
+    def read(self, n=-1):
+        bloco = self.f.read(min(BLOCO, n) if n >= 0 else BLOCO)
+        self.h.update(bloco)
+        self.lidos += len(bloco)
+        return bloco
+
+
+def _tar_info(nome, tamanho):
+    m = tarfile.TarInfo(nome)
+    m.size = tamanho
+    m.mode = 0o600
+    m.mtime = 0
+    m.uid = m.gid = 0
+    return m
+
+
+def _adicionar_arquivo(tar, nome, path, tamanho, sha):
+    with _abrir_privado(path) as (f, real):
+        if real != tamanho:
+            raise ValueError("objeto_corrompido")
+        reader = _LeitorHash(f)
+        tar.addfile(_tar_info(nome, tamanho), reader)
+        # Um arquivo que muda de tamanho ou de conteúdo no meio da cópia falha.
+        if reader.lidos != tamanho or reader.h.hexdigest() != sha:
+            raise ValueError("objeto_corrompido")
 
 
 def preparar_pacotes_hf200(pasta_sql, inventario_storage, destino, *,
                             app_rows, executar=False):
-    """Retorna apenas contagens; nunca imprime nomes ou dados de clientes."""
+    """Compatível com HF200; mantém backup_completo e restauracao false."""
     db, indice, saida = Path(pasta_sql), Path(inventario_storage), Path(destino)
     if type(app_rows) is not int or app_rows < 0:
         raise ValueError("linhas_invalidas")
@@ -62,28 +106,32 @@ def preparar_pacotes_hf200(pasta_sql, inventario_storage, destino, *,
         raise ValueError("diretorio_nao_privado")
     if any(saida.iterdir()):
         raise ValueError("destino_ocupado")
+
     sql = {}
     for nome in SQL:
-        bruto = _leitura(db / nome)
-        if not bruto:
+        path = db / nome
+        tamanho, sha = _hash_stream(path)
+        if not tamanho:
             raise ValueError("sql_vazio")
-        sql[nome] = bruto
-    bruto_indice = _leitura(indice)
-    if len(bruto_indice) > MAX_INVENTARIO:
-        raise ValueError("inventario_grande")
-    try:
-        documento = json.loads(bruto_indice)
-    except (UnicodeError, ValueError) as exc:
-        raise ValueError("inventario_invalido") from exc
+        sql[nome] = (path, tamanho, sha)
+
+    with _abrir_privado(indice) as (f, tamanho_indice):
+        if tamanho_indice > MAX_INVENTARIO:
+            raise ValueError("inventario_grande")
+        try:
+            documento = json.loads(f.read(MAX_INVENTARIO + 1))
+        except (UnicodeError, ValueError) as exc:
+            raise ValueError("inventario_invalido") from exc
+
     if (not isinstance(documento, dict) or documento.get("versao") != 1
             or not isinstance(documento.get("buckets"), list)
             or not isinstance(documento.get("objetos"), list)):
         raise ValueError("inventario_invalido")
-    buckets = documento["buckets"]
-    objetos = documento["objetos"]
+    buckets, objetos = documento["buckets"], documento["objetos"]
     if (not buckets or any(not isinstance(b, str) or not b.strip() for b in buckets)
             or len(set(buckets)) != len(buckets) or len(objetos) > MAX_OBJETOS):
         raise ValueError("buckets_ou_objetos_invalidos")
+
     normalizados = {b: [] for b in buckets}
     vistos = set()
     for obj in objetos:
@@ -91,7 +139,8 @@ def preparar_pacotes_hf200(pasta_sql, inventario_storage, destino, *,
             raise ValueError("objeto_invalido")
         bucket, nome, caminho = obj.get("bucket"), obj.get("nome"), obj.get("arquivo_local")
         sha, tamanho = obj.get("sha256"), obj.get("bytes")
-        if (bucket not in normalizados or not isinstance(nome, str) or not nome
+        if (not isinstance(bucket, str) or bucket not in normalizados
+                or not isinstance(nome, str) or not nome
                 or not isinstance(caminho, str) or not caminho
                 or not isinstance(sha, str) or len(sha) != 64
                 or any(c not in "0123456789abcdef" for c in sha)
@@ -101,50 +150,59 @@ def preparar_pacotes_hf200(pasta_sql, inventario_storage, destino, *,
         if identidade in vistos:
             raise ValueError("objeto_duplicado")
         vistos.add(identidade)
-        data = _leitura(Path(caminho))
-        if len(data) != tamanho or hashlib.sha256(data).hexdigest() != sha:
-            raise ValueError("objeto_corrompido")
-        normalizados[bucket].append((nome, data, sha))
-    # Os arquivos SQL e objetos sao lidos integralmente no dry-run.
-    # Nao garante imutabilidade da origem nem consistencia de snapshot.
+        path = Path(caminho)
+        _hash_stream(path, tamanho=tamanho, sha=sha)
+        normalizados[bucket].append((nome, path, tamanho, sha))
+
     if not executar:
         return {"entradas_conferidas": True, "pacotes_criados": False,
                 "buckets": len(buckets), "objetos": len(objetos),
                 "backup_completo": False, "restauracao_comprovada": False}
+
     criados = []
     try:
         def abrir_tar(nome):
-            destino_tar = saida / nome
-            fd = os.open(destino_tar, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
-            criados.append(destino_tar)
+            arquivo = saida / nome
+            fd = os.open(arquivo, os.O_WRONLY | os.O_CREAT | os.O_EXCL
+                         | getattr(os, "O_NOFOLLOW", 0), 0o600)
+            criados.append(arquivo)
             return os.fdopen(fd, "wb")
+
         with abrir_tar("postgres.tar") as out:
             with tarfile.open(fileobj=out, mode="w|") as tar:
-                for nome, data in sql.items():
-                    _tar_member(tar, nome, data)
-        especificacao = [{"tipo": "postgres", "id": "postgres",
-                          "arquivo_local": str(saida / "postgres.tar"),
-                          "app_data_rows": app_rows}]
+                for nome, (path, tamanho, sha) in sql.items():
+                    _adicionar_arquivo(tar, nome, path, tamanho, sha)
+        spec = [{"tipo": "postgres", "id": "postgres",
+                 "arquivo_local": str(saida / "postgres.tar"),
+                 "app_data_rows": app_rows}]
+
         for i, bucket in enumerate(buckets):
-            nome_tar = "bucket-" + str(i + 1) + ".tar"
+            tar_nome = "bucket-" + str(i + 1) + ".tar"
             registros = []
-            with abrir_tar(nome_tar) as out:
+            with abrir_tar(tar_nome) as out:
                 with tarfile.open(fileobj=out, mode="w|") as tar:
-                    for numero, (nome, data, sha) in enumerate(normalizados[bucket]):
-                        interno = "objetos/" + str(numero) + ".bin"
-                        _tar_member(tar, interno, data)
+                    for n, (nome, path, tamanho, sha) in enumerate(normalizados[bucket]):
+                        interno = "objetos/" + str(n) + ".bin"
+                        _adicionar_arquivo(tar, interno, path, tamanho, sha)
                         registros.append({"nome": nome, "arquivo": interno,
-                                          "bytes": len(data), "sha256": sha})
-                    metadata = json.dumps({"bucket": bucket, "objetos": registros},
-                                          ensure_ascii=False, separators=(",", ":")).encode("utf-8")
-                    _tar_member(tar, "indice_privado.json", metadata)
-            especificacao.append({"tipo": "storage", "id": "storage-" + str(i + 1),
-                                  "arquivo_local": str(saida / nome_tar),
-                                  "bucket": bucket, "objetos": len(registros)})
+                                          "bytes": tamanho, "sha256": sha})
+                    meta = json.dumps({"bucket": bucket, "objetos": registros},
+                                      ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+                    if len(meta) > MAX_INVENTARIO:
+                        raise ValueError("inventario_grande")
+                    import io
+                    tar.addfile(_tar_info("indice_privado.json", len(meta)), io.BytesIO(meta))
+            spec.append({"tipo": "storage", "id": "storage-" + str(i + 1),
+                         "arquivo_local": str(saida / tar_nome),
+                         "bucket": bucket, "objetos": len(registros)})
+
         path_spec = saida / "especificacao_hf196.json"
-        corpo = json.dumps({"versao": 1, "arquivos": especificacao},
+        corpo = json.dumps({"versao": 1, "arquivos": spec},
                            ensure_ascii=False, separators=(",", ":")).encode("utf-8")
-        fd = os.open(path_spec, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+        if len(corpo) > MAX_INVENTARIO:
+            raise ValueError("inventario_grande")
+        fd = os.open(path_spec, os.O_WRONLY | os.O_CREAT | os.O_EXCL
+                     | getattr(os, "O_NOFOLLOW", 0), 0o600)
         criados.append(path_spec)
         with os.fdopen(fd, "wb") as f:
             f.write(corpo)
@@ -153,12 +211,12 @@ def preparar_pacotes_hf200(pasta_sql, inventario_storage, destino, *,
             p.unlink(missing_ok=True)
         raise
     return {"entradas_conferidas": True, "pacotes_criados": True,
-            "pacotes": len(especificacao), "buckets": len(buckets), "objetos": len(objetos),
+            "pacotes": len(spec), "buckets": len(buckets), "objetos": len(objetos),
             "backup_completo": False, "restauracao_comprovada": False}
 
 
 def main():
-    p = argparse.ArgumentParser(description="HF200: preparar tar PRIVADOS para cifragem HF196")
+    p = argparse.ArgumentParser(description="HF202: tar privado em streaming para HF196")
     p.add_argument("pasta_sql")
     p.add_argument("inventario_storage")
     p.add_argument("destino")
@@ -166,16 +224,16 @@ def main():
     p.add_argument("--execute", action="store_true")
     args = p.parse_args()
     try:
-        r = preparar_pacotes_hf200(args.pasta_sql, args.inventario_storage,
-                                    args.destino, app_rows=args.app_rows,
-                                    executar=args.execute)
+        resultado = preparar_pacotes_hf200(args.pasta_sql, args.inventario_storage,
+                                           args.destino, app_rows=args.app_rows,
+                                           executar=args.execute)
         ok = True
     except (ValueError, OSError, UnicodeError):
-        r = {"entradas_conferidas": False, "pacotes_criados": False,
-             "backup_completo": False, "restauracao_comprovada": False,
-             "erros": ["entradas_invalidas"]}
+        resultado = {"entradas_conferidas": False, "pacotes_criados": False,
+                     "backup_completo": False, "restauracao_comprovada": False,
+                     "erros": ["entradas_invalidas"]}
         ok = False
-    print(json.dumps(r, sort_keys=True))
+    print(json.dumps(resultado, sort_keys=True))
     return 0 if ok else 1
 
 
