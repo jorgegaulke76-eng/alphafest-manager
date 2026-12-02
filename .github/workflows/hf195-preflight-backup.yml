@@ -1,0 +1,25 @@
+name: AlphaFest HF195 - preflight local de backup
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - scripts/preflight_backup_hf195.py
+      - test_preflight_backup_hf195.py
+      - HF195_PREPARACAO_BACKUP_REAL.md
+      - .github/workflows/hf195-preflight-backup.yml
+  push:
+    branches: [security/hf195-preflight-operacional-backup]
+permissions:
+  contents: read
+jobs:
+  verificar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Sintaxe
+        run: python -m py_compile scripts/preflight_backup_hf195.py test_preflight_backup_hf195.py
+      - name: Testes sinteticos sem rede e regressao
+        run: python -m unittest -v test_preflight_backup_hf195 test_preflight_executor_hf194
