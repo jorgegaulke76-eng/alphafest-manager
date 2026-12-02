@@ -133,8 +133,8 @@ def verificar_janela_hf204(evidencia, sql_dir, indice_storage, *,
             or not isinstance(indice.get("objetos"), list)):
         raise ValueError("inventario_invalido")
     buckets, objetos = indice["buckets"], indice["objetos"]
-    if (not buckets or len(buckets) != len(set(buckets))
-            or any(not isinstance(b, str) or not b for b in buckets)
+    if (not buckets or any(not isinstance(b, str) or not b for b in buckets)
+            or len(buckets) != len(set(buckets))
             or len(objetos) > 100000):
         raise ValueError("buckets_invalidos")
     if (type(storage.get("buckets")) is not int or
