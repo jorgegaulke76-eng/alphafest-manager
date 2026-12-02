@@ -357,7 +357,38 @@ def render_central_oportunidades(
         if not lista:
             st.info("Nenhuma oportunidade encontrada.")
 
-        for item in lista:
+        # HF177: pesquisa e filtros abrangem todos os registros.
+        # Apenas a renderizacao dos formularios e paginada.
+        from paginacao_captacao_hf177 import pagina_fila_hf177
+        paginacao_previa_hf177 = pagina_fila_hf177(lista)
+        if paginacao_previa_hf177["paginas"] > 1:
+            # Quando os filtros mudam, uma pagina anteriormente escolhida pode
+            # deixar de existir. Corrigir somente o estado da interface.
+            if "hf177_pagina_fila" in st.session_state:
+                pagina_anterior_hf177 = st.session_state["hf177_pagina_fila"]
+                if (type(pagina_anterior_hf177) is not int
+                        or pagina_anterior_hf177 < 1
+                        or pagina_anterior_hf177 > paginacao_previa_hf177["paginas"]):
+                    st.session_state["hf177_pagina_fila"] = 1
+            pagina_escolhida_hf177 = st.number_input(
+                "Página da fila de captação",
+                min_value=1,
+                max_value=paginacao_previa_hf177["paginas"],
+                value=1,
+                step=1,
+                key="hf177_pagina_fila",
+            )
+        else:
+            pagina_escolhida_hf177 = 1
+        paginacao_hf177 = pagina_fila_hf177(lista, pagina=int(pagina_escolhida_hf177))
+        if lista:
+            st.caption(
+                f"Exibindo {paginacao_hf177['inicio'] + 1}–{paginacao_hf177['fim']} "
+                f"de {paginacao_hf177['total']} oportunidades filtradas. "
+                "A pesquisa abrange todos os registros."
+            )
+
+        for item in paginacao_hf177["registros"]:
             origem = _origem(item)
             etapa_atual = _etapa(item)
             titulo = f"{ICONE_CANAL.get(origem, '📨')} {item.get('cliente', 'Contato')} · {etapa_atual}"
