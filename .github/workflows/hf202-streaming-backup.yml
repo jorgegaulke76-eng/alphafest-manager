@@ -1,0 +1,30 @@
+name: AlphaFest HF202 - tar streaming offline
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - scripts/preparar_pacotes_backup_hf200.py
+      - test_streaming_backup_hf202.py
+      - HF202_STREAMING_BACKUP_PRIVADO.md
+      - .github/workflows/hf202-streaming-backup.yml
+  push:
+    branches: [fix/hf202-empacotamento-streaming]
+permissions:
+  contents: read
+jobs:
+  verificar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Instalar age real para regressao do ciclo
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y age
+      - name: Validar sintaxe
+        run: python -m py_compile scripts/preparar_pacotes_backup_hf200.py test_streaming_backup_hf202.py
+      - name: Testar streaming e regressao HF200/HF201
+        run: python -m unittest -v test_streaming_backup_hf202 test_preparar_pacotes_backup_hf200 test_ciclo_completo_age_hf201
