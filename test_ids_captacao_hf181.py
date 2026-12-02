@@ -37,9 +37,11 @@ class IDsCaptacaoHF181(unittest.TestCase):
         self.assertIn("validar_ids_captacao_hf181(itens)", source)
         start = source.index('for item in paginacao_hf177["registros"]:')
         block = source[start:source.index("with tab_funil:", start)]
-        self.assertLess(block.index('if situacao_id_hf181 != "seguro":'),
-                        block.index('esq, dir_ = st.columns([2, 1])'))
-        self.assertIn("continue", block[:block.index('esq, dir_ = st.columns([2, 1])')])
+        # O bloqueio deve ocorrer antes de qualquer formulário, seja em
+        # colunas ou containers; layout não altera a proteção HF181.
+        marco_formulario = block.index('esq, dir_ = ')
+        self.assertLess(block.index('if situacao_id_hf181 != "seguro":'), marco_formulario)
+        self.assertIn("continue", block[:marco_formulario])
         self.assertIn('key=f"opp_salvar_', block)
 
 if __name__ == "__main__":
