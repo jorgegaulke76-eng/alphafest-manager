@@ -1,0 +1,26 @@
+name: AlphaFest HF194 - entrada privada de inventarios
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - scripts/gerar_inventario_backup_hf193.py
+      - test_gerar_inventario_backup_hf193.py
+      - test_preflight_executor_hf194.py
+      - HF194_SEGURANCA_EXECUTOR_PRIVADO.md
+      - .github/workflows/hf194-seguranca-executor.yml
+  push:
+    branches: [security/hf194-preflight-executor-privado]
+permissions:
+  contents: read
+jobs:
+  verificar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Sintaxe
+        run: python -m py_compile scripts/gerar_inventario_backup_hf193.py test_gerar_inventario_backup_hf193.py test_preflight_executor_hf194.py
+      - name: Testes de protecao offline
+        run: python -m unittest -v test_preflight_executor_hf194 test_gerar_inventario_backup_hf193 test_comparar_inventarios_backup_hf192 test_autenticar_manifesto_backup_hf191 test_verificar_pacote_backup_hf190

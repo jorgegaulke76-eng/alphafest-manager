@@ -24,6 +24,7 @@ class GeradorInventarioHF193(unittest.TestCase):
         self.p = Path(self.tmp.name)
         self.arquivo_objeto = self.p / "imagem.bin"
         self.arquivo_objeto.write_bytes(b"conteudo de teste gerado localmente")
+        self.arquivo_objeto.chmod(0o600)
         self.relatorio = self.p / "relatorio.json"
         self.dados = {
             "versao": 1, "tabelas": [{"nome": "public.teste", "linhas": 2}],
@@ -38,6 +39,7 @@ class GeradorInventarioHF193(unittest.TestCase):
 
     def salvar(self):
         self.relatorio.write_text(json.dumps(self.dados), encoding="utf-8")
+        self.relatorio.chmod(0o600)
 
     def gerar(self, nome, papel):
         destino = self.p / nome
