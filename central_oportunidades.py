@@ -709,7 +709,9 @@ def render_central_oportunidades(
         with st.expander("🔎 Conferência de vínculos e qualidade dos dados"):
             st.caption(
                 "Registros antigos sem atendimento_id continuam no total de pedidos e produtos, "
-                "mas não são atribuídos a um canal por suposição."
+                "mas não são atribuídos a um canal por suposição. "
+                "Números repetidos ficam excluídos dos totais de vendas e produtos até revisão; "
+                "IDs de atendimento repetidos ficam excluídos da atribuição por origem."
             )
             st.write({
                 "Propostas aprovadas sem vínculo": hf66_problemas["aprovadas_sem_atendimento"],
@@ -717,6 +719,8 @@ def render_central_oportunidades(
                 "Pedidos sem valor confiável": hf66_problemas["pedidos_sem_total_confiavel"],
                 "Itens sem preço/quantidade válida": hf66_problemas["itens_sem_valor_unitario"],
                 "Números de proposta repetidos": hf66_problemas["numeros_repetidos"],
+                "Registros de propostas ambíguas não contabilizados": hf66_problemas["propostas_ambiguas_excluidas"],
+                "IDs de atendimento repetidos": hf66_problemas["ids_atendimento_repetidos"],
             })
 
     with tab_retornos:

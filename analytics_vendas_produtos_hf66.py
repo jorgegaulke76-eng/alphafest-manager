@@ -5,7 +5,7 @@ Historico e nao considera orcamento enviado como venda.
 """
 from __future__ import annotations
 
-from collections import defaultdict
+from collections import Counter, defaultdict
 from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
 import re
 from typing import Any
@@ -89,9 +89,22 @@ def consolidar_vendas_e_produtos(atendimentos: list[dict[str, Any]] | None,
     Valor bruto do item nao e o valor liquido da proposta ou receita recebida.
     """
     contatos: dict[str, dict[str, Any]] = {}
+    # HF184: todo identificador duplicado fica fora da atribuição, inclusive
+    # a primeira ocorrência; nenhuma origem pode ser escolhida arbitrariamente.
+    contagem_ids = Counter(
+        str(a.get("id") if a.get("id") is not None else "").strip()
+        for a in atendimentos or [] if isinstance(a, dict)
+    )
+    contagem_ids.pop("", None)
+    contagem_numeros = Counter(
+        str(p.get("numero_proposta") if p.get("numero_proposta") is not None else "").strip()
+        for p in historico or [] if isinstance(p, dict)
+    )
+    contagem_numeros.pop("", None)
     problemas = {
         "contatos_sem_id": 0, "ids_atendimento_repetidos": 0,
         "propostas_sem_numero": 0, "numeros_repetidos": 0,
+        "propostas_ambiguas_excluidas": 0,
         "aprovadas_sem_atendimento": 0, "aprovadas_vinculo_invalido": 0,
         "pedidos_sem_total_confiavel": 0, "itens_sem_valor_unitario": 0,
     }
@@ -102,10 +115,15 @@ def consolidar_vendas_e_produtos(atendimentos: list[dict[str, Any]] | None,
         if not aid:
             problemas["contatos_sem_id"] += 1
             continue
-        if aid in contatos:
-            problemas["ids_atendimento_repetidos"] += 1
+        if contagem_ids[aid] > 1:
+            # Conta excedentes para manter o diagnóstico anterior consistente.
+            if aid not in contatos:
+                contatos[aid] = None
+            else:
+                problemas["ids_atendimento_repetidos"] += 1
             continue
         contatos[aid] = item
+    contatos = {aid: item for aid, item in contatos.items() if item is not None}
 
     grupos: dict[str, dict[str, Any]] = {}
     for aid, item in contatos.items():
@@ -130,8 +148,12 @@ def consolidar_vendas_e_produtos(atendimentos: list[dict[str, Any]] | None,
             continue
         if numero in numeros:
             problemas["numeros_repetidos"] += 1
+        else:
+            numeros.add(numero)
+        # Não contabiliza aprovação, valor ou itens de número ambíguo.
+        if contagem_numeros[numero] > 1:
+            problemas["propostas_ambiguas_excluidas"] += 1
             continue
-        numeros.add(numero)
         if not status_bool(proposta, "aprovado") or proposta_encerrada(proposta):
             continue
 
