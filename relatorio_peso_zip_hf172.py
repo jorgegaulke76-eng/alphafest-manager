@@ -41,7 +41,26 @@ def relatorio_entradas_hf172(entradas, *, tamanho_zip: int | None = None) -> dic
     quantidade = sum(x["arquivos"] for x in grupos.values())
     original = sum(x["bytes_originais"] for x in grupos.values())
     comprimido = sum(x["bytes_zip"] for x in grupos.values())
+    # HF173: orientar a inspeção pelo peso comprimido, sem inferir economia
+    # possível ou expor nomes dos arquivos.
+    prioridades = [
+        {
+            "grupo": nome,
+            "bytes_zip": valores["bytes_zip"],
+            "participacao_zip_percentual": (
+                round(100 * valores["bytes_zip"] / comprimido, 1)
+                if comprimido else 0.0
+            ),
+            "arquivos": valores["arquivos"],
+        }
+        for nome, valores in grupos.items()
+        if valores["arquivos"] > 0
+    ]
+    prioridades.sort(key=lambda item: (-item["bytes_zip"], item["grupo"]))
     return {
+        "hf173_prioridades_analise": prioridades,
+        "hf173_criterio": "peso_comprimido_das_entradas",
+        "hf173_economia_estimativa": False,
         "quantidade_arquivos": quantidade,
         "bytes_originais": original,
         "bytes_comprimidos_entradas": comprimido,
