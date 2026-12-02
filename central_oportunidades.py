@@ -200,6 +200,14 @@ def render_central_oportunidades(
     st.caption("Instagram, Facebook, TikTok, YouTube, site e Google captam o interesse. O atendimento comercial é migrado para o WhatsApp sem perder a origem do conteúdo.")
 
     captacoes = [i for i in itens if _eh_captacao_externa(i)]
+    # HF187: indices locais recalculados por renderizacao; nunca cache persistente.
+    from indices_comerciais_hf187 import agrupar_por_origem_hf187, resumir_aprovacoes_hf187
+    grupos_origem_hf187 = agrupar_por_origem_hf187(captacoes, _origem)
+    resumo_aprovadas_hf187 = resumir_aprovacoes_hf187(
+        propostas_map, _propostas_aprovadas, _valor_proposta
+    )
+    venda_por_id_hf187 = resumo_aprovadas_hf187["venda_por_id"]
+    valor_por_id_hf187 = resumo_aprovadas_hf187["valor_por_id"]
     abertas = [i for i in captacoes if _etapa(i) not in ("Venda fechada", "Descartada", "Recusada", "Duplicada", "Spam")]
 
     c1, c2, c3, c4, c5 = st.columns(5)
@@ -614,14 +622,13 @@ def render_central_oportunidades(
 
     with tab_funil:
         linhas = []
-        for canal_nome in sorted({_origem(i) for i in captacoes}):
-            grupo = [i for i in captacoes if _origem(i) == canal_nome]
+        for canal_nome in sorted(grupos_origem_hf187):
+            grupo = grupos_origem_hf187[canal_nome]
             migrados = [i for i in grupo if _etapa(i) in ("Migrou para WhatsApp", "Em atendimento no WhatsApp", "Orçamento criado", "Venda fechada")]
             orcados = [i for i in grupo if _tem_orcamento_vinculado(i, propostas_map)]
-            vendas = [i for i in grupo if _tem_venda_confirmada(i, propostas_map)]
+            vendas = [i for i in grupo if venda_por_id_hf187.get(str(i.get("id") or ""), False)]
             faturamento = sum(
-                _valor_proposta(p)
-                for i in grupo for p in _propostas_aprovadas(i, propostas_map)
+                valor_por_id_hf187.get(str(i.get("id") or ""), 0.0) for i in grupo
             )
             linhas.append({
                 "Canal": canal_nome, "Contatos": len(grupo), "Migraram ao WhatsApp": len(migrados),
@@ -648,10 +655,9 @@ def render_central_oportunidades(
                 reg["WhatsApp"] += 1
             if _tem_orcamento_vinculado(item, propostas_map):
                 reg["Orçamentos"] += 1
-            if _tem_venda_confirmada(item, propostas_map):
+            if venda_por_id_hf187.get(str(item.get("id") or ""), False):
                 reg["Vendas"] += 1
-            for p in _propostas_aprovadas(item, propostas_map):
-                reg["Valor aprovado"] += _valor_proposta(p)
+            reg["Valor aprovado"] += valor_por_id_hf187.get(str(item.get("id") or ""), 0.0)
         if agregado:
             dfc = pd.DataFrame(agregado.values()).sort_values(["Valor aprovado", "Vendas", "Contatos"], ascending=False)
             st.dataframe(dfc, width="stretch", hide_index=True, column_config={"Valor aprovado": st.column_config.NumberColumn(format="R$ %.2f")})
