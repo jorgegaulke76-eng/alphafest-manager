@@ -1,0 +1,25 @@
+name: AlphaFest HF191 - autenticidade offline do manifesto
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - scripts/autenticar_manifesto_backup_hf191.py
+      - test_autenticar_manifesto_backup_hf191.py
+      - HF191_MANIFESTO_AUTENTICADO.md
+      - .github/workflows/hf191-manifesto-autenticado.yml
+  push:
+    branches: [security/hf191-manifesto-autenticado-offline]
+permissions:
+  contents: read
+jobs:
+  verificar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Sintaxe
+        run: python -m py_compile scripts/autenticar_manifesto_backup_hf191.py scripts/verificar_pacote_backup_hf190.py test_autenticar_manifesto_backup_hf191.py
+      - name: Testes offline sem segredos reais
+        run: python -m unittest -v test_autenticar_manifesto_backup_hf191 test_verificar_pacote_backup_hf190
