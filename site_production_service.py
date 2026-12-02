@@ -26,6 +26,7 @@ from site_banner_hf78 import otimizar_banner_inicial_hf78
 from site_imagens_remotas_hf79 import otimizar_imagens_remotas_hf79
 from site_mobile_imagens_hf81 import otimizar_imagens_mobile_hf81
 from relatorio_peso_zip_hf172 import relatorio_entradas_hf172
+from zip_assets_hf175 import escrever_asset_zip_hf175
 
 def _rastreador_pagina_interna(pagina: str, home: str) -> str:
     """Injeta o rastreador; se os Secrets não estiverem visíveis nessa etapa,
@@ -290,9 +291,9 @@ O rollback do DNS anterior continua documentado no kit HF41.
     with zipfile.ZipFile(buffer, "w", compression=zipfile.ZIP_DEFLATED) as zf:
         zf.writestr("index.html", html_publico)
         for caminho_img, bytes_img in sorted(imagens_home_hf76.items()):
-            zf.writestr(caminho_img, bytes_img)
+            escrever_asset_zip_hf175(zf, caminho_img, bytes_img)
         for _favicon_path, _favicon_bytes in favicon_assets().items():
-            zf.writestr(_favicon_path, _favicon_bytes)
+            escrever_asset_zip_hf175(zf, _favicon_path, _favicon_bytes)
         for _pwa_path, _pwa_bytes in pwa_assets().items():
             zf.writestr(_pwa_path, _pwa_bytes)
         # Não disfarçar rotas ausentes mostrando o catálogo na página 404.
@@ -326,7 +327,7 @@ O rollback do DNS anterior continua documentado no kit HF41.
         }
         for caminho_img, bytes_img in sorted(imagens_paginas_hf76.items()):
             if caminho_img not in imagens_home_hf76:
-                zf.writestr(caminho_img, bytes_img)
+                escrever_asset_zip_hf175(zf, caminho_img, bytes_img)
         if adsense_id:
             zf.writestr("ads.txt", gerar_ads_txt(adsense_id))
         zf.writestr("_headers", headers)
