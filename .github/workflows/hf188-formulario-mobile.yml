@@ -1,0 +1,24 @@
+name: AlphaFest HF188 - formulario de captacao no celular
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - central_oportunidades.py
+      - test_formulario_mobile_hf188.py
+      - .github/workflows/hf188-formulario-mobile.yml
+  push:
+    branches: [fix/hf188-formulario-captacao-mobile]
+permissions:
+  contents: read
+jobs:
+  verificar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Sintaxe
+        run: python -m py_compile central_oportunidades.py test_formulario_mobile_hf188.py
+      - name: Regressao mobile e seguranca
+        run: python -m unittest -v test_formulario_mobile_hf188 test_acoes_mobile_hf179 test_filtros_mobile_hf180 test_estado_pagina_captacao_hf186 test_ids_captacao_hf181
