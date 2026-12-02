@@ -1,0 +1,23 @@
+name: AlphaFest HF214 - gate arquivos privados
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main, security/hf214-gate-artefatos-privados]
+permissions:
+  contents: read
+jobs:
+  impedir_arquivos_privados:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Sintaxe
+        run: python -m py_compile scripts/gate_artefatos_privados_hf214.py test_gate_artefatos_privados_hf214.py
+      - name: Testes ficticios
+        run: python -m unittest -v test_gate_artefatos_privados_hf214
+      - name: Detectar arquivos privados rastreados sem imprimir caminhos
+        run: python scripts/gate_artefatos_privados_hf214.py
