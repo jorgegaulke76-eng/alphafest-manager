@@ -52,8 +52,44 @@ class VendasProdutosHF66(unittest.TestCase):
         p = [{"numero_proposta": "1", "aprovado": True, "total": 12},
              {"numero_proposta": "1", "aprovado": True, "total": 12}]
         r = consolidar_vendas_e_produtos([], p)
-        self.assertEqual(r["indicadores"]["pedidos_aprovados"], 1)
+        self.assertEqual(r["indicadores"]["pedidos_aprovados"], 0)
         self.assertEqual(r["diagnostico"]["numeros_repetidos"], 1)
+        self.assertEqual(r["diagnostico"]["propostas_ambiguas_excluidas"], 2)
+
+    def test_id_duplicado_nao_atribui_canal_e_preserva_total_aprovado(self):
+        atendimentos = [
+            {"id": "A", "canal_origem": "Google"},
+            {"id": " A ", "canal_origem": "Instagram"},
+            {"id": "B", "canal_origem": "Indicação"},
+        ]
+        propostas = [
+            {"numero_proposta": "X", "atendimento_id": "A", "aprovado": True, "valor_total": 100},
+            {"numero_proposta": "Y", "atendimento_id": "B", "aprovado": True, "valor_total": 40},
+        ]
+        original = copy.deepcopy((atendimentos, propostas))
+        result = consolidar_vendas_e_produtos(atendimentos, propostas)
+        self.assertEqual((atendimentos, propostas), original)
+        self.assertEqual(result["indicadores"]["pedidos_aprovados"], 2)
+        self.assertEqual(result["indicadores"]["valor_aprovado"], 140)
+        self.assertEqual(result["indicadores"]["pedidos_atribuidos"], 1)
+        self.assertEqual(result["indicadores"]["atendimentos"], 1)
+        self.assertEqual(result["diagnostico"]["ids_atendimento_repetidos"], 1)
+        self.assertEqual(len(result["por_canal"]), 1)
+        self.assertEqual(result["por_canal"][0]["Canal de origem"], "Indicação")
+
+    def test_propostas_repetidas_em_ordens_invertidas_nao_fabricam_total(self):
+        p = [
+            {"numero_proposta": "D", "aprovado": True, "valor_total": 200,
+             "itens": [{"produto": "Topo", "quantidade": 2, "valor_unitario": 100}]},
+            {"numero_proposta": " D ", "aprovado": False, "valor_total": 10},
+            {"numero_proposta": "E", "aprovado": True, "valor_total": 50},
+        ]
+        for dados in (p, list(reversed(p))):
+            r = consolidar_vendas_e_produtos([], dados)
+            self.assertEqual(r["indicadores"]["pedidos_aprovados"], 1)
+            self.assertEqual(r["indicadores"]["valor_aprovado"], 50)
+            self.assertEqual(r["por_produto"], [])
+            self.assertEqual(r["diagnostico"]["propostas_ambiguas_excluidas"], 2)
 
     def test_valores_invalidos_nao_fabricam_receita(self):
         p = [{"numero_proposta": "A", "aprovado": True, "valor_total": "não informado"},
