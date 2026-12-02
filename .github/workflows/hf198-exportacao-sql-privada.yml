@@ -1,0 +1,25 @@
+name: AlphaFest HF198 - exportacao SQL privada simulada
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - scripts/exportar_sql_privado_hf198.py
+      - test_exportar_sql_privado_hf198.py
+      - HF198_EXPORTACAO_SQL_PRIVADA.md
+      - .github/workflows/hf198-exportacao-sql-privada.yml
+  push:
+    branches: [security/hf198-exportacao-sql-privada]
+permissions:
+  contents: read
+jobs:
+  verificar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Sintaxe
+        run: python -m py_compile scripts/exportar_sql_privado_hf198.py test_exportar_sql_privado_hf198.py
+      - name: Testes isolados sem CLI de producao
+        run: python -m unittest -v test_exportar_sql_privado_hf198 test_empacotar_backup_privado_hf196
