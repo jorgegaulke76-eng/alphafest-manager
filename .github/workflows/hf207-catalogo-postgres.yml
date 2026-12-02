@@ -1,0 +1,26 @@
+name: AlphaFest HF207 - catalogo PostgreSQL independente
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - scripts/inventariar_catalogo_postgres_hf207.py
+      - test_inventariar_catalogo_postgres_hf207.py
+      - HF207_CATALOGO_POSTGRES_PRIVADO.md
+      - .github/workflows/hf207-catalogo-postgres.yml
+  push:
+    branches: [audit/hf207-catalogo-postgres-independente]
+permissions:
+  contents: read
+jobs:
+  verificar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Validar sintaxe
+        run: python -m py_compile scripts/inventariar_catalogo_postgres_hf207.py test_inventariar_catalogo_postgres_hf207.py
+      - name: Testes ficticios sem banco, sem rede e sem segredos reais
+        run: python -m unittest -v test_inventariar_catalogo_postgres_hf207 test_auditar_cobertura_recuperacao_hf206
