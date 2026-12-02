@@ -1,0 +1,25 @@
+name: AlphaFest HF183 - atribuicao comercial conservadora
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - central_oportunidades.py
+      - atribuicao_comercial_hf183.py
+      - test_atribuicao_comercial_hf183.py
+      - .github/workflows/hf183-atribuicao-comercial.yml
+  push:
+    branches: [fix/hf183-atribuicao-comercial-segura]
+permissions:
+  contents: read
+jobs:
+  verificar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Sintaxe
+        run: python -m py_compile atribuicao_comercial_hf183.py central_oportunidades.py test_atribuicao_comercial_hf183.py
+      - name: Testes offline de atribuicao
+        run: python -m unittest -v test_atribuicao_comercial_hf183 test_ids_captacao_hf181 test_conferencia_ids_captacao_hf182 test_conferencia_vinculos_hf68
