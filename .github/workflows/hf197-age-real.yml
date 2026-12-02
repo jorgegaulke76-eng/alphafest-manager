@@ -1,0 +1,33 @@
+name: AlphaFest HF197 - age real com dados ficticios
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - scripts/empacotar_backup_privado_hf196.py
+      - test_age_real_hf197.py
+      - test_empacotar_backup_privado_hf196.py
+      - HF197_TESTE_CIFRAGEM_REAL.md
+      - .github/workflows/hf197-age-real.yml
+  push:
+    branches: [test/hf197-criptografia-age-real]
+permissions:
+  contents: read
+jobs:
+  verificar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Instalar age para teste criptografico real
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y age
+          command -v age
+          command -v age-keygen
+      - name: Sintaxe
+        run: python -m py_compile scripts/empacotar_backup_privado_hf196.py test_age_real_hf197.py
+      - name: Criptografar e decifrar dados ficticios com age REAL
+        run: python -m unittest -v test_age_real_hf197 test_empacotar_backup_privado_hf196
