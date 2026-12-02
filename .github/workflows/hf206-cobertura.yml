@@ -1,0 +1,26 @@
+name: AlphaFest HF206 - cobertura de recuperacao
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - scripts/auditar_cobertura_recuperacao_hf206.py
+      - test_auditar_cobertura_recuperacao_hf206.py
+      - HF206_COBERTURA_RECUPERACAO.md
+      - .github/workflows/hf206-cobertura.yml
+  push:
+    branches: [audit/hf206-cobertura-recuperacao]
+permissions:
+  contents: read
+jobs:
+  verificar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Conferir sintaxe
+        run: python -m py_compile scripts/auditar_cobertura_recuperacao_hf206.py test_auditar_cobertura_recuperacao_hf206.py
+      - name: Auditar inventarios 100 por cento ficticios
+        run: python -m unittest -v test_auditar_cobertura_recuperacao_hf206
