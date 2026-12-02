@@ -337,8 +337,13 @@ def render_central_oportunidades(
     ])
 
     with tab_fila:
-        f1, f2, f3 = st.columns([2, 1, 1])
-        busca = f1.text_input("Pesquisar oportunidade", key="opp_busca").strip().casefold()
+        # HF180: campo de pesquisa em largura total para evitar corte no celular.
+        # Mantém os mesmos filtros e chaves de estado, sem mudar a consulta.
+        busca = st.text_input(
+            "Pesquisar oportunidade", key="opp_busca",
+            placeholder="Cliente, conteúdo, campanha ou produto",
+        ).strip().casefold()
+        f2, f3 = st.columns(2, gap="small")
         canal = f2.selectbox("Canal de origem", ["Todos"] + CANAIS_CAPTACAO, key="opp_canal")
         etapa_f = f3.selectbox("Etapa", ["Todas"] + ETAPAS_CAPTACAO, key="opp_etapa")
 
