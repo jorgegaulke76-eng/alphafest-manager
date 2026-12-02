@@ -687,17 +687,32 @@ def render_central_oportunidades(
                 f"{len(filtradas_sem_envio)} proposta(s) encontrada(s). "
                 "Mostrando até 30 por página para manter o Manager leve."
             )
-            total_paginas = max(1, (len(filtradas_sem_envio) + 29) // 30)
-            pagina_sem_envio = st.number_input(
-                "Página das propostas sem registro",
-                min_value=1,
-                max_value=total_paginas,
-                value=1,
-                step=1,
-                key="hf63_pagina_sem_envio",
-            ) if total_paginas > 1 else 1
-            inicio_sem_envio = (int(pagina_sem_envio) - 1) * 30
-            for proposta_sem in filtradas_sem_envio[inicio_sem_envio:inicio_sem_envio + 30]:
+            # HF178: a mesma paginação testada na fila de captação.
+            # Sempre recalcular após a busca, sem alterar a fonte ou os envios.
+            from paginacao_captacao_hf177 import pagina_fila_hf177
+            previa_sem_envio_hf178 = pagina_fila_hf177(filtradas_sem_envio, tamanho=30)
+            chave_pagina_hf178 = "hf63_pagina_sem_envio"
+            paginas_hf178 = previa_sem_envio_hf178["paginas"]
+            if chave_pagina_hf178 in st.session_state:
+                pagina_salva_hf178 = st.session_state[chave_pagina_hf178]
+                if (type(pagina_salva_hf178) is not int
+                        or not 1 <= pagina_salva_hf178 <= paginas_hf178):
+                    st.session_state[chave_pagina_hf178] = 1
+            if paginas_hf178 > 1:
+                pagina_sem_envio = st.number_input(
+                    "Página das propostas sem registro",
+                    min_value=1,
+                    max_value=paginas_hf178,
+                    value=1,
+                    step=1,
+                    key=chave_pagina_hf178,
+                )
+            else:
+                pagina_sem_envio = 1
+            paginacao_sem_envio_hf178 = pagina_fila_hf177(
+                filtradas_sem_envio, pagina=int(pagina_sem_envio), tamanho=30
+            )
+            for proposta_sem in paginacao_sem_envio_hf178["registros"]:
                 numero_sem = str(proposta_sem.get("numero_proposta") or "").strip()
                 nome_sem = str(proposta_sem.get("cliente_nome") or proposta_sem.get("cliente") or "Cliente")
                 data_sem = str(proposta_sem.get("data_geracao") or proposta_sem.get("data") or "Data não informada")
