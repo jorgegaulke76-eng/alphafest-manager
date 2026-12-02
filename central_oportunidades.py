@@ -393,11 +393,23 @@ def render_central_oportunidades(
                 "A pesquisa abrange todos os registros."
             )
 
+        # HF181: diagnosticar em TODA a base, não apenas na página ou nos filtros.
+        from ids_captacao_hf181 import validar_ids_captacao_hf181, estado_id_captacao_hf181
+        diagnostico_ids_hf181 = validar_ids_captacao_hf181(itens)
         for item in paginacao_hf177["registros"]:
             origem = _origem(item)
             etapa_atual = _etapa(item)
+            situacao_id_hf181 = estado_id_captacao_hf181(item, diagnostico_ids_hf181)
             titulo = f"{ICONE_CANAL.get(origem, '📨')} {item.get('cliente', 'Contato')} · {etapa_atual}"
             with st.expander(titulo):
+                if situacao_id_hf181 != "seguro":
+                    st.warning(
+                        "ID de atendimento " + (
+                            "repetido" if situacao_id_hf181 == "repetido" else "ausente ou inválido"
+                        ) + ". Edição e ações desabilitadas para evitar modificar outro registro. "
+                        "Confira o cadastro original antes de corrigir o identificador."
+                    )
+                    continue
                 esq, dir_ = st.columns([2, 1])
                 with esq:
                     st.write(f"**Mensagem:** {item.get('mensagem') or 'Sem mensagem registrada'}")
