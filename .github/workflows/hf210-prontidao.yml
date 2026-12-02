@@ -1,0 +1,26 @@
+name: AlphaFest HF210 - prontidao homologacao privada
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - scripts/avaliar_prontidao_homologacao_hf210.py
+      - test_avaliar_prontidao_homologacao_hf210.py
+      - HF210_PRONTIDAO_HOMOLOGACAO.md
+      - .github/workflows/hf210-prontidao.yml
+  push:
+    branches: [audit/hf210-prontidao-homologacao]
+permissions:
+  contents: read
+jobs:
+  verificar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verificar sintaxe
+        run: python -m py_compile scripts/avaliar_prontidao_homologacao_hf210.py test_avaliar_prontidao_homologacao_hf210.py
+      - name: Executar testes sinteticos e regressao HF209
+        run: python -m unittest -v test_avaliar_prontidao_homologacao_hf210 test_auditar_estabilidade_sql_storage_hf209
