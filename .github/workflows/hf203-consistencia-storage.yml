@@ -1,0 +1,26 @@
+name: AlphaFest HF203 - consistencia do Storage em teste
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - scripts/exportar_storage_s3_privado_hf199.py
+      - test_exportar_storage_s3_hf199.py
+      - HF203_CONSISTENCIA_STORAGE.md
+      - .github/workflows/hf203-consistencia-storage.yml
+  push:
+    branches: [fix/hf203-consistencia-storage-2-passagens]
+permissions:
+  contents: read
+jobs:
+  verificar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Sintaxe
+        run: python -m py_compile scripts/exportar_storage_s3_privado_hf199.py test_exportar_storage_s3_hf199.py
+      - name: Testes sem rede HF203 e regressao HF198
+        run: python -m unittest -v test_exportar_storage_s3_hf199 test_exportar_sql_privado_hf198

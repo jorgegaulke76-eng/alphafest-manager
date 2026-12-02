@@ -1,4 +1,4 @@
-"""HF199: cliente S3 simulado; nenhuma rede, credencial ou dado empresarial."""
+"""HF199/HF203: cliente S3 fictício com duas listagens, ETag e mudanças."""
 import hashlib
 import importlib.util
 import json
@@ -14,41 +14,61 @@ spec.loader.exec_module(mod)
 
 
 class ClienteS3Ficticio:
-    def __init__(self, *, alterar=False, duplicar=False, bucket_extra=False, erro=False):
+    def __init__(self, *, alterar=False, duplicar=False, bucket_extra=False,
+                 erro=False, mudou=False, removido=False, novo=False,
+                 etag_download_errado=False):
         self.chamadas = []
-        self.alterar = alterar
-        self.duplicar = duplicar
-        self.bucket_extra = bucket_extra
-        self.erro = erro
+        self.alterar, self.duplicar, self.bucket_extra, self.erro = alterar, duplicar, bucket_extra, erro
+        self.mudou, self.removido, self.novo = mudou, removido, novo
+        self.etag_download_errado = etag_download_errado
+        self.listagens_a = 0
+        self.buckets_passes = 0
 
     def __call__(self, cmd, **kwargs):
         self.chamadas.append(cmd)
         assert "storage.supabase.co/storage/v1/s3" in cmd[2]
         op = cmd[4]
         if op == "list-buckets":
+            self.buckets_passes += 1
             nomes = ["a", "b"] + (["inesperado"] if self.bucket_extra else [])
             resposta = {"Buckets": [{"Name": n} for n in nomes]}
         elif op == "list-objects-v2":
             bucket = cmd[cmd.index("--bucket") + 1]
             token = cmd[cmd.index("--continuation-token") + 1] if "--continuation-token" in cmd else None
             if bucket == "a" and token is None:
-                resposta = {"IsTruncated": True, "NextContinuationToken": "pagina2",
-                             "Contents": [{"Key": "fotos/01.png", "Size": 4}]}
+                self.listagens_a += 1
+                if self.removido and self.listagens_a == 2:
+                    resposta = {"IsTruncated": False, "Contents": []}
+                else:
+                    etag = '"etag-mudou"' if self.mudou and self.listagens_a == 2 else '"etag-01"'
+                    resposta = {"IsTruncated": True, "NextContinuationToken": "pagina2",
+                                "Contents": [{"Key": "fotos/01.png", "Size": 4,
+                                               "ETag": etag,
+                                               "LastModified": "2026-12-02T00:00:00Z"}]}
             elif bucket == "a":
                 key = "fotos/01.png" if self.duplicar else "fotos/02.png"
-                resposta = {"IsTruncated": False, "Contents": [{"Key": key, "Size": 5}]}
+                resposta = {"IsTruncated": False, "Contents": [
+                    {"Key": key, "Size": 5, "ETag": '"etag-02"',
+                     "LastModified": "2026-12-02T00:00:00Z"},
+                    *([{"Key": "fotos/03.png", "Size": 2, "ETag": '"etag-03"',
+                         "LastModified": "2026-12-02T00:00:00Z"}]
+                      if self.novo and self.listagens_a == 2 else [])
+                ]}
             else:
                 resposta = {"IsTruncated": False, "Contents": []}
         elif op == "get-object":
             if self.erro:
-                return SimpleNamespace(returncode=1, stdout="", stderr="secret")
+                return SimpleNamespace(returncode=1, stdout="", stderr="private error")
             key = cmd[cmd.index("--key") + 1]
-            caminho = Path(cmd[cmd.index("--key") + 2])
+            path = Path(cmd[cmd.index("--if-match") + 2])
+            expected_etag = '"etag-01"' if key.endswith("01.png") else '"etag-02"'
+            assert cmd[cmd.index("--if-match") + 1] == expected_etag
             dados = b"abcd" if key.endswith("01.png") else b"efghi"
             if self.alterar:
                 dados += b"x"
-            caminho.write_bytes(dados)
-            resposta = {"ContentLength": len(dados)}
+            path.write_bytes(dados)
+            resposta = {"ContentLength": len(dados),
+                        "ETag": '"errado"' if self.etag_download_errado else expected_etag}
         else:
             raise AssertionError("Comando S3 inesperado")
         return SimpleNamespace(returncode=0, stdout=json.dumps(resposta), stderr="")
@@ -75,10 +95,12 @@ class ExportarStorageHF199(unittest.TestCase):
         self.assertFalse(cli.chamadas)
         self.assertFalse(list(self.dir.iterdir()))
 
-    def test_duas_paginas_download_e_hashes_ficticios(self):
+    def test_duas_paginas_duas_passagens_download_e_hashes(self):
         cli = ClienteS3Ficticio()
         r = self.executar(cli)
         self.assertTrue(r["download_executado"])
+        self.assertTrue(r["comparacao_duas_listagens"])
+        self.assertFalse(r["snapshot_transacional_comprovado"])
         self.assertEqual(r["objetos_copiados"], 2)
         self.assertEqual(r["buckets_copiados"], 2)
         self.assertFalse(r["backup_completo"])
@@ -89,7 +111,8 @@ class ExportarStorageHF199(unittest.TestCase):
             p = Path(obj["arquivo_local"])
             self.assertEqual(p.stat().st_mode & 0o777, 0o600)
             self.assertEqual(hashlib.sha256(p.read_bytes()).hexdigest(), obj["sha256"])
-        self.assertEqual(sum("list-objects-v2" in c for c in cli.chamadas), 3)
+        self.assertEqual(sum("list-objects-v2" in c for c in cli.chamadas), 6)
+        self.assertEqual(cli.buckets_passes, 2)
 
     def test_objeto_alterado_na_copia_aborta_e_limpa(self):
         with self.assertRaisesRegex(ValueError, "tamanho_divergente"):
@@ -111,6 +134,26 @@ class ExportarStorageHF199(unittest.TestCase):
     def test_falha_remota_nao_deixa_parciais(self):
         with self.assertRaisesRegex(ValueError, "erro_storage_s3"):
             self.executar(ClienteS3Ficticio(erro=True))
+        self.assertFalse(list(self.dir.iterdir()))
+
+    def test_etag_download_diferente_bloqueia(self):
+        with self.assertRaisesRegex(ValueError, "etag_download_divergente"):
+            self.executar(ClienteS3Ficticio(etag_download_errado=True))
+        self.assertFalse(list(self.dir.iterdir()))
+
+    def test_etag_modificado_entre_listagens_bloqueia(self):
+        with self.assertRaisesRegex(ValueError, "inventario_storage_mudou"):
+            self.executar(ClienteS3Ficticio(mudou=True))
+        self.assertFalse(list(self.dir.iterdir()))
+
+    def test_arquivo_removido_entre_listagens_bloqueia(self):
+        with self.assertRaisesRegex(ValueError, "inventario_storage_mudou"):
+            self.executar(ClienteS3Ficticio(removido=True))
+        self.assertFalse(list(self.dir.iterdir()))
+
+    def test_arquivo_adicionado_entre_listagens_bloqueia(self):
+        with self.assertRaisesRegex(ValueError, "inventario_storage_mudou"):
+            self.executar(ClienteS3Ficticio(novo=True))
         self.assertFalse(list(self.dir.iterdir()))
 
     def test_rejeita_destino_ocupado_ou_bucket_repetido(self):

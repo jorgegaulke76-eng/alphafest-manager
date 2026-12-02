@@ -1,8 +1,7 @@
-"""HF199: backup local de OBJETOS Storage via endpoint S3, executor privado.
+"""HF203: exporta objetos Supabase S3 com dupla listagem e ETag condicional.
 
-Execucao desativada por padrao. Nao guarda credenciais no codigo.
-Use somente em host privado com AWS CLI configurado em ambiente seguro.
-Nao equivale a backup externo nem a restauracao validada.
+Leitura privada opt-in; duas passagens ajudam a detectar objetos alterados,
+removidos ou adicionados. NAO equivale a snapshot consistente do banco.
 """
 from __future__ import annotations
 
@@ -39,19 +38,64 @@ def _cli(comando, *, executor):
         raise ValueError("resposta_s3_invalida") from None
 
 
+def _verificar_buckets(base, buckets, executor):
+    resposta = _cli([*base, "list-buckets", "--no-cli-pager"], executor=executor)
+    lista = resposta.get("Buckets") if isinstance(resposta, dict) else None
+    if (not isinstance(lista, list) or
+            any(not isinstance(b, dict) or not isinstance(b.get("Name"), str) for b in lista)):
+        raise ValueError("buckets_nao_listados")
+    ids = {b["Name"] for b in lista}
+    if len(ids) != len(lista) or ids != set(buckets):
+        raise ValueError("cobertura_buckets_divergente")
+
+
+def _listar_bucket(base, bucket, executor):
+    """Lê todas as páginas e retorna metadados comparáveis por chave."""
+    mapa, token, tokens = {}, None, set()
+    while True:
+        cmd = [*base, "list-objects-v2", "--bucket", bucket,
+               "--max-keys", "1000", "--no-paginate", "--no-cli-pager"]
+        if token:
+            cmd.extend(["--continuation-token", token])
+        pagina = _cli(cmd, executor=executor)
+        if not isinstance(pagina, dict) or not isinstance(pagina.get("IsTruncated"), bool):
+            raise ValueError("paginacao_invalida")
+        itens = pagina.get("Contents", [])
+        if not isinstance(itens, list):
+            raise ValueError("listagem_invalida")
+        for item in itens:
+            if not isinstance(item, dict):
+                raise ValueError("objeto_invalido")
+            key, tamanho, etag, alteracao = (item.get(k) for k in
+                                             ("Key", "Size", "ETag", "LastModified"))
+            if (not isinstance(key, str) or not key or type(tamanho) is not int
+                    or tamanho < 0 or not isinstance(etag, str) or not etag
+                    or not isinstance(alteracao, str) or not alteracao):
+                raise ValueError("metadados_versao_ausentes")
+            if key in mapa:
+                raise ValueError("objeto_duplicado")
+            mapa[key] = (tamanho, etag, alteracao)
+            if len(mapa) > _MAX_OBJECTS:
+                raise ValueError("objetos_demais")
+        if not pagina["IsTruncated"]:
+            return mapa
+        seguinte = pagina.get("NextContinuationToken")
+        if not isinstance(seguinte, str) or not seguinte or seguinte in tokens:
+            raise ValueError("token_paginacao_invalido")
+        tokens.add(seguinte)
+        token = seguinte
+
+
 def exportar_storage_hf199(projeto, buckets_esperados, destino, *, executar=False,
                           executor=None, env=None):
-    """Lista bucket por bucket e baixa cada arquivo real com controle de tamanho.
-
-    Requer que a referencia do projeto e os buckets tenham sido validados
-    independentemente. Nao presume consistencia temporal de objetos mutaveis.
-    """
+    """Conferir duas leituras separadas; não assegura snapshot transacional."""
     env = os.environ if env is None else env
     if not isinstance(projeto, str) or not _REF.fullmatch(projeto):
         raise ValueError("referencia_invalida")
     if (not isinstance(buckets_esperados, list) or not buckets_esperados
             or len(buckets_esperados) != len(set(buckets_esperados))
-            or any(not isinstance(v, str) or not _BUCKET.fullmatch(v) for v in buckets_esperados)):
+            or any(not isinstance(v, str) or not _BUCKET.fullmatch(v)
+                   for v in buckets_esperados)):
         raise ValueError("buckets_invalidos")
     pasta = Path(destino)
     if not _privado(pasta) or any(pasta.iterdir()):
@@ -68,70 +112,50 @@ def exportar_storage_hf199(projeto, buckets_esperados, destino, *, executar=Fals
         executor = subprocess.run
     endpoint = "https://" + projeto + ".storage.supabase.co/storage/v1/s3"
     base = ["aws", "--endpoint-url", endpoint, "s3api"]
-    criados = []
-    entradas = []
+    criados, entradas = [], []
     try:
-        encontrados = _cli([*base, "list-buckets", "--no-cli-pager"], executor=executor)
-        lista = encontrados.get("Buckets")
-        if not isinstance(lista, list) or any(not isinstance(b, dict) or not isinstance(b.get("Name"), str) for b in lista):
-            raise ValueError("buckets_nao_listados")
-        reais = {v["Name"] for v in lista}
-        if len(lista) != len(reais) or reais != set(buckets_esperados):
-            raise ValueError("cobertura_buckets_divergente")
-        vistos = set()
+        _verificar_buckets(base, buckets_esperados, executor)
+        primeira = {}
         for bucket in buckets_esperados:
-            token = None
-            tokens = set()
-            while True:
-                cmd = [*base, "list-objects-v2", "--bucket", bucket,
-                       "--max-keys", "1000", "--no-paginate", "--no-cli-pager"]
-                if token:
-                    cmd.extend(["--continuation-token", token])
-                pagina = _cli(cmd, executor=executor)
-                if not isinstance(pagina, dict) or not isinstance(pagina.get("IsTruncated"), bool):
-                    raise ValueError("paginacao_invalida")
-                itens = pagina.get("Contents", [])
-                if not isinstance(itens, list):
-                    raise ValueError("listagem_invalida")
-                for item in itens:
-                    if (not isinstance(item, dict) or not isinstance(item.get("Key"), str)
-                            or not item["Key"] or type(item.get("Size")) is not int
-                            or item["Size"] < 0):
-                        raise ValueError("objeto_invalido")
-                    chave = item["Key"]
-                    identidade = (bucket, chave)
-                    if identidade in vistos:
-                        raise ValueError("objeto_duplicado")
-                    vistos.add(identidade)
-                    if len(vistos) > _MAX_OBJECTS:
-                        raise ValueError("objetos_demais")
-                    nome = hashlib.sha256((bucket + "\0" + chave).encode("utf-8")).hexdigest() + ".bin"
-                    arquivo = pasta / nome
-                    fd = os.open(arquivo, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
-                    os.close(fd)
-                    criados.append(arquivo)
-                    resposta = _cli([*base, "get-object", "--bucket", bucket, "--key",
-                                    chave, str(arquivo), "--no-cli-pager"], executor=executor)
-                    tamanho = arquivo.stat().st_size
-                    if (tamanho != item["Size"] or type(resposta.get("ContentLength")) is not int
-                            or resposta["ContentLength"] != tamanho):
-                        raise ValueError("tamanho_divergente")
-                    sha = hashlib.sha256()
-                    with arquivo.open("rb") as f:
-                        for bloco in iter(lambda: f.read(1024 * 1024), b""):
-                            sha.update(bloco)
-                    entradas.append({"bucket": bucket, "nome": chave,
-                                     "arquivo_local": str(arquivo), "bytes": tamanho,
-                                     "sha256": sha.hexdigest()})
-                if not pagina["IsTruncated"]:
-                    break
-                seguinte = pagina.get("NextContinuationToken")
-                if not isinstance(seguinte, str) or not seguinte or seguinte in tokens:
-                    raise ValueError("token_paginacao_invalido")
-                tokens.add(seguinte)
-                token = seguinte
+            primeira[bucket] = _listar_bucket(base, bucket, executor)
+        if sum(len(x) for x in primeira.values()) > _MAX_OBJECTS:
+            raise ValueError("objetos_demais")
+        for bucket in buckets_esperados:
+            for chave, (tamanho_esperado, etag, alteracao) in primeira[bucket].items():
+                nome = hashlib.sha256(
+                    (bucket + "\0" + chave).encode("utf-8")).hexdigest() + ".bin"
+                arquivo = pasta / nome
+                fd = os.open(arquivo, os.O_WRONLY | os.O_CREAT | os.O_EXCL
+                             | getattr(os, "O_NOFOLLOW", 0), 0o600)
+                os.close(fd)
+                criados.append(arquivo)
+                # Condicional S3 impede obter uma versão diferente da listada
+                # quando o ETag divergir; não fornece versionamento/snapshot.
+                resposta = _cli([*base, "get-object", "--bucket", bucket, "--key",
+                                chave, "--if-match", etag, str(arquivo),
+                                "--no-cli-pager"], executor=executor)
+                tamanho = arquivo.stat().st_size
+                if (tamanho != tamanho_esperado or
+                        type(resposta.get("ContentLength")) is not int or
+                        resposta["ContentLength"] != tamanho):
+                    raise ValueError("tamanho_divergente")
+                if resposta.get("ETag") != etag:
+                    raise ValueError("etag_download_divergente")
+                sha = hashlib.sha256()
+                with arquivo.open("rb") as f:
+                    for bloco in iter(lambda: f.read(1024 * 1024), b""):
+                        sha.update(bloco)
+                entradas.append({"bucket": bucket, "nome": chave,
+                                 "arquivo_local": str(arquivo), "bytes": tamanho,
+                                 "sha256": sha.hexdigest()})
+        _verificar_buckets(base, buckets_esperados, executor)
+        for bucket in buckets_esperados:
+            segunda = _listar_bucket(base, bucket, executor)
+            if segunda != primeira[bucket]:
+                raise ValueError("inventario_storage_mudou")
         inventario = pasta / "inventario_storage.json"
-        fd = os.open(inventario, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+        fd = os.open(inventario, os.O_WRONLY | os.O_CREAT | os.O_EXCL
+                     | getattr(os, "O_NOFOLLOW", 0), 0o600)
         criados.append(inventario)
         with os.fdopen(fd, "w", encoding="utf-8") as f:
             json.dump({"versao": 1, "buckets": buckets_esperados,
@@ -143,14 +167,16 @@ def exportar_storage_hf199(projeto, buckets_esperados, destino, *, executar=Fals
     return {"destino_validado": True, "download_executado": True,
             "buckets_copiados": len(buckets_esperados),
             "objetos_copiados": len(entradas),
+            "comparacao_duas_listagens": True,
+            "snapshot_transacional_comprovado": False,
             "backup_completo": False, "restauracao_comprovada": False}
 
 
 def main():
-    p = argparse.ArgumentParser(description="HF199: exportar objetos Storage em ambiente privado")
+    p = argparse.ArgumentParser(description="HF203: cópia Storage com duas passagens")
     p.add_argument("destino")
     p.add_argument("--projeto", required=True)
-    p.add_argument("--buckets", required=True, help="Nomes esperados separados por virgulas")
+    p.add_argument("--buckets", required=True)
     p.add_argument("--execute", action="store_true")
     args = p.parse_args()
     try:
