@@ -68,6 +68,20 @@ def render_system_health_tab(*, diagnostico_sistema: Callable[[], dict[str, Any]
             f"Site público: {rotulo}{sufixo}. Apenas resposta HTTP; "
             "conteúdo, compras e WhatsApp não testados."
         )
+    st.subheader("Seguranca operacional e backups — HF220")
+    st.caption(
+        "Acompanhamento somente leitura. Registro interno nao comprova "
+        "integridade, copia externa nem restauracao isolada."
+    )
+    from seguranca_operacional_hf220 import consolidar_seguranca_hf220
+    seguranca_hf220 = consolidar_seguranca_hf220(diag)
+    st.dataframe(
+        pd.DataFrame(seguranca_hf220["itens"]),
+        width="stretch",
+        hide_index=True,
+    )
+    st.warning(f"Proxima verificacao: {seguranca_hf220['prioridade']}")
+
     if st.button("🔄 Executar diagnóstico novamente", key="health_refresh", width="stretch"):
         st.rerun()
 
