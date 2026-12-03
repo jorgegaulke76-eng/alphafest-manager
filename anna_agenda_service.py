@@ -9,7 +9,7 @@ from datetime import date, datetime
 from typing import Any, Iterable
 
 from pedido_resumo import resumo_produtos_pedido
-from proposal_status import proposta_ativa_operacional, resumo_status
+from proposal_status import resumo_status
 
 
 def _data_entrega(valor: Any) -> date | None:
@@ -38,7 +38,7 @@ def _telefone(proposta: dict[str, Any]) -> str:
     ).strip() or "—"
 
 
-def status_resumido_agenda(proposta: dict[str, Any] | None, hoje: date | None = None) -> str:
+def status_resumido_agenda(proposta: dict[str, Any] | None, hoje: date | None = None, *, estado: dict[str, Any] | None = None) -> str:
     """Resumo fiel aos marcos oficiais, sem inferir produção iniciada.
 
     HF18 evita chamar automaticamente todo pedido aprovado de "Em produção".
@@ -47,7 +47,8 @@ def status_resumido_agenda(proposta: dict[str, Any] | None, hoje: date | None = 
     """
     proposta = proposta or {}
     hoje = hoje or date.today()
-    estado = resumo_status(proposta)
+    # HF236: quando a agenda já validou o status, evitar calcular novamente.
+    estado = resumo_status(proposta) if estado is None else estado
     entrega = _data_entrega(proposta.get("data_entrega"))
 
     partes: list[str] = []
@@ -86,13 +87,17 @@ def montar_agenda_anna(
     hoje = hoje or date.today()
     linhas: list[dict[str, Any]] = []
     for proposta in propostas or []:
-        if not isinstance(proposta, dict) or not proposta_ativa_operacional(proposta):
+        if not isinstance(proposta, dict):
+            continue
+        # HF236: usar uma única leitura da Fonte Única por proposta.
+        estado = resumo_status(proposta)
+        if not estado["ativa"]:
             continue
         entrega = _data_entrega(proposta.get("data_entrega"))
         linhas.append(
             {
                 "numero_proposta": str(proposta.get("numero_proposta") or "—").strip() or "—",
-                "status": status_resumido_agenda(proposta, hoje),
+                "status": status_resumido_agenda(proposta, hoje, estado=estado),
                 "cliente_nome": str(proposta.get("cliente_nome") or proposta.get("cliente") or "Cliente").strip() or "Cliente",
                 "telefone": _telefone(proposta),
                 "produtos": resumo_produtos_pedido(proposta, limite=99, max_chars=360),
@@ -115,21 +120,30 @@ def montar_agenda_anna(
 
 
 def resumo_agenda_anna(linhas: Iterable[dict[str, Any]] | None) -> dict[str, int]:
-    linhas = list(linhas or [])
+    """HF237: contagem em passagem única, sem criar listas intermediárias.
+
+    Os rótulos legados são preservados para não alterar o painel nem os PDFs.
+    'em_producao' historicamente significa aprovado ainda não pronto, não a
+    confirmação de que o trabalho físico já começou.
+    """
+    total = aguardando = aprovados = prontas = atrasadas = 0
+    for linha in linhas or ():
+        if not isinstance(linha, dict):
+            continue
+        total += 1
+        status = str(linha.get("status") or "")
+        pronta = "Pronto / aguardando retirada ou entrega" in status
+        if "Aguardando aprovação" in status:
+            aguardando += 1
+        if "Aprovado" in status and not pronta:
+            aprovados += 1
+        if pronta:
+            prontas += 1
+        if "ATRASADO" in status or "SAÍDA ATRASADA" in status:
+            atrasadas += 1
     return {
-        "abertas": len(linhas),
-        "aguardando_aprovacao": sum("Aguardando aprovação" in str(x.get("status") or "") for x in linhas),
-        "em_producao": sum(
-            "Aprovado" in str(x.get("status") or "")
-            and "Pronto / aguardando retirada ou entrega" not in str(x.get("status") or "")
-            for x in linhas
-        ),
-        "prontas": sum("Pronto / aguardando retirada ou entrega" in str(x.get("status") or "") for x in linhas),
-        "atrasadas": sum(
-            "ATRASADO" in str(x.get("status") or "")
-            or "SAÍDA ATRASADA" in str(x.get("status") or "")
-            for x in linhas
-        ),
+        "abertas": total, "aguardando_aprovacao": aguardando,
+        "em_producao": aprovados, "prontas": prontas, "atrasadas": atrasadas,
     }
 
 
