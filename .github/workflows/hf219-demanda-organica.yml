@@ -1,0 +1,35 @@
+name: AlphaFest HF219 - demanda organica com evidencias
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - demanda_organica_produtos_hf219.py
+      - central_oportunidades.py
+      - test_demanda_organica_produtos_hf219.py
+      - HF219_DEMANDA_ORGANICA.md
+      - .github/workflows/hf219-demanda-organica.yml
+  push:
+    branches: [feat/hf219-demanda-organica-produtos]
+permissions:
+  contents: read
+jobs:
+  verificar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      SUPABASE_URL: ''
+      SUPABASE_KEY: ''
+      SUPABASE_SERVICE_KEY: ''
+      CLOUDFLARE_API_TOKEN: ''
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Sintaxe dos modulos
+        run: python -m py_compile demanda_organica_produtos_hf219.py central_oportunidades.py test_demanda_organica_produtos_hf219.py
+      - name: Testes ficticios de interesse, vendas, duplicidade e privacidade
+        run: python -m unittest -v test_demanda_organica_produtos_hf219 test_insights_organicos_hf67 test_analytics_vendas_produtos_hf66

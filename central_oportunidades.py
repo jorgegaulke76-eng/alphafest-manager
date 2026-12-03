@@ -777,6 +777,52 @@ def render_central_oportunidades(
                 st.write(sugestao_hf67["descricao"])
         st.caption(sugestoes_hf67["observacao"])
 
+        # HF219: comparar SOMENTE interesse explicito de ID unico com nomes
+        # sem ambiguidade do Catalogo marcado para site. Sem rastrear visitas.
+        from demanda_organica_produtos_hf219 import sinais_demanda_organica_hf219
+        hf219_demanda = sinais_demanda_organica_hf219(
+            itens, hf66_dados, catalogo_produtos
+        )
+        st.markdown("##### 🔎 Produtos procurados e pedidos aprovados — HF219")
+        st.caption(
+            "Somente produtos do Catálogo marcados para o site. Um atendimento "
+            "com interesse não é uma visita nem equivale a um cliente único. "
+            "O histórico de aprovação considera o menor total comprovável "
+            "por denominação; nomes alternativos não são somados."
+        )
+        if hf219_demanda["destaques"]:
+            st.dataframe(
+                pd.DataFrame(hf219_demanda["destaques"]),
+                width="stretch", hide_index=True,
+            )
+            st.caption(
+                "As próximas ações são sugestões para revisão manual; "
+                "nenhum post, mensagem, campanha ou pedido foi criado."
+            )
+        else:
+            st.info(
+                "Ainda não há pelo menos 3 atendimentos de IDs únicos "
+                "com interesse explícito e correspondência exata a um "
+                "produto marcado para o site. Continue registrando "
+                "os interesses sem tentar atribuir visitas anônimas."
+            )
+        with st.expander("Qualidade dos dados de interesse — HF219"):
+            st.write({
+                "Produtos publicados elegíveis no Catálogo":
+                    hf219_demanda["produtos_catalogo_publico"],
+                "Interesses sem correspondência exata":
+                    hf219_demanda["qualidade"]["interesses_sem_correspondencia"],
+                "Interesses com nome/alias ambíguo":
+                    hf219_demanda["qualidade"]["interesses_com_alias_ambiguo"],
+                "Interesses com ID ausente":
+                    hf219_demanda["qualidade"]["atendimentos_sem_id"],
+                "Interesses com ID repetido":
+                    hf219_demanda["qualidade"]["atendimentos_id_duplicado"],
+                "Interesses descartados pela etapa":
+                    hf219_demanda["qualidade"]["interesses_em_etapas_descartadas"],
+            })
+            st.caption(hf219_demanda["observacao"])
+
         hf66_problemas = hf66_dados["diagnostico"]
         with st.expander("🔎 Conferência de vínculos e qualidade dos dados"):
             st.caption(
