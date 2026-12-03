@@ -37478,7 +37478,9 @@ if pagina_atual == "executivo":
     atendimentos_hoje_exec = [a for a in atendimentos_exec.get("itens", []) if registro_eh_de_hoje(a.get("criado_em") or a.get("data") or a.get("atualizado_em"))]
 
     st.markdown("#### ⚙️ Operação de hoje")
-    eo1, eo2, eo3, eo4, eo5 = st.columns(5)
+    # HF227: indicadores distribuidos em duas linhas para melhorar a leitura mobile.
+    eo1, eo2, eo3 = st.columns(3)
+    eo4, eo5 = st.columns(2)
     eo1.metric("Pedidos ativos", indicadores_exec["pedidos_ativos"])
     eo2.metric("Atrasados", indicadores_exec["atrasados_operacionais"])
     eo3.metric("Urgentes", len(urgentes_exec))
@@ -37490,12 +37492,60 @@ if pagina_atual == "executivo":
     )
 
     st.markdown("#### 📱 Atendimento e vendas do mês")
-    ea1, ea2, ea3, ea4, ea5 = st.columns(5)
+    # HF227: reduzir colunas por linha sem alterar os totais oficiais.
+    ea1, ea2, ea3 = st.columns(3)
+    ea4, ea5 = st.columns(2)
     ea1.metric("Atendimentos hoje", len(atendimentos_hoje_exec))
     ea2.metric("Aguardando +30 min", len(aguardando_30_exec))
     ea3.metric("Propostas no mês", len(propostas_mes))
     ea4.metric("Conversão", f"{conversao_mes:.1f}%".replace(".", ","))
     ea5.metric("Ticket aprovado", _moeda_exec(ticket_aprovado))
+
+    # HF226–HF230: analise adicional somente no clique do operador.
+    with st.expander("HF226–HF230 — Conferência da operação", expanded=False):
+        st.caption(
+            "Diagnóstico agregado e opcional. Não altera pedidos, contatos, "
+            "etapas, valores nem backups. Os sinais podem se sobrepor."
+        )
+        if st.button("Executar conferência somente leitura", key="hf226_hf230_executar", width="stretch"):
+            from time import perf_counter as _relogio_hf226
+            from operacao_avancada_hf226_230 import (
+                desempenho_hf226, qualidade_comercial_hf228,
+                resumo_producao_hf229, confiabilidade_hf230,
+            )
+            inicio_hf226 = _relogio_hf226()
+            qualidade_hf228 = qualidade_comercial_hf228(historico_exec)
+            producao_hf229 = resumo_producao_hf229(tarefas_exec, hoje_exec)
+            confianca_hf230 = confiabilidade_hf230(qualidade_hf228, producao_hf229)
+            tempo_hf226 = desempenho_hf226(_relogio_hf226() - inicio_hf226)
+            st.session_state["hf226_hf230_resultado"] = {
+                "qualidade": qualidade_hf228,
+                "producao": producao_hf229,
+                "confiabilidade": confianca_hf230,
+                "tempo": tempo_hf226,
+            }
+        analise_hf230 = st.session_state.get("hf226_hf230_resultado")
+        if isinstance(analise_hf230, dict):
+            tempo_pontual = analise_hf230.get("tempo", {})
+            duracao = tempo_pontual.get("tempo_ms")
+            st.caption(
+                "HF226 — tempo do cálculo adicional: "
+                + (f"{duracao} ms" if duracao is not None else "não medido")
+                + ". Medição pontual; não é velocidade geral do Manager."
+            )
+            st.markdown("**HF228 — Qualidade dos registros comerciais**")
+            st.dataframe(pd.DataFrame(analise_hf230["qualidade"]["sinais"]),
+                         width="stretch", hide_index=True)
+            st.markdown("**HF229 — Fila de tarefas e prazos**")
+            st.dataframe(pd.DataFrame(analise_hf230["producao"]["linhas"]),
+                         width="stretch", hide_index=True)
+            st.caption("Contagens por tarefa, não por pedido; um pedido pode ter múltiplos itens.")
+            st.markdown("**HF230 — Próxima conferência operacional**")
+            st.info(
+                analise_hf230["confiabilidade"]["estado"] + " — "
+                + analise_hf230["confiabilidade"]["orientacao"]
+            )
+            st.caption("Leitura guardada apenas nesta sessão; execute novamente para atualizar.")
 
     st.divider()
     st.markdown("#### 🚦 Saúde da empresa")
