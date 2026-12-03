@@ -1,0 +1,31 @@
+name: HF221-HF225 operacao integrada
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'operacao_integrada_hf221_225.py'
+      - 'test_operacao_integrada_hf221_225.py'
+      - 'system_health_ui.py'
+      - 'app.py'
+      - '.github/workflows/hf221-hf225-operacao.yml'
+  push:
+    branches: [feat/hf221-hf225-operacao-integrada]
+jobs:
+  teste-offline:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Testes de regressao
+        env:
+          SUPABASE_URL: ''
+          SUPABASE_KEY: ''
+        run: |
+          python -m py_compile operacao_integrada_hf221_225.py system_health_ui.py app.py
+          python -m unittest -v test_operacao_integrada_hf221_225.py test_seguranca_operacional_hf220.py test_saude_sistema_hf216.py

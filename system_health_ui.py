@@ -7,6 +7,12 @@ Não altera persistência, regras operacionais nem feature flags.
 from __future__ import annotations
 
 from typing import Callable, Any
+from datetime import datetime, timezone
+from time import perf_counter
+from operacao_integrada_hf221_225 import (
+    alertas_hf221, registrar_amostra_hf221, desempenho_hf222,
+    integracoes_hf224,
+)
 
 import pandas as pd
 import streamlit as st
@@ -16,9 +22,25 @@ from saude_sistema_hf216 import resumir_saude_sistema_hf216, verificar_site_publ
 
 def render_system_health_tab(*, diagnostico_sistema: Callable[[], dict[str, Any]]) -> None:
     """Renderiza Configurações → Núcleo Profissional → Saúde do sistema."""
+    iniciou_hf222 = perf_counter()
     diag = diagnostico_sistema()
+    medida_hf222 = desempenho_hf222(perf_counter() - iniciou_hf222)
+    st.caption(
+        "HF222 — tempo desta consulta ao diagnostico interno: "
+        + (f"{medida_hf222['duracao_ms']} ms" if medida_hf222["duracao_ms"] is not None
+           else "nao verificavel")
+        + ". Medicao pontual, nao avalia o desempenho completo."
+    )
+    # HF223: duas colunas de indicadores, que se empilham em telas estreitas.
+    st.markdown(
+        "<style>@media(max-width:640px){"
+        "div[data-testid='stMetric']{min-width:0;overflow-wrap:anywhere;}"
+        "div[data-testid='stDataFrame']{max-width:100%;overflow-x:auto;}"
+        "}</style>", unsafe_allow_html=True
+    )
     saude_hf216 = resumir_saude_sistema_hf216(diag)
-    d1, d2, d3, d4 = st.columns(4)
+    d1, d2 = st.columns(2)
+    d3, d4 = st.columns(2)
     d1.metric("Supabase", saude_hf216["supabase_rotulo"])
     d2.metric("Integridade", saude_hf216["integridade_rotulo"])
     # HF167: registro interno recente não comprova restauração integral.
@@ -81,6 +103,29 @@ def render_system_health_tab(*, diagnostico_sistema: Callable[[], dict[str, Any]
         hide_index=True,
     )
     st.warning(f"Proxima verificacao: {seguranca_hf220['prioridade']}")
+
+    st.subheader("HF221 — Alertas e historico da sessao")
+    alertas = alertas_hf221(diag)
+    if alertas:
+        st.dataframe(pd.DataFrame(alertas), width="stretch", hide_index=True)
+    else:
+        st.info("Nenhum alerta explicito neste diagnostico; integracoes nao verificadas permanecem desconhecidas.")
+    if st.button("Registrar leitura no historico desta sessao", key="hf221_registrar", width="stretch"):
+        st.session_state["hf221_historico"] = registrar_amostra_hf221(
+            st.session_state.get("hf221_historico"), diag, datetime.now(timezone.utc)
+        )
+    historico = st.session_state.get("hf221_historico", [])
+    if historico:
+        st.caption(f"{len(historico)} leitura(s) em memoria nesta sessao, maximo 20. Sem gravacao persistente.")
+        st.dataframe(pd.DataFrame([
+            {"Instante UTC": linha["instante"], "Alertas": len(linha["eventos"])}
+            for linha in historico
+        ]), width="stretch", hide_index=True)
+
+    st.subheader("HF224 — Escopo real das integracoes")
+    st.dataframe(pd.DataFrame(integracoes_hf224(diag, resultado_site)),
+                 width="stretch", hide_index=True)
+    st.caption("Cloudflare, Telegram e Analytics permanecem nao verificados; nenhuma consulta ou envio automatico.")
 
     if st.button("🔄 Executar diagnóstico novamente", key="health_refresh", width="stretch"):
         st.rerun()
