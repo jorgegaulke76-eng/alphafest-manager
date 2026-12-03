@@ -1,7 +1,7 @@
 {
-  "version": "20.4.9-I8.13.5-HF53.3-HF8-HF65.24.61-HF225",
+  "version": "20.4.9-I8.13.5-HF53.3-HF8-HF65.24.61-HF230",
   "created_at": "2026-12-03T11:21:11Z",
   "timezone": "America/Sao_Paulo",
-  "description": "HF221-HF225: observabilidade, desempenho, celular, integracoes e resumo executivo.",
+  "description": "HF226-HF230: desempenho pontual, mobile, qualidade comercial, producao e confiabilidade operacional.",
   "source_commit": "a42c3f286d698b7d70a75aad4a6d3ecbc9f2ca6e"
 }
