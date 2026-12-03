@@ -1,0 +1,28 @@
+name: HF220 painel de seguranca operacional
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'seguranca_operacional_hf220.py'
+      - 'test_seguranca_operacional_hf220.py'
+      - 'system_health_ui.py'
+      - '.github/workflows/hf220-seguranca-backups.yml'
+  push:
+    branches: [feat/hf220-painel-seguranca-backups]
+jobs:
+  teste-offline:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Testar painel com dados sinteticos
+        env:
+          SUPABASE_URL: ''
+          SUPABASE_KEY: ''
+        run: python -m unittest -v test_seguranca_operacional_hf220.py test_estado_backup_saude_hf167.py
