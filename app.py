@@ -298,6 +298,11 @@ from proposal_runtime_index_service import (
 )
 from historico_runtime_service import total_paginas_historico, paginar_historico
 from document_runtime_service import cache_get_or_build as _document_cache_get_or_build
+from agenda_anna_prazos_hf238_239 import (
+    resumo_prazos_anna_hf238 as _anna_resumo_prazos_hf238,
+    conferir_snapshot_anna_hf239 as _anna_conferir_snapshot_hf239,
+)
+from anna_pdf_sob_demanda_hf240 import pdf_sob_demanda_hf240 as _anna_pdf_sob_demanda_hf240
 from site_integrity_service import (
     EDITORIAL_DOCUMENT_KEYS as _site_editorial_keys_hf53,
     invalidate_changed_preview as _site_invalidate_preview_hf53,
@@ -25933,6 +25938,26 @@ def renderizar_workspace_anna_isolado():
             height=min(420, 36 + 35 * len(previa_agenda_hf17)),
         )
 
+        # HF238: contagens agregadas, não necessariamente pedidos distintos.
+        diagnostico_prazos_hf238 = _anna_resumo_prazos_hf238(agenda_anna_hf17, hoje_local())
+        totais_prazos_hf238 = {
+            linha["Conferência"]: linha["Total"]
+            for linha in diagnostico_prazos_hf238["linhas"]
+        }
+        if totais_prazos_hf238.get("Entregas vencidas", 0):
+            st.warning(
+                f"{totais_prazos_hf238['Entregas vencidas']} linha(s) com data de entrega vencida. "
+                "Confira prazos e etapas oficiais no Histórico."
+            )
+        with st.expander("📅 Conferência de prazos e identificações", expanded=False):
+            st.caption("Contagem por linha da agenda, não por pedido distinto. Somente leitura.")
+            st.dataframe(
+                pd.DataFrame(diagnostico_prazos_hf238["linhas"]),
+                hide_index=True,
+                width="stretch",
+            )
+            st.caption("Próximas conferências: " + " · ".join(diagnostico_prazos_hf238["prioridades"]))
+
         # HF19 — a agenda da manhã vira a linha de base do fechamento diário.
         # Registrar a abertura salva apenas esta fotografia compacta; nenhuma proposta é alterada.
         chave_dia_hf19 = hoje_local().strftime("%Y-%m-%d")
@@ -25974,6 +25999,17 @@ def renderizar_workspace_anna_isolado():
                     snapshot_auto_criado_hf51 = True
 
         st.markdown("#### 🌅 Início do dia")
+        # HF239: data coerente não comprova que o backup/fotografia é completo.
+        if snapshot_ok_hf19:
+            conferencia_snapshot_hf239 = _anna_conferir_snapshot_hf239(
+                snapshot_hoje_hf19, hoje_local(), agora_local()
+            )
+            situacao_hf239 = conferencia_snapshot_hf239["situacao"]
+            detalhe_hf239 = conferencia_snapshot_hf239["detalhe"]
+            if situacao_hf239 == "Registro datado hoje":
+                st.caption(f"Fotografia: {situacao_hf239}. {detalhe_hf239}")
+            else:
+                st.warning(f"Fotografia: {situacao_hf239}. {detalhe_hf239}")
         if ANNA_FECHAMENTO_IMPORT_ERROR:
             st.warning("O comparativo de início/fim do dia não foi carregado. A agenda atual e o restante da Central continuam disponíveis.")
         elif snapshot_ok_hf19:
@@ -26016,37 +26052,43 @@ def renderizar_workspace_anna_isolado():
 
         data_arquivo_hf19 = hoje_local().strftime("%Y-%m-%d")
 
-        # HF42 — PDFs da agenda deixam de ser reconstruídos em cada rerun. A assinatura
-        # inclui os dados atuais; qualquer mudança real na agenda invalida o cache.
-        # Para a agenda atual, a hora entra por minuto para manter o documento recente
-        # sem gastar CPU em cliques que não alteraram a operação.
-        _doc_cache_hf42 = st.session_state.setdefault("_document_runtime_cache_hf42", {})
-        _agora_pdf_hf42 = agora_local()
-        _minuto_pdf_hf42 = _agora_pdf_hf42.replace(second=0, microsecond=0)
-        pdf_atual_hf20, _pdf_atual_hit_hf42 = _document_cache_get_or_build(
-            _doc_cache_hf42,
-            "anna_agenda_atual",
-            {"linhas": agenda_anna_hf17, "minuto": _minuto_pdf_hf42.isoformat()},
-            lambda: _anna_gerar_pdf_agenda(agenda_anna_hf17, "Agenda atualizada", gerado_em=_agora_pdf_hf42),
-            ttl_seconds=15 * 60,
-            max_entries=12,
+        # HF240: PDFs da Anna preparados exclusivamente por solicitação.
+        # O estado fica restrito à sessão; mudanças nos dados invalidam o link.
+        pdfs_anna_hf240 = st.session_state.setdefault("_anna_pdfs_preparados_hf240", {})
+        if not isinstance(pdfs_anna_hf240, dict):
+            pdfs_anna_hf240 = {}
+            st.session_state["_anna_pdfs_preparados_hf240"] = pdfs_anna_hf240
+
+        solicitou_atual_hf240 = st.button(
+            "🖨️ Preparar agenda atual (PDF)",
+            key="anna_preparar_atual_hf240",
+            width="stretch",
+        )
+        pdf_atual_hf20 = _anna_pdf_sob_demanda_hf240(
+            pdfs_anna_hf240, "anna_agenda_atual",
+            {"linhas": agenda_anna_hf17},
+            solicitado=solicitou_atual_hf240,
+            construir=lambda: _anna_gerar_pdf_agenda(
+                agenda_anna_hf17, "Agenda atualizada", gerado_em=agora_local()
+            ),
         )
         if pdf_atual_hf20:
-            hora_arquivo_hf20 = _agora_pdf_hf42.strftime("%H%M")
             st.download_button(
-                "🔄 Atualizar e baixar agenda atual (PDF)",
-                pdf_atual_hf20,
-                file_name=f"agenda_anna_{data_arquivo_hf19}_atual_{hora_arquivo_hf20}.pdf",
+                "⬇️ Baixar agenda atual preparada (PDF)",
+                data=pdf_atual_hf20,
+                file_name=f"agenda_anna_{data_arquivo_hf19}_atual.pdf",
                 mime="application/pdf",
                 width="stretch",
                 key="anna_agenda_atual_hf20",
-                help="Gera uma nova agenda com a situação atual do banco, sem alterar a fotografia registrada pela manhã.",
+                help="PDF desta leitura, sem alterar a fotografia registrada pela manhã.",
             )
-            if snapshot_ok_hf19:
-                st.caption(
-                    "O roteiro registrado da manhã permanece congelado para o comparativo. "
-                    "Use o botão acima sempre que quiser imprimir uma agenda atualizada durante o dia."
-                )
+        elif solicitou_atual_hf240:
+            st.warning("Não foi possível preparar o PDF. Os dados da agenda continuam disponíveis.")
+        if snapshot_ok_hf19:
+            st.caption(
+                "O roteiro da manhã permanece congelado para o comparativo. "
+                "Prepare uma agenda atualizada quando precisar imprimir."
+            )
 
         if snapshot_ok_hf19:
             linhas_manha_hf19 = list(snapshot_hoje_hf19.get("linhas") or [])
@@ -26054,26 +26096,30 @@ def renderizar_workspace_anna_isolado():
                 gerado_manha_hf19 = datetime.fromisoformat(str(snapshot_hoje_hf19.get("registrado_em") or ""))
             except Exception:
                 gerado_manha_hf19 = agora_local()
-            pdf_manha_hf19, _pdf_manha_hit_hf42 = _document_cache_get_or_build(
-                _doc_cache_hf42,
-                "anna_agenda_inicio",
-                {
-                    "linhas": linhas_manha_hf19,
-                    "registrado_em": gerado_manha_hf19.isoformat() if hasattr(gerado_manha_hf19, "isoformat") else str(gerado_manha_hf19),
-                },
-                lambda: _anna_gerar_pdf_agenda(linhas_manha_hf19, "Início do dia", gerado_em=gerado_manha_hf19),
-                ttl_seconds=24 * 60 * 60,
-                max_entries=12,
+            solicitou_manha_hf240 = st.button(
+                "🖨️ Preparar roteiro registrado da manhã (PDF)",
+                key="anna_preparar_inicio_hf240",
+                width="stretch",
+            )
+            pdf_manha_hf19 = _anna_pdf_sob_demanda_hf240(
+                pdfs_anna_hf240, "anna_agenda_inicio",
+                {"linhas": linhas_manha_hf19, "registrado_em": gerado_manha_hf19.isoformat()},
+                solicitado=solicitou_manha_hf240,
+                construir=lambda: _anna_gerar_pdf_agenda(
+                    linhas_manha_hf19, "Início do dia", gerado_em=gerado_manha_hf19
+                ),
             )
             if pdf_manha_hf19:
                 st.download_button(
-                    "🖨️ Baixar roteiro registrado — início do dia (PDF)",
-                    pdf_manha_hf19,
+                    "⬇️ Baixar roteiro registrado — início do dia (PDF)",
+                    data=pdf_manha_hf19,
                     file_name=f"agenda_anna_{data_arquivo_hf19}_inicio_do_dia.pdf",
                     mime="application/pdf",
                     width="stretch",
                     key="anna_agenda_inicio_hf19",
                 )
+            elif solicitou_manha_hf240:
+                st.warning("Não foi possível preparar o PDF da manhã nesta leitura.")
 
             st.markdown("#### 🌙 Fechamento do dia — comparação com a manhã")
             comparativo_hf19 = (
@@ -26097,27 +26143,35 @@ def renderizar_workspace_anna_isolado():
                 "Entregas, avanços e novos pedidos são calculados automaticamente; nada é gravado nos pedidos."
             )
             if _anna_gerar_pdf_fechamento:
-                pdf_fech_hf19, _pdf_fech_hit_hf42 = _document_cache_get_or_build(
-                    _doc_cache_hf42,
-                    "anna_fechamento",
-                    {"comparativo": comparativo_hf19, "minuto": _minuto_pdf_hf42.isoformat()},
-                    lambda: _anna_gerar_pdf_fechamento(comparativo_hf19, gerado_em=_agora_pdf_hf42),
-                    ttl_seconds=15 * 60,
-                    max_entries=12,
-                )
-            else:
-                pdf_fech_hf19 = None
-            if pdf_fech_hf19:
-                st.download_button(
-                    "🌙 Baixar fechamento comparativo do dia (PDF)",
-                    pdf_fech_hf19,
-                    file_name=f"agenda_anna_{data_arquivo_hf19}_fechamento_comparativo.pdf",
-                    mime="application/pdf",
+                solicitou_fech_hf240 = st.button(
+                    "🖨️ Preparar fechamento comparativo (PDF)",
+                    key="anna_preparar_fechamento_hf240",
                     width="stretch",
-                    key="anna_agenda_fim_hf19",
                 )
+                pdf_fech_hf19 = _anna_pdf_sob_demanda_hf240(
+                    pdfs_anna_hf240, "anna_fechamento",
+                    {"comparativo": comparativo_hf19},
+                    solicitado=solicitou_fech_hf240,
+                    construir=lambda: _anna_gerar_pdf_fechamento(
+                        comparativo_hf19, gerado_em=agora_local()
+                    ),
+                )
+                if pdf_fech_hf19:
+                    st.download_button(
+                        "⬇️ Baixar fechamento comparativo do dia (PDF)",
+                        data=pdf_fech_hf19,
+                        file_name=f"agenda_anna_{data_arquivo_hf19}_fechamento_comparativo.pdf",
+                        mime="application/pdf",
+                        width="stretch",
+                        key="anna_agenda_fim_hf19",
+                    )
+                elif solicitou_fech_hf240:
+                    st.warning("Não foi possível preparar o PDF de fechamento nesta leitura.")
             elif not ANNA_FECHAMENTO_IMPORT_ERROR:
-                st.warning("A geração do PDF comparativo está indisponível neste ambiente. Os indicadores acima continuam disponíveis para conferência.")
+                st.warning(
+                    "A geração do PDF comparativo está indisponível neste ambiente. "
+                    "Os indicadores acima continuam disponíveis."
+                )
     elif not ANNA_AGENDA_IMPORT_ERROR:
         st.success("Nenhuma proposta ou pedido aberto para a agenda de hoje.")
 

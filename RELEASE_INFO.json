@@ -1,7 +1,6 @@
 {
-  "version": "20.4.9-I8.13.5-HF53.3-HF8-HF65.24.61-HF235",
-  "created_at": "2026-12-03T11:21:11Z",
+  "version": "20.4.9-I8.13.5-HF53.3-HF8-HF65.24.61-HF240",
+  "created_at": "2026-12-03T20:49:00Z",
   "timezone": "America/Sao_Paulo",
-  "description": "HF231-HF235: desempenho pontual, leituras eficientes, navegação, pedidos e backup conservador.",
-  "source_commit": "a42c3f286d698b7d70a75aad4a6d3ecbc9f2ca6e"
+  "description": "HF236-HF240: desempenho e conferência da Agenda da Anna, PDFs somente sob demanda."
 }

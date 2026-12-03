@@ -1,0 +1,29 @@
+name: HF236-HF240 Agenda Anna
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'app.py'
+      - 'anna_agenda_service.py'
+      - 'agenda_anna_prazos_hf238_239.py'
+      - 'anna_pdf_sob_demanda_hf240.py'
+      - 'test_agenda_anna_hf236_240.py'
+      - '.github/workflows/hf236-hf240-agenda-anna.yml'
+  push:
+    branches: [feat/hf236-hf240-agenda-anna-eficiente]
+jobs:
+  offline:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Compilar e executar regressões sintéticas
+        run: |
+          python -m py_compile app.py anna_agenda_service.py agenda_anna_prazos_hf238_239.py anna_pdf_sob_demanda_hf240.py
+          python -m unittest -v test_agenda_anna_hf236_240.py test_painel_exec_eficiencia_hf231_235.py test_roteiro_producao_hf51.py
