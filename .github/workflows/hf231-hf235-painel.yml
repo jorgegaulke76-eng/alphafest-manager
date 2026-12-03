@@ -1,0 +1,30 @@
+name: HF231-HF235 eficiencia do Painel Executivo
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'painel_exec_eficiencia_hf231_235.py'
+      - 'test_painel_exec_eficiencia_hf231_235.py'
+      - 'app.py'
+      - '.github/workflows/hf231-hf235-painel.yml'
+  push:
+    branches: [feat/hf231-hf235-painel-executivo-eficiente]
+jobs:
+  teste-offline:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Testes offline sinteticos
+        env:
+          SUPABASE_URL: ''
+          SUPABASE_KEY: ''
+        run: |
+          python -m py_compile painel_exec_eficiencia_hf231_235.py app.py
+          python -m unittest -v test_painel_exec_eficiencia_hf231_235.py test_conferencia_pedidos_hf189.py test_operacao_avancada_hf226_230.py

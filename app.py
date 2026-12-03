@@ -37412,27 +37412,40 @@ if pagina_atual == "executivo":
         except (ValueError, TypeError):
             return None
 
+    from time import perf_counter as _hf231_clock
+    from painel_exec_eficiencia_hf231_235 import (
+        tempos_painel_hf231, contadores_painel_hf232,
+        gestao_pedidos_hf234, backup_conservador_hf235, leitura_sessao_hf235,
+    )
+    _duracoes_hf231 = {}
     hoje_exec = hoje_local()
-    inicio_mes_exec = hoje_exec.replace(day=1)
+    _hf231_start = _hf231_clock()
     historico_exec = carregar_historico()
+    _duracoes_hf231["historico"] = _hf231_clock() - _hf231_start
+    _hf231_start = _hf231_clock()
     atendimentos_exec = carregar_atendimentos()
+    _duracoes_hf231["atendimentos"] = _hf231_clock() - _hf231_start
 
     # HF53 — o Painel Executivo é uma tela de leitura. Antes ele chamava
     # `sincronizar_producao_com_propostas`, que força refresh do espelho do Fluxo
     # e pode persistir reconciliação apenas por abrir o dashboard. Aqui usamos a
     # mesma projeção oficial, porém de forma pura/somente leitura.
+    _hf231_start = _hf231_clock()
     producao_exec = carregar_producao()
+    _duracoes_hf231["producao"] = _hf231_clock() - _hf231_start
+    _hf231_start = _hf231_clock()
     tarefas_projetadas_exec, _ = _fluxo_reconciliar_lista_fluxo(
         producao_exec, historico_exec,
         now_text=agora_local().strftime("%d/%m/%Y %H:%M"),
     )
     tarefas_exec = [t for t in tarefas_projetadas_exec if t.get("ativa", True)]
+    _duracoes_hf231["projecao"] = _hf231_clock() - _hf231_start
 
     # 20.4.9-G — fonte oficial compartilhada com Relatórios.
+    _hf231_start = _hf231_clock()
     resultados_exec = calcular_resultados_oficiais(historico_exec, hoje_exec)
+    _duracoes_hf231["resultados"] = _hf231_clock() - _hf231_start
     propostas_mes = resultados_exec["propostas_mes"]
-    propostas_hoje = resultados_exec["_listas"]["criadas_hoje"]
-    aprovadas_mes = resultados_exec["aprovadas_mes"]
 
     orcado_hoje = resultados_exec["orcado_hoje"]
     confirmado_hoje = resultados_exec["confirmado_hoje"]
@@ -37452,12 +37465,15 @@ if pagina_atual == "executivo":
     ef4.metric("A receber", _moeda_exec(a_receber_total))
     st.caption("Fonte oficial compartilhada com Relatórios: criação, aprovação e pagamento são tratados como eventos diferentes.")
 
+    _hf231_start = _hf231_clock()
     indicadores_exec = calcular_indicadores_unificados(
         historico_exec,
         atendimentos_exec.get("itens", []),
         tarefas_exec,
         hoje_exec,
     )
+    _duracoes_hf231["indicadores"] = _hf231_clock() - _hf231_start
+    tempos_hf231 = tempos_painel_hf231(_duracoes_hf231)
 
     # HF225 — quadro executivo agregado, alinhado aos indicadores oficiais.
     from operacao_integrada_hf221_225 import resumo_executivo_hf225
@@ -37468,14 +37484,13 @@ if pagina_atual == "executivo":
         if resumo_hf225["pendencias"]:
             st.warning("Alguns indicadores nao estao disponiveis nesta leitura.")
 
-    em_atraso_exec = [t for t in tarefas_exec if classe_prazo_producao(t.get("data_entrega"), t.get("status")) == "Atrasado"]
-    urgentes_exec = [t for t in tarefas_exec if str(t.get("prioridade", "")).lower() == "urgente"]
-    em_producao_exec = [t for t in tarefas_exec if normalizar_status_fluxo(t.get("status")) in ("Arte aprovada", "Pronto para produzir", "Em produção", "Montagem/acabamento")]
-    prontos_exec = [t for t in tarefas_exec if normalizar_status_fluxo(t.get("status")) == "Pronto"]
-
-    abertos_exec = [a for a in atendimentos_exec.get("itens", []) if a.get("status") not in ("Entregue", "Pós-venda", "Arquivado")]
-    aguardando_30_exec = [a for a in abertos_exec if minutos_aguardando(a) >= 30]
-    atendimentos_hoje_exec = [a for a in atendimentos_exec.get("itens", []) if registro_eh_de_hoje(a.get("criado_em") or a.get("data") or a.get("atualizado_em"))]
+    # HF232: uma passagem por fonte e sem listas intermediárias.
+    contagens_exec = contadores_painel_hf232(
+        tarefas_exec, atendimentos_exec.get("itens", []),
+        classe_prazo=classe_prazo_producao,
+        minutos_aguardando=minutos_aguardando,
+        registro_hoje=registro_eh_de_hoje,
+    )
 
     st.markdown("#### ⚙️ Operação de hoje")
     # HF227: indicadores distribuidos em duas linhas para melhorar a leitura mobile.
@@ -37483,7 +37498,7 @@ if pagina_atual == "executivo":
     eo4, eo5 = st.columns(2)
     eo1.metric("Pedidos ativos", indicadores_exec["pedidos_ativos"])
     eo2.metric("Atrasados", indicadores_exec["atrasados_operacionais"])
-    eo3.metric("Urgentes", len(urgentes_exec))
+    eo3.metric("Urgentes", contagens_exec["urgentes"])
     eo4.metric("Em produção", indicadores_exec["em_producao_operacional"])
     eo5.metric("Prontos", indicadores_exec["prontos_operacionais"])
     st.caption(
@@ -37495,8 +37510,8 @@ if pagina_atual == "executivo":
     # HF227: reduzir colunas por linha sem alterar os totais oficiais.
     ea1, ea2, ea3 = st.columns(3)
     ea4, ea5 = st.columns(2)
-    ea1.metric("Atendimentos hoje", len(atendimentos_hoje_exec))
-    ea2.metric("Aguardando +30 min", len(aguardando_30_exec))
+    ea1.metric("Atendimentos hoje", contagens_exec["atendimentos_hoje"])
+    ea2.metric("Aguardando +30 min", contagens_exec["aguardando_30"])
     ea3.metric("Propostas no mês", len(propostas_mes))
     ea4.metric("Conversão", f"{conversao_mes:.1f}%".replace(".", ","))
     ea5.metric("Ticket aprovado", _moeda_exec(ticket_aprovado))
@@ -37549,26 +37564,48 @@ if pagina_atual == "executivo":
 
     st.divider()
     st.markdown("#### 🚦 Saúde da empresa")
-    saude_atendimento = "🔴 Atenção" if aguardando_30_exec else "🟢 Em dia"
-    saude_producao = "🔴 Atenção" if em_atraso_exec else ("🟡 Acompanhar" if urgentes_exec else "🟢 Em dia")
+    saude_atendimento = "🔴 Atenção" if contagens_exec["aguardando_30"] else "🟢 Em dia"
+    saude_producao = "🔴 Atenção" if contagens_exec["atrasados"] else ("🟡 Acompanhar" if contagens_exec["urgentes"] else "🟢 Em dia")
     saude_financeiro = "🟡 A receber" if a_receber_total > 0 else "🟢 Em dia"
     cfg_backup_exec = carregar_config_backup()
-    ultimo_backup_exec = str(cfg_backup_exec.get("ultimo_backup_em", "")).strip()
-    idade_backup_exec = None
-    if ultimo_backup_exec:
-        try:
-            dt_backup_exec = datetime.fromisoformat(ultimo_backup_exec)
-            if dt_backup_exec.tzinfo is None:
-                dt_backup_exec = dt_backup_exec.replace(tzinfo=agora_local().tzinfo)
-            idade_backup_exec = max(0, (agora_local() - dt_backup_exec.astimezone(agora_local().tzinfo)).total_seconds() / 3600)
-        except Exception:
-            idade_backup_exec = None
-    saude_backup = "🔴 Sem backup" if idade_backup_exec is None else ("🔴 Atrasado" if idade_backup_exec > 30 else "🟢 Atual")
+    backup_hf235 = backup_conservador_hf235(
+        cfg_backup_exec.get("ultimo_backup_em") if isinstance(cfg_backup_exec, dict) else None,
+        agora=agora_local(),
+    )
+    saude_backup = backup_hf235["rotulo"]
     sh1, sh2, sh3, sh4 = st.columns(4)
     sh1.metric("Atendimento", saude_atendimento)
     sh2.metric("Produção", saude_producao)
     sh3.metric("Financeiro", saude_financeiro)
-    sh4.metric("Backup", saude_backup)
+    sh4.metric("Backup interno", saude_backup)
+    st.caption(backup_hf235["detalhe"] + " Cópia externa e restauração não comprovadas.")
+
+    # HF233: escolha de diagnostico, sem consultas extras em cada rerun.
+    with st.expander("HF231–HF235 — Consultas e confiabilidade", expanded=False):
+        aba_hf233 = st.radio(
+            "Diagnóstico", ["Desempenho", "Pedidos", "Leitura"],
+            horizontal=True, key="hf233_painel_navegacao",
+        )
+        if aba_hf233 == "Desempenho":
+            st.caption("HF231 — tempos pontuais das etapas já executadas, sem novo acesso ao banco.")
+            st.dataframe(pd.DataFrame(tempos_hf231["linhas"]), width="stretch", hide_index=True)
+            st.caption("Não é benchmark nem mede a renderização completa.")
+        elif aba_hf233 == "Pedidos":
+            st.caption("HF234 — leitura agregada HF189; executar manualmente.")
+            if st.button("Conferir pedidos agora", key="hf234_conferir_pedidos", width="stretch"):
+                st.session_state["hf234_resumo_pedidos"] = gestao_pedidos_hf234(historico_exec)
+                st.session_state["hf234_leitura_em"] = agora_local().isoformat()
+            resumo_hf234 = st.session_state.get("hf234_resumo_pedidos")
+            if isinstance(resumo_hf234, dict):
+                st.dataframe(pd.DataFrame(resumo_hf234["linhas"]), width="stretch", hide_index=True)
+                leitura_hf235 = leitura_sessao_hf235(
+                    st.session_state.get("hf234_leitura_em"), agora=agora_local()
+                )
+                st.caption(leitura_hf235["rotulo"] + ". Para atualizar, execute novamente.")
+                st.caption("Pagamento não registrado não comprova dívida.")
+        else:
+            st.info("HF235 — registros internos não comprovam recuperação de backup.")
+            st.caption(backup_hf235["detalhe"])
 
     st.divider()
     col_graf1, col_graf2 = st.columns(2)
