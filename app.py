@@ -37459,6 +37459,15 @@ if pagina_atual == "executivo":
         hoje_exec,
     )
 
+    # HF225 — quadro executivo agregado, alinhado aos indicadores oficiais.
+    from operacao_integrada_hf221_225 import resumo_executivo_hf225
+    resumo_hf225 = resumo_executivo_hf225(indicadores_exec)
+    with st.expander("HF225 — Visao executiva consolidada", expanded=False):
+        st.caption(resumo_hf225["fonte"] + ". Somente leitura; sem dados pessoais.")
+        st.dataframe(pd.DataFrame(resumo_hf225["linhas"]), width="stretch", hide_index=True)
+        if resumo_hf225["pendencias"]:
+            st.warning("Alguns indicadores nao estao disponiveis nesta leitura.")
+
     em_atraso_exec = [t for t in tarefas_exec if classe_prazo_producao(t.get("data_entrega"), t.get("status")) == "Atrasado"]
     urgentes_exec = [t for t in tarefas_exec if str(t.get("prioridade", "")).lower() == "urgente"]
     em_producao_exec = [t for t in tarefas_exec if normalizar_status_fluxo(t.get("status")) in ("Arte aprovada", "Pronto para produzir", "Em produção", "Montagem/acabamento")]
