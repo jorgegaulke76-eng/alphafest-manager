@@ -1,0 +1,33 @@
+name: HF253 - destino privado da exportacao SQL
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'scripts/exportar_sql_privado_hf198.py'
+      - 'test_exportar_sql_privado_hf198.py'
+      - 'VERSAO'
+      - 'VERSAO.txt'
+      - 'RELEASE_INFO.json'
+      - '.github/workflows/hf253-exportacao-sql.yml'
+  push:
+    branches: [fix/hf253-exportacao-sql-destino-privado]
+jobs:
+  validar:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Sintaxe
+        run: python -m py_compile scripts/exportar_sql_privado_hf198.py test_exportar_sql_privado_hf198.py
+      - name: Testes sinteticos sem acesso ao banco
+        env:
+          SUPABASE_URL: ''
+          SUPABASE_KEY: ''
+        run: |
+          python -m unittest -v test_exportar_sql_privado_hf198.py test_exportar_storage_s3_hf199.py test_preflight_backup_hf195.py

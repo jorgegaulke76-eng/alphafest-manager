@@ -37,10 +37,20 @@ def exportar_sql_hf198(workspace, destino, *, projeto_esperado, executar=False, 
     runner injetado serve SOMENTE aos testes sintéticos.
     """
     work, out = Path(workspace), Path(destino)
-    if not _private_dir(work) or not _private_dir(out) or any(out.iterdir()):
+    if not _private_dir(work) or not _private_dir(out):
         raise ValueError("diretorio_nao_privado_ou_destino_ocupado")
-    if out.resolve() == work.resolve() or out.resolve() in work.resolve().parents:
-        raise ValueError("destino_dentro_do_workspace")
+    work_real, out_real = work.resolve(), out.resolve()
+    # HF253: bloquear destinos dentro do workspace E pais do workspace.
+    # Na verificacao anterior, os caminhos estavam invertidos, permitindo
+    # gravar dumps de banco na arvore de codigo, inclusive em repositorio Git.
+    if (work_real == out_real or work_real in out_real.parents
+            or out_real in work_real.parents):
+        raise ValueError("destino_sobrepoe_workspace")
+    # Mesmo um diretorio 0700 nao e destino seguro dentro de um repositorio.
+    if any((parent / ".git").exists() for parent in (out_real, *out_real.parents)):
+        raise ValueError("destino_em_repositorio_git")
+    if any(out.iterdir()):
+        raise ValueError("diretorio_nao_privado_ou_destino_ocupado")
     if not isinstance(projeto_esperado, str) or not _REF.fullmatch(projeto_esperado):
         raise ValueError("referencia_invalida")
     ref = work / "supabase" / ".temp" / "project-ref"
