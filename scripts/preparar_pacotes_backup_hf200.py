@@ -20,6 +20,19 @@ MAX_OBJETOS = 100000
 BLOCO = 1024 * 1024
 
 
+def _em_arvore_git(path):
+    """Bloqueia checkout Git e worktree com arquivo .git, inclusive via pais."""
+    real = Path(path).resolve()
+    return any((pai / ".git").exists() or (pai / ".git").is_symlink()
+               for pai in (real, *real.parents))
+
+
+def _sobrepostos(origem, destino):
+    """Origem e destino nao podem compartilhar pasta ancestral/descendente."""
+    a, b = Path(origem).resolve(), Path(destino).resolve()
+    return a == b or a in b.parents or b in a.parents
+
+
 def _privado(path, *, pasta=False):
     try:
         s = path.lstat()
@@ -104,6 +117,14 @@ def preparar_pacotes_hf200(pasta_sql, inventario_storage, destino, *,
         raise ValueError("linhas_invalidas")
     if not _privado(db, pasta=True) or not _privado(saida, pasta=True):
         raise ValueError("diretorio_nao_privado")
+    # HF255: tar de banco/Storage permanece em claro ate a cifragem HF196.
+    # Nunca ler ou escrever intermediarios em arvore Git, inclusive worktree.
+    if any(_em_arvore_git(p) for p in (db, indice.parent, saida)):
+        raise ValueError("intermediarios_em_repositorio_git")
+    # Evita criar tars dentro das origens (ou escrever sobre a pasta que as
+    # contem), mesmo quando o local nao e controlado por Git.
+    if _sobrepostos(db, saida) or _sobrepostos(indice.parent, saida):
+        raise ValueError("origem_destino_sobrepostos")
     if any(saida.iterdir()):
         raise ValueError("destino_ocupado")
 
@@ -151,6 +172,10 @@ def preparar_pacotes_hf200(pasta_sql, inventario_storage, destino, *,
             raise ValueError("objeto_duplicado")
         vistos.add(identidade)
         path = Path(caminho)
+        if _em_arvore_git(path.parent):
+            raise ValueError("intermediarios_em_repositorio_git")
+        if _sobrepostos(path.parent, saida):
+            raise ValueError("origem_destino_sobrepostos")
         _hash_stream(path, tamanho=tamanho, sha=sha)
         normalizados[bucket].append((nome, path, tamanho, sha))
 
