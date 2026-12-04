@@ -58,7 +58,7 @@ class TestesHF251(unittest.TestCase):
     def test_ausentes_e_placeholders_nao_viram_novos_ou_entregues(self):
         r = self.comparar(
             [linha("—"), linha("-"), linha(None), linha("A")],
-            [{"numero_proposta": "A", "aprovado": True}],
+            [{"numero_proposta": "A", "aprovado": True}, {"numero_proposta": "B"}],
             [linha("—"), linha(""), linha("B")],
         )
         self.assertEqual(r["resumo"]["entregues"], 0)
