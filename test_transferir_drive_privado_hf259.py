@@ -72,17 +72,19 @@ class HF259Tests(unittest.TestCase):
         calls = []
         def runner(args, **kwargs):
             calls.append(args)
+            if args[1] == "lsf":
+                return type("Proc", (), {"returncode": 0, "stdout": ""})()
             if args[1] == "copy":
                 self.assertEqual(sorted(kwargs["input"].splitlines()),
                                  ["bucket.age", "manifesto.hmac", "manifesto.json", "postgres.age"])
             return type("Proc", (), {"returncode": 0})()
         result = self.run_tool(executar=True, runner=runner)
         self.assertTrue(result["integridade_remota_comprovada"])
-        self.assertEqual([args[1] for args in calls], ["copy", "check"])
-        self.assertIn("--immutable", calls[0])
-        self.assertIn("--files-from", calls[0])
-        self.assertIn("--download", calls[1])
-        self.assertEqual(calls[0][3], "alphafestdrive:" + self.snapshot)
+        self.assertEqual([args[1] for args in calls], ["lsf", "copy", "check"])
+        self.assertIn("--immutable", calls[1])
+        self.assertIn("--files-from", calls[1])
+        self.assertIn("--download", calls[2])
+        self.assertEqual(calls[1][3], "alphafestdrive:" + self.snapshot)
         self.assertFalse(any(op in args for args in calls
                              for op in ("delete", "sync", "move", "purge")))
 
@@ -90,10 +92,10 @@ class HF259Tests(unittest.TestCase):
         calls = []
         def failed(args, **_kwargs):
             calls.append(args)
-            return type("Proc", (), {"returncode": 3})()
+            return type("Proc", (), {"returncode": 0 if args[1] == "lsf" else 3, "stdout": ""})()
         with self.assertRaisesRegex(ValueError, "falha_no_envio"):
             self.run_tool(executar=True, runner=failed)
-        self.assertEqual(len(calls), 1)
+        self.assertEqual([x[1] for x in calls], ["lsf", "copy"])
         self.assertTrue((self.package / "postgres.age").exists())
 
     def test_hmac_incorreto_impede_transferencia(self):
@@ -139,14 +141,34 @@ class HF259Tests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "destino_ou_snapshot_invalido"):
             self.run_tool(snapshot="../invalido")
 
+    def test_snapshot_ja_existente_rejeitado(self):
+        calls = []
+        def runner(args, **kwargs):
+            calls.append(args)
+            return type("Proc", (), {
+                "returncode": 0, "stdout": self.snapshot + "/\\n",
+            })()
+        with self.assertRaisesRegex(ValueError, "snapshot_remoto_ja_existente"):
+            self.run_tool(executar=True, runner=runner)
+        self.assertEqual([x[1] for x in calls], ["lsf"])
+
+    def test_listagem_remota_falhou_rejeitar(self):
+        calls = []
+        def runner(args, **kwargs):
+            calls.append(args)
+            return type("Proc", (), {"returncode": 1, "stdout": ""})()
+        with self.assertRaisesRegex(ValueError, "destino_remoto_nao_verificavel"):
+            self.run_tool(executar=True, runner=runner)
+        self.assertEqual([x[1] for x in calls], ["lsf"])
+
     def test_falha_verificacao_remota_nao_e_aprovada(self):
         calls = []
         def runner(args, **_kwargs):
             calls.append(args)
-            return type("Proc", (), {"returncode": 0 if args[1] == "copy" else 2})()
+            return type("Proc", (), {"returncode": 2 if args[1] == "check" else 0, "stdout": ""})()
         with self.assertRaisesRegex(ValueError, "falha_no_envio"):
             self.run_tool(executar=True, runner=runner)
-        self.assertEqual([x[1] for x in calls], ["copy", "check"])
+        self.assertEqual([x[1] for x in calls], ["lsf", "copy", "check"])
 
     def test_pacote_alterado_durante_transferencia_bloqueia_status(self):
         calls = []
@@ -155,10 +177,10 @@ class HF259Tests(unittest.TestCase):
             if args[1] == "copy":
                 p = self.package / "postgres.age"
                 p.write_bytes(p.read_bytes() + b"alterado")
-            return type("Proc", (), {"returncode": 0})()
+            return type("Proc", (), {"returncode": 0, "stdout": ""})()
         with self.assertRaisesRegex(ValueError, "pacote_alterado_durante_envio"):
             self.run_tool(executar=True, runner=runner)
-        self.assertEqual(len(calls), 1)
+        self.assertEqual([x[1] for x in calls], ["lsf", "copy"])
 
 
 if __name__ == "__main__":
