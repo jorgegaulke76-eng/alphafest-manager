@@ -90,6 +90,50 @@ class ExportarSQLPrivadoHF198(unittest.TestCase):
             self.run_export(executar=True, runner=falhar)
         self.assertFalse(list(self.out.iterdir()))
 
+    def test_hf253_destino_dentro_do_workspace_bloqueado(self):
+        interno = self.work / "sql"
+        interno.mkdir(mode=0o700)
+        with self.assertRaisesRegex(ValueError, "destino_sobrepoe_workspace"):
+            mod.exportar_sql_hf198(
+                self.work, interno, projeto_esperado=self.projeto,
+                executar=True, runner=self.fake_runner,
+            )
+        self.assertFalse(list(interno.iterdir()))
+        self.assertFalse(self.chamadas)
+
+    def test_hf253_destino_pai_do_workspace_bloqueado(self):
+        # Criar workspace isolado sob um diretório pai 0700 vazio
+        parent = self.raiz / "novo-pai"
+        parent.mkdir(mode=0o700)
+        work = parent / "workspace"
+        work.mkdir(mode=0o700)
+        ref = work / "supabase" / ".temp"
+        ref.mkdir(parents=True)
+        (ref / "project-ref").write_text(self.projeto, encoding="ascii")
+        with self.assertRaisesRegex(ValueError, "destino_sobrepoe_workspace"):
+            mod.exportar_sql_hf198(
+                work, parent, projeto_esperado=self.projeto, executar=False,
+            )
+
+    def test_hf253_recusa_arvore_git_mesmo_diretorio_privado(self):
+        repositorio = self.raiz / "repositorio"
+        repositorio.mkdir(mode=0o700)
+        (repositorio / ".git").mkdir(mode=0o700)
+        destino = repositorio / "artefatos"
+        destino.mkdir(mode=0o700)
+        with self.assertRaisesRegex(ValueError, "destino_em_repositorio_git"):
+            mod.exportar_sql_hf198(
+                self.work, destino, projeto_esperado=self.projeto,
+                executar=True, runner=self.fake_runner,
+            )
+        self.assertFalse(list(destino.iterdir()))
+        self.assertFalse(self.chamadas)
+
+    def test_hf253_destino_privado_externo_permitido(self):
+        resultado = self.run_export(executar=False)
+        self.assertFalse(resultado["exportacao_executada"])
+        self.assertTrue(resultado["vinculo_conferido"])
+
     def test_ref_simbolico_nao_aceito(self):
         vinculo = self.work / "supabase" / ".temp" / "project-ref"
         outro = self.work / "real-ref"
