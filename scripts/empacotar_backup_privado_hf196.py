@@ -21,6 +21,21 @@ _DIGEST = re.compile(r"^[a-zA-Z0-9_-]{1,55}$")
 _MAX_MANIFEST = 1024 * 1024
 _MAX_INPUT = 1024 * 1024
 
+def _dentro_arvore_git(path):
+    """Proibe materiais de backup em checkout ou worktree Git.
+
+    Resolve pais simbolicos; a entrada .git pode ser arquivo ou diretorio.
+    """
+    real = Path(path).resolve()
+    return any((p / ".git").exists() or (p / ".git").is_symlink()
+               for p in (real, *real.parents))
+
+
+def _diretorios_sobrepostos(pasta_a, pasta_b):
+    a, b = Path(pasta_a).resolve(), Path(pasta_b).resolve()
+    return a == b or a in b.parents or b in a.parents
+
+
 
 def _diretorio_privado(p):
     try:
@@ -50,7 +65,13 @@ def _validar_entrada(spec, destino, recipient):
     if not isinstance(recipient, str) or not recipient.startswith("age1") or len(recipient) > 120:
         raise ValueError("destinatario_invalido")
     dst = Path(destino)
-    if not _diretorio_privado(dst) or any(dst.iterdir()):
+    if not _diretorio_privado(dst):
+        raise ValueError("destino_inseguro_ou_nao_vazio")
+    # HF256: os pacotes cifrados e o manifesto ainda revelam metadados.
+    # Nunca salvar em uma pasta que possa ser publicada via Git.
+    if _dentro_arvore_git(dst):
+        raise ValueError("destino_em_repositorio_git")
+    if any(dst.iterdir()):
         raise ValueError("destino_inseguro_ou_nao_vazio")
     if not isinstance(spec, dict) or spec.get("versao") != 1:
         raise ValueError("especificacao_invalida")
@@ -58,6 +79,7 @@ def _validar_entrada(spec, destino, recipient):
     if not isinstance(itens, list) or not 2 <= len(itens) <= 1000:
         raise ValueError("escopo_invalido")
     postgres, buckets, nomes, normalizados = 0, set(), set(), []
+    arquivos_fisicos = set()
     for item in itens:
         if not isinstance(item, dict) or item.get("tipo") not in ("postgres", "storage"):
             raise ValueError("tipo_invalido")
@@ -74,8 +96,18 @@ def _validar_entrada(spec, destino, recipient):
         p = Path(path)
         if not _diretorio_privado(p.parent) or not _arquivo_privado(p) or p.stat().st_size == 0:
             raise ValueError("arquivo_nao_privado")
-        if p.resolve() == dst.resolve() or dst.resolve() in p.resolve().parents:
-            raise ValueError("origem_no_destino")
+        if _dentro_arvore_git(p.parent):
+            raise ValueError("origem_em_repositorio_git")
+        if _diretorios_sobrepostos(p.parent, dst):
+            raise ValueError("origem_destino_sobrepostos")
+        # Dois nomes distintos podem apontar ao MESMO inode via hardlink.
+        # Isso poderia atribuir indevidamente o mesmo conteúdo a PostgreSQL
+        # e Storage, criando falsa impressão de cobertura.
+        st = p.stat()
+        identidade_fisica = (st.st_dev, st.st_ino)
+        if identidade_fisica in arquivos_fisicos:
+            raise ValueError("arquivo_fisico_duplicado")
+        arquivos_fisicos.add(identidade_fisica)
         if tipo == "postgres":
             postgres += 1
             if type(item.get("app_data_rows")) is not int or item["app_data_rows"] < 0:
@@ -161,6 +193,8 @@ def main():
         entrada = Path(args.especificacao)
         if not _diretorio_privado(entrada.parent) or not _arquivo_privado(entrada) or entrada.stat().st_size > _MAX_INPUT:
             raise ValueError("especificacao_nao_privada")
+        if _dentro_arvore_git(entrada.parent):
+            raise ValueError("especificacao_em_repositorio_git")
         dados = json.loads(entrada.read_text(encoding="utf-8"))
         recipient = os.environ.get("ALPHAFEST_BACKUP_AGE_RECIPIENT", "")
         resultado = empacotar_hf196(dados, args.destino, recipient, executar=args.execute)
