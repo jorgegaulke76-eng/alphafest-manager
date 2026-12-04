@@ -96,6 +96,17 @@ def preparar_envio_hf259(
     if shutil.which("rclone") is None and runner is None:
         raise ValueError("rclone_indisponivel")
     runner = subprocess.run if runner is None else runner
+    # HF259: fail closed if destination already exists. Never re-use an old
+    # snapshot, even when its bytes happen to match the current local bundle.
+    root_listing = runner(
+        ["rclone", "lsf", remote, "--dirs-only", "--max-depth", "1"],
+        capture_output=True, text=True, check=False,
+    )
+    if root_listing.returncode != 0:
+        raise ValueError("destino_remoto_nao_verificavel")
+    existing = {line.strip().rstrip("/") for line in (root_listing.stdout or "").splitlines()}
+    if snapshot in existing:
+        raise ValueError("snapshot_remoto_ja_existente")
     destination = remote + snapshot
     # No 'sync', 'move', 'delete' or purge: preserve remote snapshots.
     # Only manifest-approved paths may be transferred, even if a new file
