@@ -146,7 +146,7 @@ class HF259Tests(unittest.TestCase):
         def runner(args, **kwargs):
             calls.append(args)
             return type("Proc", (), {
-                "returncode": 0, "stdout": self.snapshot + "/\\n",
+                "returncode": 0, "stdout": self.snapshot + "/\n",
             })()
         with self.assertRaisesRegex(ValueError, "snapshot_remoto_ja_existente"):
             self.run_tool(executar=True, runner=runner)
