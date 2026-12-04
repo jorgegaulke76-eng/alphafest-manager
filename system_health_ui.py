@@ -50,6 +50,10 @@ def render_system_health_tab(*, diagnostico_sistema: Callable[[], dict[str, Any]
     backup_hf167 = estado_backup_saude_hf167(diag)
     d3.metric("Backup interno", backup_hf167["rotulo"])
     st.caption(backup_hf167["descricao"])
+    st.caption(
+        "A cópia interna depende de uma execução do Manager após o horário programado; "
+        "não é tarefa independente nem substitui backup externo do banco e do Storage."
+    )
     d4.metric("Estrutura de dados", saude_hf216["schema_rotulo"])
     # Mensagens de conexão e integridade podem conter exceções com URL/chaves;
     # nenhum texto arbitrário do backend é apresentado nesta tela.

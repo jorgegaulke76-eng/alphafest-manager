@@ -1,0 +1,34 @@
+name: HF252 - diagnostico conservador de backup interno
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'estado_backup_saude_hf167.py'
+      - 'system_health_ui.py'
+      - 'test_estado_backup_saude_hf167.py'
+      - 'VERSAO'
+      - 'VERSAO.txt'
+      - 'RELEASE_INFO.json'
+      - '.github/workflows/hf252-saude-backup.yml'
+  push:
+    branches: [fix/hf252-saude-backup-conservadora]
+jobs:
+  validar:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Compilar modulos
+        run: python -m py_compile estado_backup_saude_hf167.py system_health_ui.py test_estado_backup_saude_hf167.py
+      - name: Testes de regressao sem rede ou banco
+        env:
+          SUPABASE_URL: ''
+          SUPABASE_KEY: ''
+        run: |
+          python -m unittest -v test_estado_backup_saude_hf167.py test_hf142_backup_status.py test_backup_continuidade_hf85.py test_painel_exec_eficiencia_hf231_235.py

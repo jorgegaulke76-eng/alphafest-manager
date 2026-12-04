@@ -29,6 +29,23 @@ class BackupSaudeHF167(unittest.TestCase):
         r = estado_backup_saude_hf167({"backup_ok": "true"})
         self.assertIn("Indisponível", r["rotulo"])
 
+    def test_hf252_rejeita_indicador_recente_com_idade_inconsistente(self):
+        for idade in (None, -1, float("nan"), float("inf"), float("-inf"), 31, 1000, True, "2"):
+            resultado = estado_backup_saude_hf167({
+                "backup_ok": True, "backup_idade_horas": idade,
+            })
+            self.assertNotIn("Registro recente", resultado["rotulo"])
+            self.assertNotIn("🟢", resultado["rotulo"])
+        valido = estado_backup_saude_hf167({
+            "backup_ok": True, "backup_idade_horas": 30,
+        })
+        self.assertIn("Registro recente", valido["rotulo"])
+
+    def test_hf252_tela_avisa_que_ha_dependencia_de_sessao(self):
+        tela = Path("system_health_ui.py").read_text(encoding="utf-8")
+        self.assertIn("depende de uma execução do Manager", tela)
+        self.assertIn("não é tarefa independente", tela)
+
     def test_tela_usa_rotulo_conservador(self):
         texto = Path("system_health_ui.py").read_text(encoding="utf-8")
         self.assertIn('estado_backup_saude_hf167(diag)', texto)
