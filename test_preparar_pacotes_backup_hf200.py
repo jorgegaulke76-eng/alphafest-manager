@@ -104,6 +104,46 @@ class IntegracaoHF200(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "arquivo_origem_nao_privado"):
             self.gerar()
 
+    def test_hf255_nao_cria_pacotes_em_repositorio_git(self):
+        root = Path(self.t.name) / "repo"
+        root.mkdir(mode=0o700)
+        (root / ".git").mkdir(mode=0o700)
+        target = root / "saida"
+        target.mkdir(mode=0o700)
+        with self.assertRaisesRegex(ValueError, "intermediarios_em_repositorio_git"):
+            mod.preparar_pacotes_hf200(
+                self.db, self.indice, target, app_rows=5, executar=True)
+        self.assertFalse(list(target.iterdir()))
+
+    def test_hf255_rejeita_origem_sql_em_worktree(self):
+        (self.db / ".git").write_text("gitdir: /worktree/ficticio", encoding="utf-8")
+        with self.assertRaisesRegex(ValueError, "intermediarios_em_repositorio_git"):
+            self.gerar(executar=True)
+        self.assertFalse(list(self.saida.iterdir()))
+
+    def test_hf255_rejeita_indice_dentro_da_saida(self):
+        out = self.storage / "intermediarios"
+        out.mkdir(mode=0o700)
+        with self.assertRaisesRegex(ValueError, "origem_destino_sobrepostos"):
+            mod.preparar_pacotes_hf200(
+                self.db, self.indice, out, app_rows=5, executar=True)
+        self.assertFalse(list(out.iterdir()))
+
+    def test_hf255_rejeita_objeto_em_repositorio_git(self):
+        repo = Path(self.t.name) / "repositorio-objeto"
+        repo.mkdir(mode=0o700)
+        (repo / ".git").mkdir(mode=0o700)
+        obj = repo / "conteudo.bin"
+        obj.write_bytes(b"conteudo-ficticio")
+        obj.chmod(0o600)
+        self.documento["objetos"][0]["arquivo_local"] = str(obj)
+        self.documento["objetos"][0]["bytes"] = obj.stat().st_size
+        self.documento["objetos"][0]["sha256"] = hashlib.sha256(obj.read_bytes()).hexdigest()
+        self.salvar()
+        with self.assertRaisesRegex(ValueError, "intermediarios_em_repositorio_git"):
+            self.gerar(executar=True)
+        self.assertFalse(list(self.saida.iterdir()))
+
     def test_preserva_destino_ocupado_e_rejeita_sql_ausente(self):
         existente = self.saida / "original"
         existente.write_bytes(b"preservar")
