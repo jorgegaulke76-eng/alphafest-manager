@@ -105,11 +105,11 @@ def comparar_fechamento(
     # reaproveitamos exatamente essa fotografia em vez de recalcular status,
     # produtos e ordenação uma segunda vez. Chamadas antigas continuam
     # compatíveis: sem ``agenda_atual`` o comportamento permanece idêntico.
-    atual = list(agenda_atual) if agenda_atual is not None else montar_agenda_anna(propostas_atuais, hoje)
+    propostas_materializadas = list(propostas_atuais or [])
+    atual = list(agenda_atual) if agenda_atual is not None else montar_agenda_anna(propostas_materializadas, hoje)
 
     # HF251: não sobrescrever registros com o mesmo número, nem cruzar
     # placeholders como "—" entre pessoas diferentes.
-    propostas_materializadas = list(propostas_atuais or [])
     manha_por_numero, duplicados_manha, sem_numero_manha = _indice_seguro(manha)
     atual_por_numero, duplicados_atual, sem_numero_atual = _indice_seguro(atual)
     propostas_por_numero, duplicados_historico, sem_numero_historico = _indice_seguro(propostas_materializadas)
