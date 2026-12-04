@@ -122,7 +122,7 @@ class TestesHF246HF250(unittest.TestCase):
         self.assertIn('if not _visibilidade_prioridades_hf247["total_linhas_criticas"]:',central)
         self.assertIn('_hf250_conferencias_etapas(fila_producao_hf41)',central)
         self.assertIn('_hf41_preparar(central_prod_central_i8128, hoje=hoje_local())',app)
-        self.assertTrue(Path("VERSAO").read_text().strip().endswith("-HF250"))
+        self.assertGreaterEqual(int(Path("VERSAO").read_text().strip().rsplit("-HF", 1)[-1]), 250)
         self.assertEqual(Path("VERSAO").read_text(),Path("VERSAO.txt").read_text())
 
 
