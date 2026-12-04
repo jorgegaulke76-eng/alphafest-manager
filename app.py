@@ -26202,6 +26202,21 @@ def renderizar_workspace_anna_isolado():
             fc2_hf19.metric("Avançaram", int(resumo_fech_hf19.get("avancaram", 0) or 0))
             fc3_hf19.metric("Entraram depois", int(resumo_fech_hf19.get("novas", 0) or 0))
             fc4_hf19.metric("Seguem abertos", int(resumo_fech_hf19.get("seguem_abertos", 0) or 0))
+            identificacoes_hf251 = comparativo_hf19.get("conferencia_identificacao") or {}
+            if any(int(v or 0) for v in identificacoes_hf251.values()):
+                st.warning(
+                    "Existem identificações ambíguas, ausentes ou saídas sem marco oficial. "
+                    "Esses registros não foram classificados automaticamente como entregues, "
+                    "novos ou encerrados. Confira o Histórico."
+                )
+                with st.expander("Conferência manual das identificações — HF251", expanded=False):
+                    st.dataframe(
+                        pd.DataFrame([
+                            {"Conferência": chave.replace("_", " ").capitalize(), "Quantidade": int(valor or 0)}
+                            for chave, valor in identificacoes_hf251.items()
+                        ]),
+                        hide_index=True, width="stretch",
+                    )
             st.caption(
                 "O fechamento compara o banco atual com a fotografia registrada pela manhã. "
                 "Entregas, avanços e novos pedidos são calculados automaticamente; nada é gravado nos pedidos."

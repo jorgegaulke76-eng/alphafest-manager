@@ -7,6 +7,8 @@ alterado por este módulo.
 from __future__ import annotations
 
 from datetime import date, datetime
+from collections import Counter
+from collections.abc import Mapping
 from typing import Any, Iterable
 
 from anna_agenda_service import montar_agenda_anna
@@ -49,15 +51,27 @@ def snapshot_valido(snapshot: Any) -> bool:
     )
 
 
-def _indice_propostas(propostas: Iterable[dict[str, Any]] | None) -> dict[str, dict[str, Any]]:
-    indice: dict[str, dict[str, Any]] = {}
-    for proposta in propostas or []:
-        if not isinstance(proposta, dict):
-            continue
-        numero = str(proposta.get("numero_proposta") or "").strip()
-        if numero:
-            indice[numero] = proposta
-    return indice
+def _numero_confiavel(valor: Any) -> str:
+    """Evita que placeholders compartilhem uma identidade fictícia."""
+    numero = str(valor or "").strip()
+    return "" if not numero or numero.casefold() in {
+        "—", "-", "sem-numero", "sem-número", "none", "null"
+    } else numero
+
+
+def _indice_seguro(linhas: Iterable[dict[str, Any]]) -> tuple[dict[str, dict[str, Any]], set[str], int]:
+    """Somente IDs únicos; contagem de linhas inválidas para revisão humana."""
+    registros = [p for p in linhas if isinstance(p, Mapping)]
+    ids = [_numero_confiavel(p.get("numero_proposta")) for p in registros]
+    contagem = Counter(numero for numero in ids if numero)
+    ambiguos = {numero for numero, n in contagem.items() if n > 1}
+    indice = {
+        numero: dict(proposta)
+        for proposta, numero in zip(registros, ids)
+        if numero and contagem[numero] == 1
+    }
+    return indice, ambiguos, ids.count("")
+
 
 
 def _linha_com_transicao(antes: dict[str, Any], depois: dict[str, Any]) -> dict[str, Any]:
@@ -91,19 +105,28 @@ def comparar_fechamento(
     # reaproveitamos exatamente essa fotografia em vez de recalcular status,
     # produtos e ordenação uma segunda vez. Chamadas antigas continuam
     # compatíveis: sem ``agenda_atual`` o comportamento permanece idêntico.
-    atual = list(agenda_atual) if agenda_atual is not None else montar_agenda_anna(propostas_atuais, hoje)
+    propostas_materializadas = list(propostas_atuais or [])
+    atual = list(agenda_atual) if agenda_atual is not None else montar_agenda_anna(propostas_materializadas, hoje)
 
-    manha_por_numero = {
-        str(x.get("numero_proposta") or "").strip(): x
-        for x in manha
-        if str(x.get("numero_proposta") or "").strip()
+    # HF251: não sobrescrever registros com o mesmo número, nem cruzar
+    # placeholders como "—" entre pessoas diferentes.
+    manha_por_numero, duplicados_manha, sem_numero_manha = _indice_seguro(manha)
+    atual_por_numero, duplicados_atual, sem_numero_atual = _indice_seguro(atual)
+    propostas_por_numero, duplicados_historico, sem_numero_historico = _indice_seguro(propostas_materializadas)
+    ambiguos = duplicados_manha | duplicados_atual | duplicados_historico
+    numeros_comparaveis = (set(manha_por_numero) | set(atual_por_numero)) - ambiguos
+    manha_por_numero = {n: v for n, v in manha_por_numero.items() if n in numeros_comparaveis}
+    atual_por_numero = {n: v for n, v in atual_por_numero.items() if n in numeros_comparaveis}
+    # Para classificar saídas é obrigatória uma proposta presente e única no
+    # Histórico; ausência não é prova de cancelamento nem de entrega.
+    conferencia_identificacao = {
+        "numeros_ambiguos": len(ambiguos),
+        "linhas_sem_numero_manha": sem_numero_manha,
+        "linhas_sem_numero_atual": sem_numero_atual,
+        "linhas_sem_numero_historico": sem_numero_historico,
+        "numeros_unicos_sem_historico": 0,
+        "saidas_sem_marco_oficial": 0,
     }
-    atual_por_numero = {
-        str(x.get("numero_proposta") or "").strip(): x
-        for x in atual
-        if str(x.get("numero_proposta") or "").strip()
-    }
-    propostas_por_numero = _indice_propostas(propostas_atuais)
 
     entregues: list[dict[str, Any]] = []
     encerradas: list[dict[str, Any]] = []
@@ -119,7 +142,10 @@ def comparar_fechamento(
                 sem_alteracao.append(dict(depois))
             continue
 
-        proposta = propostas_por_numero.get(numero, {})
+        proposta = propostas_por_numero.get(numero)
+        if proposta is None:
+            conferencia_identificacao["numeros_unicos_sem_historico"] += 1
+            continue
         estado = resumo_status(proposta)
         linha_saida = dict(antes)
         if estado.get("entregue"):
@@ -131,14 +157,17 @@ def comparar_fechamento(
         else:
             # Situação defensiva: se o registro desapareceu da agenda sem marco
             # oficial reconhecível, não o contamos como concluído.
-            linha_saida["status_atual"] = "Saiu da agenda — conferir"
-            encerradas.append(linha_saida)
+            conferencia_identificacao["saidas_sem_marco_oficial"] += 1
 
-    novas = [
-        dict(linha)
-        for numero, linha in atual_por_numero.items()
-        if numero not in manha_por_numero
-    ]
+    novas = []
+    for numero, linha in atual_por_numero.items():
+        if numero in manha_por_numero:
+            continue
+        # A ausência no Histórico não prova que uma proposta surgiu hoje.
+        if numero not in propostas_por_numero:
+            conferencia_identificacao["numeros_unicos_sem_historico"] += 1
+            continue
+        novas.append(dict(linha))
 
     return {
         "registrado_em": snapshot.get("registrado_em") if snapshot_valido(snapshot) else "",
@@ -149,14 +178,18 @@ def comparar_fechamento(
         "novas": novas,
         "sem_alteracao": sem_alteracao,
         "pendentes": atual,
+        "conferencia_identificacao": conferencia_identificacao,
         "resumo": {
             "abertos_manha": len(manha_por_numero),
+            "linhas_manha_total": len(manha),
+            "linhas_atuais_total": len(atual),
             "entregues": len(entregues),
             "encerradas": len(encerradas),
             "avancaram": len(avancaram),
             "novas": len(novas),
             "seguem_abertos": len(atual),
             "sem_alteracao": len(sem_alteracao),
+            "identificacoes_a_conferir": sum(conferencia_identificacao.values()),
         },
     }
 
@@ -268,6 +301,15 @@ def gerar_pdf_fechamento(
                 estilos_t.append(("BACKGROUND", (0, i), (-1, i), colors.HexColor("#f2f2f2")))
         tabela.setStyle(TableStyle(estilos_t))
         elementos.extend([tabela, Spacer(1, 2 * mm)])
+
+    pendencias_id = comparativo.get("conferencia_identificacao") or {}
+    if any(int(v or 0) for v in pendencias_id.values()):
+        elementos.append(Paragraph(
+            "Conferência de identificações: há registros sem número confiável, "
+            "números repetidos ou saídas sem marco oficial. Esses casos não foram "
+            "contados como entregues, novos ou encerrados automaticamente. "
+            "Confira o Histórico antes de concluir o fechamento.", normal
+        ))
 
     tabela_secao("1. Entregues / concluídos desde o início do dia", list(comparativo.get("entregues") or []))
     tabela_secao("2. Pedidos que avançaram de status", list(comparativo.get("avancaram") or []), "transicao")

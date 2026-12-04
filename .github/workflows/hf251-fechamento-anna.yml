@@ -1,0 +1,34 @@
+name: HF251 fechamento Anna - identificacoes seguras
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'anna_fechamento_service.py'
+      - 'app.py'
+      - 'test_fechamento_anna_identificacoes_hf251.py'
+      - 'VERSAO'
+      - 'VERSAO.txt'
+      - 'RELEASE_INFO.json'
+      - '.github/workflows/hf251-fechamento-anna.yml'
+  push:
+    branches: [fix/hf251-fechamento-anna-identificacoes]
+jobs:
+  regressao-offline:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Validar sintaxe
+        run: python -m py_compile app.py anna_fechamento_service.py test_fechamento_anna_identificacoes_hf251.py
+      - name: Testar com dados sinteticos sem banco ou rede
+        env:
+          SUPABASE_URL: ''
+          SUPABASE_KEY: ''
+        run: |
+          python -m unittest -v test_fechamento_anna_identificacoes_hf251.py test_agenda_anna_hf236_240.py test_anna_prioridades_hf241_245.py test_operacao_foco_hf246_250.py
