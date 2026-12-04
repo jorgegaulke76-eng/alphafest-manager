@@ -115,7 +115,7 @@ class HF241HF245Testes(unittest.TestCase):
         self.assertIn("_hf55_consultar_proposta(", agenda)
         self.assertIn("conferir_release_local_hf245(", saude)
         self.assertNotIn("publicacao_externa_comprovada = True", saude)
-        self.assertTrue(Path("VERSAO.txt").read_text().strip().endswith("-HF245"))
+        self.assertGreaterEqual(int(Path("VERSAO.txt").read_text().strip().rsplit("-HF", 1)[-1]), 245)
         with patch("socket.create_connection", side_effect=AssertionError("rede")):
             numeros_unicos_hf241(self.historico)
             fila_prazos_hf241([], self.hoje, self.unicos)
