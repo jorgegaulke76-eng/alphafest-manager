@@ -88,6 +88,44 @@ class EmpacotadorPrivadoHF196(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "bucket_invalido"):
             self.empacotar()
 
+    def test_hf256_bloqueia_destino_dentro_git(self):
+        repo = self.pasta / "repo"
+        repo.mkdir(mode=0o700)
+        (repo / ".git").mkdir(mode=0o700)
+        saida = repo / "cifrado"
+        saida.mkdir(mode=0o700)
+        with self.assertRaisesRegex(ValueError, "destino_em_repositorio_git"):
+            mod.empacotar_hf196(self.spec, saida, self.recipient,
+                               executar=True, runner=self.runner_ficticio)
+        self.assertFalse(list(saida.iterdir()))
+
+    def test_hf256_bloqueia_origem_em_worktree(self):
+        (self.entrada / ".git").write_text("gitdir: /simulado", encoding="utf-8")
+        with self.assertRaisesRegex(ValueError, "origem_em_repositorio_git"):
+            self.empacotar(executar=True)
+        self.assertFalse(list(self.destino.iterdir()))
+
+    def test_hf256_bloqueia_arquivos_iguais_via_hardlink(self):
+        import os
+        self.storage.unlink()
+        os.link(self.pg, self.storage)
+        with self.assertRaisesRegex(ValueError, "arquivo_fisico_duplicado"):
+            self.empacotar(executar=True)
+        self.assertFalse(list(self.destino.iterdir()))
+
+    def test_hf256_bloqueia_destino_dentro_pasta_de_origem(self):
+        saida = self.entrada / "cifrados"
+        saida.mkdir(mode=0o700)
+        with self.assertRaisesRegex(ValueError, "origem_destino_sobrepostos"):
+            mod.empacotar_hf196(self.spec, saida, self.recipient,
+                               executar=True, runner=self.runner_ficticio)
+        self.assertFalse(list(saida.iterdir()))
+
+    def test_hf256_nao_impede_cifragem_local_com_arquivos_distintos(self):
+        resultado = self.empacotar(executar=True)
+        self.assertTrue(resultado["pacote_criado"])
+        self.assertFalse(resultado["restauracao_comprovada"])
+
     def test_falha_na_cifragem_limpa_apenas_saidas(self):
         def falhar(cmd, *, stdin, stdout, stderr, check):
             stdout.write(b"parcial")
