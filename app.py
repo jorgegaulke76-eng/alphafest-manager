@@ -38,6 +38,7 @@ from resumo_operacional_hf61_service import montar_resumo_anna as _resumo_diario
 from operacao_foco_hf246_250 import (
     separar_urgencias_hf246 as _hf246_separar_urgencias,
     abrir_prioridade_segura_hf247 as _hf247_abrir_prioridade_segura,
+    preparar_prioridades_visiveis_hf247 as _hf247_preparar_prioridades_visiveis,
     resumo_comercial_hf248 as _hf248_resumo_comercial,
     pagina_lista_hf249 as _hf249_pagina_lista,
     conferencias_etapas_hf250 as _hf250_conferencias_etapas,
@@ -27887,19 +27888,36 @@ if pagina_atual == "central":
     with st.expander(f"🚨 Prioridades por prazo — {len(vencidos_hf42)+len(hoje_hf42)+len(proximos_hf42)} pedido(s)", expanded=False):
         # HF247: navegação permitida só para números únicos no Histórico completo.
         _numeros_unicos_hf247 = _anna_numeros_unicos_hf241(historico_central)
-        prioritarios_hf42 = _hf247_abrir_prioridade_segura(
+        _visibilidade_prioridades_hf247 = _hf247_preparar_prioridades_visiveis(
             (vencidos_hf42 + hoje_hf42 + proximos_hf42),
             _numeros_unicos_hf247, limite=10,
         )
-        if not prioritarios_hf42:
+        prioritarios_hf42 = _visibilidade_prioridades_hf247["itens"]
+        if not _visibilidade_prioridades_hf247["total_linhas_criticas"]:
             st.success("Nenhuma entrega vencida ou prevista para os próximos dois dias.")
+        elif _visibilidade_prioridades_hf247["linhas_nao_navegaveis_exibidas"]:
+            st.warning(
+                "Há urgências com abertura direta indisponível: confira o número "
+                "do pedido no Histórico antes de prosseguir."
+            )
+        if _visibilidade_prioridades_hf247["linhas_fora_da_previa"]:
+            st.caption(
+                f"Mais {_visibilidade_prioridades_hf247['linhas_fora_da_previa']} linha(s) "
+                "urgente(s) na fila completa abaixo."
+            )
         for pos_hf42, ped_hf42 in enumerate(prioritarios_hf42):
-            num_hf42 = str(ped_hf42.get('numero_proposta') or '')
+            num_hf42 = str(ped_hf42.get('numero_proposta') or '').strip()
+            pode_abrir_hf247 = bool(ped_hf42.get("pode_abrir_hf247"))
             ac1_hf42, ac2_hf42 = st.columns([6, 2])
-            ac1_hf42.markdown(f"**{html.escape(num_hf42)} — {html.escape(str(ped_hf42.get('cliente_nome') or 'Cliente'))}**")
+            ac1_hf42.markdown(f"**{html.escape(num_hf42 or 'Sem número')} — {html.escape(str(ped_hf42.get('cliente_nome') or 'Cliente'))}**")
             ac1_hf42.caption(f"{ped_hf42['prazo_hf41']} · {ped_hf42['fase_nome_hf41']} · {html.escape(str(ped_hf42.get('resumo_produtos') or ''))}")
-            if ac2_hf42.button("Abrir pedido", key=f"hf42_prioridade_{pos_hf42}_{num_hf42}", width="stretch"):
-                # HF247: já verificado como único na Fonte Única de Histórico.
+            if not pode_abrir_hf247:
+                ac1_hf42.caption(html.escape(str(ped_hf42.get("motivo_bloqueio_hf247") or "Conferir identificação.")))
+            if ac2_hf42.button(
+                "Abrir pedido", key=f"hf42_prioridade_{pos_hf42}_{num_hf42}",
+                disabled=not pode_abrir_hf247, width="stretch",
+            ):
+                # HF247: só pedidos com número único permitem abertura direta.
                 st.session_state['alerta_proposta_numero'] = num_hf42
                 st.rerun()
     # HF250: cruzamento agregado de fase manual e prazo; não estima capacidade.
