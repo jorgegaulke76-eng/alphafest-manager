@@ -59,6 +59,52 @@ def abrir_prioridade_segura_hf247(linhas: Iterable[dict] | None, unicos: frozens
     return saida
 
 
+def preparar_prioridades_visiveis_hf247(linhas: Iterable[dict] | None,
+                                        unicos: frozenset[str], *, limite: int = 10) -> dict[str, Any]:
+    """Mantém TODAS as urgências na contagem e as primeiras linhas à vista.
+
+    Identificação ambígua impede apenas o atalho de abertura, nunca a
+    exibição do alerta de prazo. A mesma proposta só ganha um atalho por fila.
+    """
+    maximo = max(0, min(100, int(limite)))
+    itens: list[dict[str, Any]] = []
+    vistos: set[str] = set()
+    total = nao_navegaveis = 0
+    for linha in linhas or ():
+        if not isinstance(linha, Mapping) or linha.get("prioridade_hf41") not in (0, 1, 2):
+            continue
+        total += 1
+        if len(itens) >= maximo:
+            continue
+        numero = linha.get("numero_proposta")
+        numero = numero.strip() if isinstance(numero, str) else ""
+        valido = numero not in ("", "-", "—", "SEM-NUMERO", "SEM-NÚMERO")
+        pode_abrir = bool(valido and numero in unicos and numero not in vistos)
+        if not valido:
+            motivo = "Sem número válido: conferir identificação no Histórico."
+        elif numero not in unicos:
+            motivo = "Número ausente ou ambíguo no Histórico: conferir manualmente."
+        elif numero in vistos:
+            motivo = "Pedido repetido nesta fila: utilize o primeiro atalho."
+        else:
+            motivo = ""
+        if numero:
+            vistos.add(numero)
+        exibido = dict(linha)
+        exibido["pode_abrir_hf247"] = pode_abrir
+        exibido["motivo_bloqueio_hf247"] = motivo
+        itens.append(exibido)
+        if not pode_abrir:
+            nao_navegaveis += 1
+    return {
+        "itens": itens,
+        "total_linhas_criticas": total,
+        "linhas_nao_navegaveis_exibidas": nao_navegaveis,
+        "linhas_fora_da_previa": max(0, total - len(itens)),
+        "unidade": "linhas de urgência, não necessariamente pedidos distintos",
+    }
+
+
 def resumo_comercial_hf248(retornos: Iterable[dict] | None, *, limite_consulta: int = 200) -> dict[str, Any]:
     """Classificação em uma passagem, sem supor que uma consulta limitada é total."""
     total = pendentes = aguardando = prioritarios = 0
