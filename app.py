@@ -35,6 +35,14 @@ _BOOT_PROCESS_STARTED_AT = time.perf_counter()
 
 from config import APP_VERSION, DATA_VERSION, DEFAULT_TIMEZONE, DOCUMENT_CACHE_TTL_SECONDS, CONNECTION_CACHE_TTL_SECONDS, APP_RELEASE_DISPLAY
 from resumo_operacional_hf61_service import montar_resumo_anna as _resumo_diario_hf61
+from operacao_foco_hf246_250 import (
+    separar_urgencias_hf246 as _hf246_separar_urgencias,
+    abrir_prioridade_segura_hf247 as _hf247_abrir_prioridade_segura,
+    preparar_prioridades_visiveis_hf247 as _hf247_preparar_prioridades_visiveis,
+    resumo_comercial_hf248 as _hf248_resumo_comercial,
+    pagina_lista_hf249 as _hf249_pagina_lista,
+    conferencias_etapas_hf250 as _hf250_conferencias_etapas,
+)
 from anna_prioridades_hf241_244 import (
     numeros_unicos_hf241 as _anna_numeros_unicos_hf241,
     fila_prazos_hf241 as _anna_fila_prazos_hf241,
@@ -25857,9 +25865,11 @@ def renderizar_workspace_anna_isolado():
     # Retornos comerciais da Anna: mesma regra do THU, somente leitura.
     # Reutiliza o Histórico já carregado; nunca cria um contato nem envia mensagens.
     retornos_anna = _thu_comercial_montar_retornos(historico, hoje_anna_hf40, limite=200)
-    pendentes_anna = [item for item in retornos_anna if item.get("nivel") != "aguardar"]
-    aguardando_anna = [item for item in retornos_anna if item.get("nivel") == "aguardar"]
-    prioritarios_anna = sum(item.get("nivel") in ("alta", "urgente") for item in pendentes_anna)
+    # HF248: consolidar níveis da consulta comercial em uma passagem.
+    _resumo_comercial_anna_hf248 = _hf248_resumo_comercial(retornos_anna, limite_consulta=200)
+    pendentes_anna = _resumo_comercial_anna_hf248["para_acao"]
+    aguardando_anna = []  # A métrica vem da mesma leitura; sem nova lista intermediária.
+    prioritarios_anna = _resumo_comercial_anna_hf248["prioritarios"]
 
     st.markdown("### 🔔 Retornos comerciais")
     st.caption(
@@ -25869,7 +25879,9 @@ def renderizar_workspace_anna_isolado():
     ret1, ret2, ret3 = st.columns(3)
     ret1.metric("Retornos a conferir", len(pendentes_anna))
     ret2.metric("Alta prioridade", prioritarios_anna)
-    ret3.metric("Aguardando cliente", len(aguardando_anna))
+    ret3.metric("Aguardando cliente", _resumo_comercial_anna_hf248["aguardando"])
+    if _resumo_comercial_anna_hf248["consulta_possivelmente_limitada"]:
+        st.caption("A consulta retornou o limite de 200 sinais; os totais podem não representar todo o Histórico.")
     if pendentes_anna:
         # HF244: somente IDs únicos do Histórico permitem abertura direta.
         _numeros_unicos_anna_hf241 = _anna_numeros_unicos_hf241(historico)
@@ -25895,7 +25907,7 @@ def renderizar_workspace_anna_isolado():
             if len(pendentes_anna) > 20:
                 st.caption("Outros retornos podem ser consultados pelo Jorge na Central de Oportunidades.")
             st.caption("Nenhum contato é enviado automaticamente por este painel.")
-    elif aguardando_anna:
+    elif _resumo_comercial_anna_hf248["aguardando"]:
         st.info("Envio registrado. Aguardar retorno do cliente antes de fazer novo contato.")
     else:
         st.info("Nenhum orçamento com envio registrado exige acompanhamento neste momento.")
@@ -26241,9 +26253,29 @@ def renderizar_workspace_anna_isolado():
     busca = st.text_input("Pesquisar", placeholder="Cliente, proposta ou telefone", key="anna_busca_rapida")
     termo = busca.strip().lower()
     lista = _proposal_filter_active_recent(propostas_runtime_hf40, termo)
-    st.caption(f"{len(lista)} proposta(s)/pedido(s) ativo(s) nesta visão. Nenhum registro é ocultado por limite fixo.")
-    for idx, prop in enumerate(lista):
-        _renderizar_linha_proposta_anna(prop, f"anna_lista_{idx}")
+    # HF249: exibir somente a página escolhida; a busca continua sobre todas as propostas ativas.
+    _filtro_hf249 = termo
+    if st.session_state.get("_anna_hf249_ultimo_filtro") != _filtro_hf249:
+        st.session_state["_anna_hf249_ultimo_filtro"] = _filtro_hf249
+        st.session_state["anna_hf249_pagina"] = 1
+    _paginas_hf249 = max(1, (len(lista) + 24) // 25)
+    if st.session_state.get("anna_hf249_pagina", 1) > _paginas_hf249:
+        st.session_state["anna_hf249_pagina"] = _paginas_hf249
+    _pagina_escolhida_hf249 = st.number_input(
+        "Página dos pedidos", min_value=1, max_value=_paginas_hf249,
+        step=1, key="anna_hf249_pagina",
+    )
+    _pagina_hf249 = _hf249_pagina_lista(lista, _pagina_escolhida_hf249, tamanho=25)
+    st.caption(
+        f"{_pagina_hf249['total']} proposta(s)/pedido(s) ativo(s) nesta busca. "
+        f"Exibindo {_pagina_hf249['inicio']}–{_pagina_hf249['fim']} · "
+        f"Página {_pagina_hf249['pagina']}/{_pagina_hf249['paginas']}. "
+        "Todos os registros continuam disponíveis nas demais páginas."
+    )
+    for idx, prop in enumerate(_pagina_hf249["itens"]):
+        _renderizar_linha_proposta_anna(
+            prop, f"anna_lista_{(_pagina_hf249['pagina']-1)*25+idx}"
+        )
 
 
 _hf53_processar_abertura_pendente()
@@ -27831,7 +27863,7 @@ if pagina_atual == "central":
 
     # HF65.24.41 — painel enxuto de produção sob encomenda, sem travas de materiais.
     from central_producao_painel_hf41 import FASES as _hf41_fases, preparar_fila as _hf41_preparar, resumo_fila as _hf41_resumo, filtrar_fila as _hf41_filtrar
-    fila_producao_hf41 = _hf41_preparar(central_prod_central_i8128, hoje=date.today())
+    fila_producao_hf41 = _hf41_preparar(central_prod_central_i8128, hoje=hoje_local())
     resumo_producao_hf41 = _hf41_resumo(fila_producao_hf41)
     st.markdown("#### 🏭 Produção e entregas · Central unificada")
     st.caption("Uma única fila por prazo e etapa · Pedidos sob encomenda · Nenhum bloqueio por estoque.")
@@ -27842,9 +27874,11 @@ if pagina_atual == "central":
     cp4.metric("📦 Prontos / entrega", resumo_producao_hf41['prontos'])
     cp5.metric("📅 Atrasados", resumo_producao_hf41['atrasados'])
     # Uma visão de urgências, sem repetir a mesma lista em Prioridades e Atenção.
-    vencidos_hf42 = [p for p in fila_producao_hf41 if p['prioridade_hf41'] == 0]
-    hoje_hf42 = [p for p in fila_producao_hf41 if p['prioridade_hf41'] == 1]
-    proximos_hf42 = [p for p in fila_producao_hf41 if p['prioridade_hf41'] == 2]
+    # HF246: três filas de urgência a partir de uma só passagem.
+    _urgencias_hf246 = _hf246_separar_urgencias(fila_producao_hf41)
+    vencidos_hf42 = _urgencias_hf246["grupos"]["vencidos"]
+    hoje_hf42 = _urgencias_hf246["grupos"]["hoje"]
+    proximos_hf42 = _urgencias_hf246["grupos"]["proximos"]
     if vencidos_hf42:
         st.warning(f"{len(vencidos_hf42)} pedido(s) com prazo vencido — confira as datas e os status reais antes de atualizar.")
     elif hoje_hf42:
@@ -27852,17 +27886,50 @@ if pagina_atual == "central":
     if resumo_producao_hf41['revisar']:
         st.caption(f"{resumo_producao_hf41['revisar']} pedido(s) aguardando revisão da etapa manual.")
     with st.expander(f"🚨 Prioridades por prazo — {len(vencidos_hf42)+len(hoje_hf42)+len(proximos_hf42)} pedido(s)", expanded=False):
-        prioritarios_hf42 = (vencidos_hf42 + hoje_hf42 + proximos_hf42)[:10]
-        if not prioritarios_hf42:
+        # HF247: navegação permitida só para números únicos no Histórico completo.
+        _numeros_unicos_hf247 = _anna_numeros_unicos_hf241(historico_central)
+        _visibilidade_prioridades_hf247 = _hf247_preparar_prioridades_visiveis(
+            (vencidos_hf42 + hoje_hf42 + proximos_hf42),
+            _numeros_unicos_hf247, limite=10,
+        )
+        prioritarios_hf42 = _visibilidade_prioridades_hf247["itens"]
+        if not _visibilidade_prioridades_hf247["total_linhas_criticas"]:
             st.success("Nenhuma entrega vencida ou prevista para os próximos dois dias.")
+        elif _visibilidade_prioridades_hf247["linhas_nao_navegaveis_exibidas"]:
+            st.warning(
+                "Há urgências com abertura direta indisponível: confira o número "
+                "do pedido no Histórico antes de prosseguir."
+            )
+        if _visibilidade_prioridades_hf247["linhas_fora_da_previa"]:
+            st.caption(
+                f"Mais {_visibilidade_prioridades_hf247['linhas_fora_da_previa']} linha(s) "
+                "urgente(s) na fila completa abaixo."
+            )
         for pos_hf42, ped_hf42 in enumerate(prioritarios_hf42):
-            num_hf42 = str(ped_hf42.get('numero_proposta') or '')
+            num_hf42 = str(ped_hf42.get('numero_proposta') or '').strip()
+            pode_abrir_hf247 = bool(ped_hf42.get("pode_abrir_hf247"))
             ac1_hf42, ac2_hf42 = st.columns([6, 2])
-            ac1_hf42.markdown(f"**{html.escape(num_hf42)} — {html.escape(str(ped_hf42.get('cliente_nome') or 'Cliente'))}**")
+            ac1_hf42.markdown(f"**{html.escape(num_hf42 or 'Sem número')} — {html.escape(str(ped_hf42.get('cliente_nome') or 'Cliente'))}**")
             ac1_hf42.caption(f"{ped_hf42['prazo_hf41']} · {ped_hf42['fase_nome_hf41']} · {html.escape(str(ped_hf42.get('resumo_produtos') or ''))}")
-            if ac2_hf42.button("Abrir pedido", key=f"hf42_prioridade_{pos_hf42}_{num_hf42}", width="stretch"):
+            if not pode_abrir_hf247:
+                ac1_hf42.caption(html.escape(str(ped_hf42.get("motivo_bloqueio_hf247") or "Conferir identificação.")))
+            if ac2_hf42.button(
+                "Abrir pedido", key=f"hf42_prioridade_{pos_hf42}_{num_hf42}",
+                disabled=not pode_abrir_hf247, width="stretch",
+            ):
+                # HF247: só pedidos com número único permitem abertura direta.
                 st.session_state['alerta_proposta_numero'] = num_hf42
                 st.rerun()
+    # HF250: cruzamento agregado de fase manual e prazo; não estima capacidade.
+    with st.expander("📊 Conferência de etapas e prazos — HF250", expanded=False):
+        _etapas_hf250 = _hf250_conferencias_etapas(fila_producao_hf41)
+        st.dataframe(pd.DataFrame(_etapas_hf250["linhas"]), hide_index=True, width="stretch")
+        st.caption(
+            "Contagens por linha de produção. Não representam horas de trabalho, "
+            "capacidade disponível nem confirmação de produção iniciada."
+        )
+        if _etapas_hf250["etapas_nao_classificadas"]:
+            st.warning("Há linhas com fase não classificável; conferir o Fluxo oficial.")
     # HF65.24.48 — planejamento da semana com a mesma fila operacional.
     # Só leitura: não duplica a agenda nem cria outra fonte de pedidos.
     from planejamento_semanal_hf48 import planejar as _hf48_planejar

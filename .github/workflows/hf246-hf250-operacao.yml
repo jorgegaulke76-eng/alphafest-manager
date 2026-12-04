@@ -1,0 +1,35 @@
+name: HF246-HF250 operacao comercial e producao
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'app.py'
+      - 'operacao_foco_hf246_250.py'
+      - 'test_operacao_foco_hf246_250.py'
+      - 'VERSAO'
+      - 'VERSAO.txt'
+      - 'RELEASE_INFO.json'
+      - '.github/workflows/hf246-hf250-operacao.yml'
+  push:
+    branches: [feat/hf246-hf250-operacao-foco-produtivo]
+jobs:
+  regressao-offline:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Compilar os modulos envolvidos
+        run: |
+          python -m py_compile app.py operacao_foco_hf246_250.py
+      - name: Executar regressao offline com dados sinteticos
+        env:
+          SUPABASE_URL: ''
+          SUPABASE_KEY: ''
+        run: |
+          python -m unittest -v test_operacao_foco_hf246_250.py test_anna_prioridades_hf241_245.py test_agenda_anna_hf236_240.py test_painel_exec_eficiencia_hf231_235.py
