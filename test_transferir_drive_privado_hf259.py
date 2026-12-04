@@ -9,7 +9,10 @@ from pathlib import Path
 import tempfile
 import unittest
 from unittest.mock import patch
+import sys
 
+# Scripts HF190/HF191 use sibling imports when executed as CLI.
+sys.path.insert(0, str(Path(__file__).resolve().parent / "scripts"))
 from scripts.transferir_drive_privado_hf259 import preparar_envio_hf259
 
 
