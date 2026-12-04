@@ -7,6 +7,7 @@ import unittest
 from unittest.mock import patch
 from operacao_foco_hf246_250 import (
     separar_urgencias_hf246, abrir_prioridade_segura_hf247,
+    preparar_prioridades_visiveis_hf247,
     resumo_comercial_hf248, pagina_lista_hf249, conferencias_etapas_hf250,
 )
 
@@ -33,6 +34,31 @@ class TestesHF246HF250(unittest.TestCase):
         self.assertEqual([x["numero_proposta"] for x in seguros],["1"])
         self.assertEqual(abrir_prioridade_segura_hf247(linhas,frozenset(("1","3")),limite=0),[])
         self.assertEqual(linhas,copia)
+
+    def test_hf247_exibe_urgencias_sem_id_com_atalho_bloqueado(self):
+        linhas = [
+            {"numero_proposta": "", "prioridade_hf41": 0},
+            {"numero_proposta": "DUP", "prioridade_hf41": 0},
+            {"numero_proposta": "UNICO", "prioridade_hf41": 1},
+            {"numero_proposta": "UNICO", "prioridade_hf41": 2},
+            {"numero_proposta": "FUTURO", "prioridade_hf41": 3},
+        ]
+        original = deepcopy(linhas)
+        painel = preparar_prioridades_visiveis_hf247(linhas, frozenset({"UNICO"}))
+        self.assertEqual(painel["total_linhas_criticas"], 4)
+        self.assertEqual(len(painel["itens"]), 4)
+        self.assertEqual([x["pode_abrir_hf247"] for x in painel["itens"]],
+                         [False, False, True, False])
+        self.assertEqual(painel["linhas_nao_navegaveis_exibidas"], 3)
+        self.assertTrue(all(x["motivo_bloqueio_hf247"] for x in painel["itens"] if not x["pode_abrir_hf247"]))
+        self.assertEqual(linhas, original)
+        so_ambiguas = preparar_prioridades_visiveis_hf247(linhas[:2], frozenset())
+        self.assertEqual(so_ambiguas["total_linhas_criticas"], 2)
+        self.assertEqual(len(so_ambiguas["itens"]), 2)
+        self.assertFalse(any(x["pode_abrir_hf247"] for x in so_ambiguas["itens"]))
+        limitado = preparar_prioridades_visiveis_hf247(linhas, frozenset({"UNICO"}), limite=2)
+        self.assertEqual(limited_total := limitado["total_linhas_criticas"], 4)
+        self.assertEqual(limited_total - len(limitado["itens"]), limitado["linhas_fora_da_previa"])
 
     def test_hf248_sem_inferir_completude(self):
         itens=[{"nivel":"normal"},{"nivel":"urgente"},{"nivel":"aguardar"},{"nivel":"alta"}]
@@ -91,7 +117,9 @@ class TestesHF246HF250(unittest.TestCase):
             '    # HF65.24.48 — planejamento da semana',1)[0]
         self.assertIn('_hf246_separar_urgencias(fila_producao_hf41)',app)
         self.assertIn('_anna_numeros_unicos_hf241(historico_central)',central)
-        self.assertIn('_hf247_abrir_prioridade_segura(',central)
+        self.assertIn('_hf247_preparar_prioridades_visiveis(',central)
+        self.assertIn('disabled=not pode_abrir_hf247',central)
+        self.assertIn('if not _visibilidade_prioridades_hf247["total_linhas_criticas"]:',central)
         self.assertIn('_hf250_conferencias_etapas(fila_producao_hf41)',central)
         self.assertIn('_hf41_preparar(central_prod_central_i8128, hoje=hoje_local())',app)
         self.assertTrue(Path("VERSAO").read_text().strip().endswith("-HF250"))
