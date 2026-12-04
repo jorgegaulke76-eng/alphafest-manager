@@ -1,0 +1,35 @@
+name: HF254 - Storage privado e capacidade de disco
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'scripts/exportar_storage_s3_privado_hf199.py'
+      - 'test_exportar_storage_s3_hf199.py'
+      - 'VERSAO'
+      - 'VERSAO.txt'
+      - 'RELEASE_INFO.json'
+      - '.github/workflows/hf254-storage-destino-disco.yml'
+  push:
+    branches: [fix/hf254-storage-destino-disco]
+jobs:
+  validar:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Validar sintaxe
+        run: python -m py_compile scripts/exportar_storage_s3_privado_hf199.py test_exportar_storage_s3_hf199.py
+      - name: Regressao sintetica sem rede
+        env:
+          AWS_ACCESS_KEY_ID: ''
+          AWS_SECRET_ACCESS_KEY: ''
+          SUPABASE_URL: ''
+          SUPABASE_KEY: ''
+        run: |
+          python -m unittest -v test_exportar_storage_s3_hf199.py test_exportar_sql_privado_hf198.py

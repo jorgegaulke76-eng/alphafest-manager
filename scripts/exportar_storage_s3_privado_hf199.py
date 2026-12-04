@@ -18,6 +18,28 @@ import subprocess
 _REF = re.compile(r"^[a-z0-9]{20}$")
 _BUCKET = re.compile(r"^[a-zA-Z0-9._-]{1,120}$")
 _MAX_OBJECTS = 100000
+_RESERVA_MIN_BYTES = 64 * 1024 * 1024
+
+
+def _destino_dentro_git(path):
+    """Rejeita diretorios em qualquer arvore Git, inclusive worktrees.
+
+    Resolve pais simbolicos antes de procurar a entrada .git. Nao le nem
+    altera o repositorio; uma entrada .git pode ser pasta ou arquivo.
+    """
+    atual = path.resolve()
+    return any((pai / ".git").exists() or (pai / ".git").is_symlink()
+               for pai in (atual, *atual.parents))
+
+
+def _conferir_espaco_storage(path, inventario):
+    """Reserva conservadora ANTES de baixar bytes; nao garante espaco futuro."""
+    previstos = sum(tam for objetos in inventario.values()
+                    for tam, _etag, _data in objetos.values())
+    margem = max(_RESERVA_MIN_BYTES, previstos // 10)
+    if shutil.disk_usage(path).free < previstos + margem:
+        raise ValueError("espaco_insuficiente_storage")
+
 
 
 def _privado(p):
@@ -98,7 +120,12 @@ def exportar_storage_hf199(projeto, buckets_esperados, destino, *, executar=Fals
                    for v in buckets_esperados)):
         raise ValueError("buckets_invalidos")
     pasta = Path(destino)
-    if not _privado(pasta) or any(pasta.iterdir()):
+    if not _privado(pasta):
+        raise ValueError("destino_nao_privado_ou_ocupado")
+    # HF254: nao escrever arquivos de clientes em repositorios, mesmo privados.
+    if _destino_dentro_git(pasta):
+        raise ValueError("destino_em_repositorio_git")
+    if any(pasta.iterdir()):
         raise ValueError("destino_nao_privado_ou_ocupado")
     if not executar:
         return {"destino_validado": True, "download_executado": False,
@@ -120,6 +147,9 @@ def exportar_storage_hf199(projeto, buckets_esperados, destino, *, executar=Fals
             primeira[bucket] = _listar_bucket(base, bucket, executor)
         if sum(len(x) for x in primeira.values()) > _MAX_OBJECTS:
             raise ValueError("objetos_demais")
+        # Inventario completo conhecido: bloquear transferencia se o disco nao
+        # comporta os bytes previstos + reserva para metadados e variacoes.
+        _conferir_espaco_storage(pasta, primeira)
         for bucket in buckets_esperados:
             for chave, (tamanho_esperado, etag, alteracao) in primeira[bucket].items():
                 nome = hashlib.sha256(

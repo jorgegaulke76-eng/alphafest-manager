@@ -1,7 +1,7 @@
 {
-  "version": "20.4.9-I8.13.5-HF53.3-HF8-HF65.24.61-HF253",
+  "version": "20.4.9-I8.13.5-HF53.3-HF8-HF65.24.61-HF254",
   "created_at": "2026-12-04T12:16:42Z",
   "timezone": "America/Sao_Paulo",
-  "description": "HF253: bloquear exportacao SQL para workspace, pasta ancestral ou arvore Git; somente testes sinteticos, sem dados reais.",
-  "source_commit": "af7d54827b64f5bfefd9bb5f5a90dac08d913045"
+  "description": "HF254: protecao de destino do Storage contra arvore Git e verificacao previa de capacidade de disco; testes sinteticos sem backup real.",
+  "source_commit": "d131afa5a6c052d204196f449cd43197d057ad7f"
 }
