@@ -1,0 +1,38 @@
+name: HF256 - cifragem em diretórios privados
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'scripts/empacotar_backup_privado_hf196.py'
+      - 'test_empacotar_backup_privado_hf196.py'
+      - 'VERSAO'
+      - 'VERSAO.txt'
+      - 'RELEASE_INFO.json'
+      - '.github/workflows/hf256-empacotador-privado.yml'
+  push:
+    branches: [fix/hf256-empacotador-sem-repo-ou-duplicidades]
+permissions:
+  contents: read
+jobs:
+  verificar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Instalar age apenas para teste sintético
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y age
+      - name: Sintaxe
+        run: python -m py_compile scripts/empacotar_backup_privado_hf196.py test_empacotar_backup_privado_hf196.py
+      - name: Regressão offline
+        env:
+          SUPABASE_URL: ''
+          SUPABASE_KEY: ''
+          AWS_ACCESS_KEY_ID: ''
+          AWS_SECRET_ACCESS_KEY: ''
+        run: python -m unittest -v test_empacotar_backup_privado_hf196 test_preparar_pacotes_backup_hf200 test_ciclo_completo_age_hf201
