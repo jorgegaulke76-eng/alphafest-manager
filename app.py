@@ -35,6 +35,12 @@ _BOOT_PROCESS_STARTED_AT = time.perf_counter()
 
 from config import APP_VERSION, DATA_VERSION, DEFAULT_TIMEZONE, DOCUMENT_CACHE_TTL_SECONDS, CONNECTION_CACHE_TTL_SECONDS, APP_RELEASE_DISPLAY
 from resumo_operacional_hf61_service import montar_resumo_anna as _resumo_diario_hf61
+from anna_prioridades_hf241_244 import (
+    numeros_unicos_hf241 as _anna_numeros_unicos_hf241,
+    fila_prazos_hf241 as _anna_fila_prazos_hf241,
+    resumo_prioridades_hf242 as _anna_resumo_prioridades_hf242,
+    retornos_seguros_hf244 as _anna_retornos_seguros_hf244,
+)
 from site_manager_service import (
     resumir_catalogo_site as _site_resumir_catalogo,
     ordenar_produtos_site as _site_ordenar_produtos,
@@ -25693,8 +25699,13 @@ def renderizar_workspace_anna_isolado():
         today=hoje_anna_hf40,
     )
     ativos = list(propostas_runtime_hf40.active)
-    qtd_novos = len([x for x in fila if x.get("status") == "Novo contato"])
-    qtd_aguardando = len([x for x in fila if x.get("status") == "Aguardando cliente"])
+    # HF243: uma só passagem pelos atendimentos, preservando os rótulos.
+    qtd_novos = qtd_aguardando = 0
+    for _fila_item_hf243 in fila:
+        if _fila_item_hf243.get("status") == "Novo contato":
+            qtd_novos += 1
+        elif _fila_item_hf243.get("status") == "Aguardando cliente":
+            qtd_aguardando += 1
     entregas_hoje_hf653 = [p for p in propostas_runtime_hf40.deliveries_today if bool(_status_resumo(p).get("aprovado"))]
     qtd_entregas = len(entregas_hoje_hf653)
     resumo = f"Hoje: {qtd_novos} novo(s) atendimento(s), {qtd_aguardando} aguardando cliente, {len(ativos)} pedido(s) ativo(s) e {qtd_entregas} entrega(s)."
@@ -25835,8 +25846,8 @@ def renderizar_workspace_anna_isolado():
     propostas_hoje = list(propostas_runtime_hf40.today_recent)
 
     m1,m2,m3,m4=st.columns(4)
-    m1.metric("Para atender", len([x for x in fila if x.get("status") == "Novo contato"]))
-    m2.metric("Aguardando cliente", len([x for x in fila if x.get("status") == "Aguardando cliente"]))
+    m1.metric("Para atender", qtd_novos)
+    m2.metric("Aguardando cliente", qtd_aguardando)
     m3.metric("Pedidos ativos", len(ativos))
     m4.metric("Entregas hoje", len(entregas_hoje))
     if entregas_hoje:
@@ -25860,8 +25871,14 @@ def renderizar_workspace_anna_isolado():
     ret2.metric("Alta prioridade", prioritarios_anna)
     ret3.metric("Aguardando cliente", len(aguardando_anna))
     if pendentes_anna:
+        # HF244: somente IDs únicos do Histórico permitem abertura direta.
+        _numeros_unicos_anna_hf241 = _anna_numeros_unicos_hf241(historico)
+        _retornos_navegaveis_hf244 = {
+            x["numero_proposta"]
+            for x in _anna_retornos_seguros_hf244(pendentes_anna, _numeros_unicos_anna_hf241)
+        }
         with st.expander("📋 Ver propostas para acompanhar", expanded=False):
-            for item in pendentes_anna[:20]:
+            for indice_retorno_hf244, item in enumerate(pendentes_anna[:20]):
                 numero_retorno = str(item.get("numero_proposta") or "Sem número")
                 dias_retorno = int(item.get("dias_sem_retorno") or 0)
                 nivel_retorno = str(item.get("nivel") or "normal").upper()
@@ -25870,6 +25887,11 @@ def renderizar_workspace_anna_isolado():
                     f"último contato há {dias_retorno} dia(s)"
                 )
                 st.caption(str(item.get("acao") or "Conferir atendimento"))
+                if numero_retorno in _retornos_navegaveis_hf244:
+                    if st.button("🔎 Abrir no Histórico", key=f"anna_hf244_retorno_{indice_retorno_hf244}", width="stretch"):
+                        _hf55_consultar_proposta(numero_retorno)
+                else:
+                    st.caption("Abertura direta indisponível: conferir identificação no Histórico.")
             if len(pendentes_anna) > 20:
                 st.caption("Outros retornos podem ser consultados pelo Jorge na Central de Oportunidades.")
             st.caption("Nenhum contato é enviado automaticamente por este painel.")
@@ -25949,6 +25971,36 @@ def renderizar_workspace_anna_isolado():
                 f"{totais_prazos_hf238['Entregas vencidas']} linha(s) com data de entrega vencida. "
                 "Confira prazos e etapas oficiais no Histórico."
             )
+        # HF241-HF242: consulta assistida, sem salvar ou modificar status.
+        _numeros_unicos_anna_hf241 = _anna_numeros_unicos_hf241(historico)
+        fila_prioridade_hf241 = _anna_fila_prazos_hf241(
+            agenda_anna_hf17, hoje_anna_hf40, _numeros_unicos_anna_hf241, limite=20
+        )
+        with st.expander("🚨 Abrir entregas prioritárias", expanded=False):
+            st.caption(
+                "Até 20 referências com número único no Histórico. "
+                "Prazos indicam conferência, não produção concluída."
+            )
+            if fila_prioridade_hf241:
+                opcoes_prazo_hf241 = {
+                    f"{item['prioridade']} · {item['numero_proposta']} · {item['prazo']}": item['numero_proposta']
+                    for item in fila_prioridade_hf241
+                }
+                escolha_prazo_hf241 = st.selectbox(
+                    "Prazo para conferir", list(opcoes_prazo_hf241),
+                    key="anna_hf241_escolha_prazo",
+                )
+                if st.button("🔎 Abrir proposta no Histórico", key="anna_hf241_abrir", width="stretch"):
+                    _hf55_consultar_proposta(opcoes_prazo_hf241[escolha_prazo_hf241])
+            else:
+                st.info("Nenhum prazo navegável de até dois dias nesta leitura.")
+        with st.expander("✅ Prioridades para conferir hoje", expanded=False):
+            prioridades_hf242 = _anna_resumo_prioridades_hf242(
+                totais_prazos_hf238, novos=qtd_novos,
+                aguardando=qtd_aguardando, retornos=len(pendentes_anna)
+            )
+            st.dataframe(pd.DataFrame(prioridades_hf242), hide_index=True, width="stretch")
+            st.caption("Sinais agregados, sem alterações automáticas ou comprovação de execução.")
         with st.expander("📅 Conferência de prazos e identificações", expanded=False):
             st.caption("Contagem por linha da agenda, não por pedido distinto. Somente leitura.")
             st.dataframe(

@@ -9,6 +9,8 @@ from __future__ import annotations
 from typing import Callable, Any
 from datetime import datetime, timezone
 from time import perf_counter
+from hf245_release_local_service import conferir_release_local_hf245
+from pathlib import Path
 from operacao_integrada_hf221_225 import (
     alertas_hf221, registrar_amostra_hf221, desempenho_hf222,
     integracoes_hf224,
@@ -73,6 +75,16 @@ def render_system_health_tab(*, diagnostico_sistema: Callable[[], dict[str, Any]
         f"Registros de auditoria: **{auditorias if auditorias is not None else 'Não verificado'}** • "
         f"Itens recuperáveis na lixeira: **{lixeira if lixeira is not None else 'Não verificado'}**"
     )
+    st.subheader("HF245 — Conferência da versão deste processo")
+    release_local_hf245 = conferir_release_local_hf245(Path(__file__).resolve().parent)
+    st.caption("Versão lida dos arquivos locais do processo em execução; não comprova publicação externa.")
+    st.write(f"Versão local: **{release_local_hf245['versao']}**")
+    if release_local_hf245["situacao"] == "Arquivos locais coerentes":
+        st.info("Arquivos locais coerentes; a publicação e a navegação real ainda exigem conferência.")
+    else:
+        st.warning("Arquivos da release não verificáveis ou divergentes nesta instância.")
+    st.caption(release_local_hf245["detalhe"])
+
     st.subheader("Conectividade e integrações — HF216")
     st.caption(
         "Indicadores de alcance não garantem funcionamento completo das integrações. "

@@ -1,7 +1,7 @@
 {
-  "version": "20.4.9-I8.13.5-HF53.3-HF8-HF65.24.61-HF240",
+  "version": "20.4.9-I8.13.5-HF53.3-HF8-HF65.24.61-HF245",
   "created_at": "2026-12-03T20:49:00Z",
   "timezone": "America/Sao_Paulo",
-  "description": "HF236-HF240: desempenho e conferência da Agenda da Anna, PDFs somente sob demanda.",
+  "description": "HF241-HF245: atalhos de prazos, resumo de prioridades, contagens da Anna, retornos e conferência de release local.",
   "source_commit": "8cf2d7f6831e8573b9e2e6bb470121219f73d29c"
 }
