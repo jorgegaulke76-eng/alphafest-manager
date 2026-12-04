@@ -81,6 +81,32 @@ class PacoteBackupHF190(unittest.TestCase):
         self._manifesto()
         self.assertIn("postgres_unico_ausente", self._check()["erros"])
 
+    def test_hf257_rejeita_sql_em_claro_na_pasta_do_backup(self):
+        (self.dir / "data.sql").write_bytes(b"conteudo ficticio em claro")
+        resultado = self._check()
+        self.assertFalse(resultado["integros"])
+        self.assertIn("arquivo_extra_ou_tipo_invalido", resultado["erros"])
+        self.assertFalse(resultado["restauracao_comprovada"])
+
+    def test_hf257_rejeita_pacote_orfao_e_diretorio_extra(self):
+        (self.dir / "nao-inventariado.age").write_bytes(b"objeto ficticio")
+        self.assertIn("arquivo_extra_ou_tipo_invalido", self._check()["erros"])
+        (self.dir / "nao-inventariado.age").unlink()
+        (self.dir / "subpasta").mkdir()
+        self.assertIn("arquivo_extra_ou_tipo_invalido", self._check()["erros"])
+
+    def test_hf257_aceita_assinatura_hmac_auxiliar_da_hf191(self):
+        (self.dir / "manifesto.hmac").write_text("0" * 64 + "\\n", encoding="ascii")
+        resultado = self._check()
+        self.assertTrue(resultado["integros"])
+        self.assertFalse(resultado["restauracao_comprovada"])
+
+    def test_hf257_recusa_link_extra_sem_seguir(self):
+        (self.dir / "chave.pem").symlink_to(self.dir / "db.age")
+        resultado = self._check()
+        self.assertFalse(resultado["integros"])
+        self.assertIn("arquivo_extra_ou_tipo_invalido", resultado["erros"])
+
     def test_inteiros_invalidos_falham(self):
         with self.assertRaises(ValueError):
             self._check(buckets=True)
