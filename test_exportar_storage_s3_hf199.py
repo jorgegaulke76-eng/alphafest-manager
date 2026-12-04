@@ -6,6 +6,7 @@ from pathlib import Path
 import tempfile
 import unittest
 from types import SimpleNamespace
+from unittest.mock import patch
 
 SCRIPT = Path(__file__).parent / "scripts" / "exportar_storage_s3_privado_hf199.py"
 spec = importlib.util.spec_from_file_location("exportar_storage_s3_privado_hf199", SCRIPT)
@@ -154,6 +155,52 @@ class ExportarStorageHF199(unittest.TestCase):
     def test_arquivo_adicionado_entre_listagens_bloqueia(self):
         with self.assertRaisesRegex(ValueError, "inventario_storage_mudou"):
             self.executar(ClienteS3Ficticio(novo=True))
+        self.assertFalse(list(self.dir.iterdir()))
+
+    def test_hf254_rejeita_destino_dentro_de_repositorio_git(self):
+        raiz_git = Path(self.tmp.name) / "repo"
+        raiz_git.mkdir(mode=0o700)
+        (raiz_git / ".git").mkdir(mode=0o700)
+        destino = raiz_git / "saida"
+        destino.mkdir(mode=0o700)
+        cli = ClienteS3Ficticio()
+        with self.assertRaisesRegex(ValueError, "destino_em_repositorio_git"):
+            mod.exportar_storage_hf199(
+                self.ref, ["a", "b"], destino, executar=True, executor=cli,
+            )
+        self.assertEqual(cli.chamadas, [])
+        self.assertFalse(list(destino.iterdir()))
+
+    def test_hf254_rejeita_git_em_worktree_com_arquivo(self):
+        raiz_git = Path(self.tmp.name) / "worktree"
+        raiz_git.mkdir(mode=0o700)
+        (raiz_git / ".git").write_text("gitdir: /exemplo/ficticio", encoding="utf-8")
+        destino = raiz_git / "saida"
+        destino.mkdir(mode=0o700)
+        with self.assertRaisesRegex(ValueError, "destino_em_repositorio_git"):
+            mod.exportar_storage_hf199(
+                self.ref, ["a", "b"], destino, executar=False,
+            )
+
+    def test_hf254_espaco_insuficiente_impede_get_object(self):
+        cli = ClienteS3Ficticio()
+        with patch.object(mod.shutil, "disk_usage", return_value=SimpleNamespace(
+            total=100, used=100, free=0
+        )):
+            with self.assertRaisesRegex(ValueError, "espaco_insuficiente_storage"):
+                self.executar(cli)
+        self.assertTrue(any("list-objects-v2" in cmd for cmd in cli.chamadas))
+        self.assertFalse(any("get-object" in cmd for cmd in cli.chamadas))
+        self.assertFalse(list(self.dir.iterdir()))
+
+    def test_hf254_reserva_margem_antes_download(self):
+        cli = ClienteS3Ficticio()
+        with patch.object(mod.shutil, "disk_usage", return_value=SimpleNamespace(
+            total=100000000, used=0, free=64 * 1024 * 1024
+        )):
+            with self.assertRaisesRegex(ValueError, "espaco_insuficiente_storage"):
+                self.executar(cli)
+        self.assertFalse(any("get-object" in cmd for cmd in cli.chamadas))
         self.assertFalse(list(self.dir.iterdir()))
 
     def test_rejeita_destino_ocupado_ou_bucket_repetido(self):
