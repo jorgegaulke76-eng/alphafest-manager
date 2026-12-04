@@ -113,6 +113,19 @@ def verificar_pacote_hf190(diretorio, *, buckets_esperados, objetos_esperados, a
         erros.append("quantidade_objetos_divergente")
     if linhas_declaradas != app_rows_esperadas:
         erros.append("quantidade_app_rows_divergente")
+    # HF257: a HF190 antes ignorava arquivos extras. Um SQL em claro,
+    # chave privada ou pacote órfão podia coexistir com os arquivos válidos
+    # e ainda resultar em "integros=True". Recusar conteúdo não listado;
+    # manifesto.hmac é o único auxiliar previsto pela HF191.
+    permitidos = {"manifesto.json", "manifesto.hmac"} | vistos
+    try:
+        for entrada in pasta.iterdir():
+            if (entrada.name not in permitidos or entrada.is_symlink()
+                    or not entrada.is_file()):
+                erros.append("arquivo_extra_ou_tipo_invalido")
+                break
+    except OSError:
+        erros.append("listagem_do_pacote_indisponivel")
     # Manifestos e hashes nao verificam conteudo decifrado, permissoes
     # PostgreSQL, bytes originais de Storage nem restauracao.
     return {"integros": not erros, "escopo_declarado_consistente": not erros,
