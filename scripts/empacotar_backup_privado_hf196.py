@@ -100,6 +100,12 @@ def _validar_entrada(spec, destino, recipient):
             raise ValueError("origem_em_repositorio_git")
         if _diretorios_sobrepostos(p.parent, dst):
             raise ValueError("origem_destino_sobrepostos")
+        # Preserva a prioridade da validacao antiga de buckets duplicados.
+        # O teste de identidade fisica e uma segunda camada, nao substituto.
+        if tipo == "storage":
+            buck = item.get("bucket")
+            if not isinstance(buck, str) or not buck.strip() or buck in buckets:
+                raise ValueError("bucket_invalido")
         # Dois nomes distintos podem apontar ao MESMO inode via hardlink.
         # Isso poderia atribuir indevidamente o mesmo conteúdo a PostgreSQL
         # e Storage, criando falsa impressão de cobertura.
