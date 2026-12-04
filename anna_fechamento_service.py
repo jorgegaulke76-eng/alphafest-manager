@@ -159,11 +159,15 @@ def comparar_fechamento(
             # oficial reconhecível, não o contamos como concluído.
             conferencia_identificacao["saidas_sem_marco_oficial"] += 1
 
-    novas = [
-        dict(linha)
-        for numero, linha in atual_por_numero.items()
-        if numero not in manha_por_numero
-    ]
+    novas = []
+    for numero, linha in atual_por_numero.items():
+        if numero in manha_por_numero:
+            continue
+        # A ausência no Histórico não prova que uma proposta surgiu hoje.
+        if numero not in propostas_por_numero:
+            conferencia_identificacao["numeros_unicos_sem_historico"] += 1
+            continue
+        novas.append(dict(linha))
 
     return {
         "registrado_em": snapshot.get("registrado_em") if snapshot_valido(snapshot) else "",
