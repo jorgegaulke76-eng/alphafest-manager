@@ -1,0 +1,58 @@
+name: HF258 - homologacao age em arquivo ficticio
+on:
+  push:
+    branches: [feat/hf258-homologacao-age-google-drive]
+    paths:
+      - '.github/workflows/hf258-homologacao-age.yml'
+      - 'HF258_HOMOLOGACAO_GOOGLE_DRIVE.md'
+      - 'VERSAO'
+      - 'VERSAO.txt'
+      - 'RELEASE_INFO.json'
+  pull_request:
+    branches: [main]
+    paths:
+      - '.github/workflows/hf258-homologacao-age.yml'
+      - 'HF258_HOMOLOGACAO_GOOGLE_DRIVE.md'
+      - 'VERSAO'
+      - 'VERSAO.txt'
+      - 'RELEASE_INFO.json'
+permissions:
+  contents: read
+jobs:
+  fixture-age:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Instalar age oficial via Ubuntu
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y age
+      - name: Cifrar e decifrar apenas dados ficticios
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          TMP_PRIVATE="$(mktemp -d)"
+          trap 'rm -rf "$TMP_PRIVATE"' EXIT
+          printf '%s\n' '{"tipo":"HF258","ambiente":"FICTICIO","conteudo":"teste de transporte sem dados de clientes"}' > "$TMP_PRIVATE/ficticio.json"
+          age-keygen -o "$TMP_PRIVATE/chave-teste.txt" >/dev/null 2>&1
+          RECIPIENT="$(age-keygen -y "$TMP_PRIVATE/chave-teste.txt")"
+          age -r "$RECIPIENT" -o hf258-amostra-ficticia.age "$TMP_PRIVATE/ficticio.json"
+          age -d -i "$TMP_PRIVATE/chave-teste.txt" -o "$TMP_PRIVATE/recuperado.json" hf258-amostra-ficticia.age
+          cmp "$TMP_PRIVATE/ficticio.json" "$TMP_PRIVATE/recuperado.json"
+          test "$(wc -c < hf258-amostra-ficticia.age)" -gt 100
+          sha256sum hf258-amostra-ficticia.age > hf258-amostra-ficticia.sha256
+          echo "HF258: cifragem e decifragem age de teste aprovadas. Chave descartada antes de criar o artifact."
+      - name: Guardar apenas arquivo de teste cifrado e digest
+        uses: actions/upload-artifact@v4
+        with:
+          name: hf258-age-test-only
+          path: |
+            hf258-amostra-ficticia.age
+            hf258-amostra-ficticia.sha256
+          if-no-files-found: error
+          retention-days: 2
+          compression-level: 0
