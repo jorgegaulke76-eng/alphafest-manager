@@ -26,7 +26,12 @@ class HF259Tests(unittest.TestCase):
         self.package = self.root / "pacote"
         self.package.mkdir(mode=0o700)
         self.config = self.root / "rclone.conf"
-        self.config.write_text("[ficticio]\ntype = drive\n", encoding="ascii")
+        self.folder_id = "fictitiousFolder2026XYZ"
+        self.config.write_text(
+            "[alphafestdrive]\ntype = drive\nroot_folder_id = " + self.folder_id +
+            "\nclient_id = teste-publico-oauth.apps.googleusercontent.com\n",
+            encoding="ascii",
+        )
         self.config.chmod(0o600)
         records = []
         for name, role, extra in [
@@ -53,7 +58,8 @@ class HF259Tests(unittest.TestCase):
         self.env.pop("CI", None)
         self.env.pop("GITHUB_ACTIONS", None)
         self.env.update({"ALPHAFEST_BACKUP_MANIFEST_HMAC_KEY_HEX": self.key.hex(),
-                         "RCLONE_CONFIG": str(self.config)})
+                         "RCLONE_CONFIG": str(self.config),
+                         "ALPHAFEST_BACKUP_DRIVE_FOLDER_ID": self.folder_id})
 
     def run_tool(self, *, executar=False, runner=None, remote="alphafestdrive:", snapshot=None):
         with patch.dict(os.environ, self.env, clear=True):
@@ -133,6 +139,40 @@ class HF259Tests(unittest.TestCase):
         (self.package / "postgres.age").chmod(0o644)
         with self.assertRaisesRegex(ValueError, "arquivo_cifrado_inseguro"):
             self.run_tool()
+
+    def test_hf260_pasta_errada_bloqueia_antes_da_rede(self):
+        env = dict(self.env, ALPHAFEST_BACKUP_DRIVE_FOLDER_ID="outraPastaFicticia2026XYZ")
+        with patch.dict(os.environ, env, clear=True):
+            with self.assertRaisesRegex(ValueError, "pasta_google_drive_nao_corresponde"):
+                preparar_envio_hf259(self.package, "alphafestdrive:", self.snapshot,
+                                     executar=True, runner=lambda *_a, **_kw: self.fail("upload"), **self.params)
+
+    def test_hf260_sem_id_de_pasta_bloqueia(self):
+        env = dict(self.env)
+        env.pop("ALPHAFEST_BACKUP_DRIVE_FOLDER_ID")
+        with patch.dict(os.environ, env, clear=True):
+            with self.assertRaisesRegex(ValueError, "id_da_pasta_esperada_invalido"):
+                preparar_envio_hf259(self.package, "alphafestdrive:", self.snapshot,
+                                     executar=True, runner=lambda *_a, **_kw: self.fail("upload"), **self.params)
+
+    def test_hf260_remote_nao_drive_ou_sem_cliente_oauth(self):
+        self.config.write_text(
+            "[alphafestdrive]\ntype = local\nroot_folder_id = " + self.folder_id +
+            "\nclient_id = pessoal\n", encoding="ascii")
+        with self.assertRaisesRegex(ValueError, "remote_nao_e_google_drive"):
+            self.run_tool(executar=True, runner=lambda *_a, **_kw: self.fail("upload"))
+        self.config.write_text(
+            "[alphafestdrive]\ntype = drive\nroot_folder_id = " + self.folder_id +
+            "\n", encoding="ascii")
+        with self.assertRaisesRegex(ValueError, "cliente_oauth_proprio_nao_configurado"):
+            self.run_tool(executar=True, runner=lambda *_a, **_kw: self.fail("upload"))
+
+    def test_hf260_override_ambiental_rejeitado(self):
+        env = dict(self.env, RCLONE_CONFIG_ALPHAFESTDRIVE_ROOT_FOLDER_ID="redirecionamento")
+        with patch.dict(os.environ, env, clear=True):
+            with self.assertRaisesRegex(ValueError, "substituicao_ambiental_do_remote_bloqueada"):
+                preparar_envio_hf259(self.package, "alphafestdrive:", self.snapshot,
+                                     executar=True, runner=lambda *_a, **_kw: self.fail("upload"), **self.params)
 
     def test_remote_e_snapshot_malformados(self):
         for remote in ("alphafestdrive:../../", "../../escape", "x:\\fake"):
