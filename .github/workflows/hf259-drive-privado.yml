@@ -1,0 +1,37 @@
+name: HF259 - uploader privado de backups age
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'scripts/transferir_drive_privado_hf259.py'
+      - 'test_transferir_drive_privado_hf259.py'
+      - 'HF259_GOOGLE_DRIVE_EXECUTOR_PRIVADO.md'
+      - 'VERSAO'
+      - 'VERSAO.txt'
+      - 'RELEASE_INFO.json'
+      - '.github/workflows/hf259-drive-privado.yml'
+  push:
+    branches: [feat/hf259-drive-privado-rclone-check]
+permissions:
+  contents: read
+jobs:
+  validacao-offline:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Sintaxe
+        run: python -m py_compile scripts/transferir_drive_privado_hf259.py test_transferir_drive_privado_hf259.py
+      - name: Testes de transporte ficticio sem Google ou Supabase
+        env:
+          SUPABASE_URL: ''
+          SUPABASE_KEY: ''
+          AWS_ACCESS_KEY_ID: ''
+          AWS_SECRET_ACCESS_KEY: ''
+        run: |
+          python -m unittest -v test_transferir_drive_privado_hf259.py test_verificar_pacote_backup_hf190.py test_autenticar_manifesto_backup_hf191.py
