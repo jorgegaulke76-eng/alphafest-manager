@@ -1,0 +1,34 @@
+name: HF261 - diagnostico WSL offline
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'scripts/diagnosticar_backup_wsl_hf261.py'
+      - 'test_diagnosticar_backup_wsl_hf261.py'
+      - 'HF261_DIAGNOSTICO_LOCAL.md'
+      - 'VERSAO'
+      - 'VERSAO.txt'
+      - 'RELEASE_INFO.json'
+      - '.github/workflows/hf261-diagnostico-wsl.yml'
+  push:
+    branches: [feat/hf261-diagnostico-windows-wsl]
+permissions:
+  contents: read
+jobs:
+  diagnostico-offline:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Conferir sintaxe
+        run: python -m py_compile scripts/diagnosticar_backup_wsl_hf261.py test_diagnosticar_backup_wsl_hf261.py
+      - name: Testar somente com dados sintéticos
+        env:
+          SUPABASE_URL: ''
+          SUPABASE_KEY: ''
+          RCLONE_CONFIG: ''
+        run: python -m unittest -v test_diagnosticar_backup_wsl_hf261.py test_transferir_drive_privado_hf259.py
