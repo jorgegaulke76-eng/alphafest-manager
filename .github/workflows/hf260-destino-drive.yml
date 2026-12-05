@@ -1,0 +1,36 @@
+name: HF260 - validar pasta e cliente OAuth do Drive
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'scripts/transferir_drive_privado_hf259.py'
+      - 'test_transferir_drive_privado_hf259.py'
+      - 'HF260_EXECUTOR_WINDOWS_WSL.md'
+      - 'VERSAO'
+      - 'VERSAO.txt'
+      - 'RELEASE_INFO.json'
+      - '.github/workflows/hf260-destino-drive.yml'
+  push:
+    branches: [fix/hf260-drive-destino-vinculado]
+permissions:
+  contents: read
+jobs:
+  regressao-offline:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Validar sintaxe
+        run: python -m py_compile scripts/transferir_drive_privado_hf259.py test_transferir_drive_privado_hf259.py
+      - name: Testes ficticios sem acesso Google
+        env:
+          SUPABASE_URL: ''
+          SUPABASE_KEY: ''
+          RCLONE_CONFIG: ''
+        run: |
+          python -m unittest -v test_transferir_drive_privado_hf259.py test_verificar_pacote_backup_hf190.py test_autenticar_manifesto_backup_hf191.py
