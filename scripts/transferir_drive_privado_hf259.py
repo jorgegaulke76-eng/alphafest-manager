@@ -7,6 +7,7 @@ credentials itself. No upload unless --execute is explicit.
 from __future__ import annotations
 
 import argparse
+import configparser
 import json
 import os
 from pathlib import Path
@@ -38,6 +39,35 @@ def _private(path: Path, *, directory: bool) -> bool:
         return False
     kind = stat.S_ISDIR if directory else stat.S_ISREG
     return kind(entry.st_mode) and entry.st_uid == os.getuid() and not (entry.st_mode & 0o077)
+
+
+
+def _validar_destino_drive_privado(config: Path, remote: str, *, expected_folder: str) -> None:
+    """Fail closed if rclone remote does not target the approved Drive folder.
+
+    Only configuration metadata is examined, never credentials or token values.
+    Authorization of the Google account still needs an interactive local check.
+    """
+    if not isinstance(expected_folder, str) or not re.fullmatch(r"[A-Za-z0-9_-]{15,128}", expected_folder):
+        raise ValueError("id_da_pasta_esperada_invalido")
+    name = remote[:-1]
+    # Environment overrides can silently change rclone's remote configuration.
+    prefix = "RCLONE_CONFIG_" + name.upper().replace("-", "_") + "_"
+    if any(key.startswith(prefix) for key in os.environ):
+        raise ValueError("substituicao_ambiental_do_remote_bloqueada")
+    parser = configparser.ConfigParser(interpolation=None)
+    try:
+        if not parser.read(config, encoding="utf-8") or name not in parser:
+            raise ValueError("remote_nao_configurado")
+        section = parser[name]
+        if section.get("type", "").strip().lower() != "drive":
+            raise ValueError("remote_nao_e_google_drive")
+        if section.get("root_folder_id", "").strip() != expected_folder:
+            raise ValueError("pasta_google_drive_nao_corresponde")
+        if not section.get("client_id", "").strip():
+            raise ValueError("cliente_oauth_proprio_nao_configurado")
+    except (configparser.Error, OSError, UnicodeError) as exc:
+        raise ValueError("configuracao_rclone_invalida") from exc
 
 
 def preparar_envio_hf259(
@@ -93,6 +123,10 @@ def preparar_envio_hf259(
         raise ValueError("credencial_rclone_insegura")
     if config.resolve() == source.resolve() or source.resolve() in config.resolve().parents:
         raise ValueError("credencial_rclone_dentro_do_pacote")
+    _validar_destino_drive_privado(
+        config, remote,
+        expected_folder=os.environ.get("ALPHAFEST_BACKUP_DRIVE_FOLDER_ID", ""),
+    )
     if shutil.which("rclone") is None and runner is None:
         raise ValueError("rclone_indisponivel")
     runner = subprocess.run if runner is None else runner

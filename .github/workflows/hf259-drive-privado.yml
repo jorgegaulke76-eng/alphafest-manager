@@ -5,6 +5,7 @@ on:
     paths:
       - 'scripts/transferir_drive_privado_hf259.py'
       - 'test_transferir_drive_privado_hf259.py'
+      - 'HF260_EXECUTOR_WINDOWS_WSL.md'
       - 'HF259_GOOGLE_DRIVE_EXECUTOR_PRIVADO.md'
       - 'VERSAO'
       - 'VERSAO.txt'
