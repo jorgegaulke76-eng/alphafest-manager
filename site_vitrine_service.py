@@ -7,6 +7,7 @@ Não persiste, publica ou altera dados.
 """
 from __future__ import annotations
 
+from collections import Counter
 import html
 import re
 import unicodedata
@@ -366,7 +367,13 @@ def gerar_html_vitrine(
     )
 
     cards: List[str] = []
-    for item in produtos:
+    slugs_produtos = {_slug(str(item.get("nome") or "Produto")) for item in produtos}
+    aliases_produtos = [
+        sorted({_slug(alias) for alias in (item.get("aliases") or [])} - slugs_produtos)
+        for item in produtos
+    ]
+    frequencia_aliases = Counter(alias for aliases in aliases_produtos for alias in aliases)
+    for item, aliases in zip(produtos, aliases_produtos):
         nome = str(item.get("nome") or "Produto").strip() or "Produto"
         descricao = str(item.get("descricao") or "").strip()
         categorias_origem = _lista(item.get("categorias_origem") or item.get("categorias_site") or [])
@@ -416,6 +423,7 @@ def gerar_html_vitrine(
         ])
         busca = unicodedata.normalize("NFKD", busca).encode("ascii", "ignore").decode("ascii").casefold()
         produto_slug = _slug(nome)
+        aliases_slug = " ".join(alias for alias in aliases if frequencia_aliases[alias] == 1)
         sub_data = html.escape(_slug(subcategoria_publica), quote=True) if subcategoria_publica else ""
         categorias_slugs = " " + " ".join(_slug(cat) for cat in categorias_publicas) + " " if usar_taxonomia_catalogo else f" {_slug(categoria)} "
         tem_galeria = produto_slug in produtos_galeria_slugs
@@ -424,7 +432,7 @@ def gerar_html_vitrine(
         # na ficha aberta pelo cliente.
         cards.append(
             f'''<article class="product-card product-card-compact" role="button" tabindex="0" aria-label="Ver detalhes de {html.escape(nome, quote=True)}"
-                data-cat="{html.escape(_slug(categoria), quote=True)}" data-cats="{html.escape(categorias_slugs, quote=True)}" data-sub="{sub_data}" data-product="{html.escape(produto_slug, quote=True)}" data-search="{html.escape(busca, quote=True)}"
+                data-cat="{html.escape(_slug(categoria), quote=True)}" data-cats="{html.escape(categorias_slugs, quote=True)}" data-sub="{sub_data}" data-product="{html.escape(produto_slug, quote=True)}" data-product-aliases="{html.escape(aliases_slug, quote=True)}" data-search="{html.escape(busca, quote=True)}"
                 data-detail-name="{html.escape(nome, quote=True)}" data-detail-description="{html.escape(descricao, quote=True)}"
                 data-detail-category="{html.escape(categoria, quote=True)}" data-detail-subcategory="{html.escape(subcategoria_publica, quote=True)}"
                 data-detail-price="{html.escape(preco, quote=True)}" data-detail-image="{html.escape(img, quote=True)}"
@@ -655,7 +663,8 @@ def gerar_html_vitrine(
     try {
       const requested=new URLSearchParams(window.location.search).get('produto');
       if(requested && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(requested)) {
-        const match=cards.find(c=>c.dataset.product===requested);
+        const match=cards.find(c=>c.dataset.product===requested) ||
+          cards.find(c=>(c.dataset.productAliases||'').split(/\s+/).includes(requested));
         if(match)match.click();
       }
     } catch(e) { /* sem impacto na navegação normal */ }

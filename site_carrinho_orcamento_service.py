@@ -134,7 +134,7 @@ JS = r'''
     totals();
   }
   // Continua executável isoladamente pelo contrato HF54; aceita também as linhas de uma assinatura anterior.
-  function message(){const rows=arguments.length?arguments[0]:items;return 'Olá! Gostaria de solicitar um orçamento na AlphaFest para os seguintes produtos:\n\n'+rows.map((i,j)=>`${j+1}. ${i.name}\nQuantidade: ${i.quantity}${i.note?'\nPersonalização/observações: '+i.note:''}`).join('\n\n')+'\n\nPodem confirmar valores, disponibilidade, prazo e opções de retirada/entrega? Obrigado!';}
+  function message(){const rows=arguments.length?arguments[0]:items;const ref=typeof window.alphaFestCampaignReference==='function' ? window.alphaFestCampaignReference() : '';return 'Olá! Gostaria de solicitar um orçamento na AlphaFest para os seguintes produtos:\n\n'+rows.map((i,j)=>`${j+1}. ${i.name}\nQuantidade: ${i.quantity}${i.note?'\nPersonalização/observações: '+i.note:''}`).join('\n\n')+'\n\nPodem confirmar valores, disponibilidade, prazo e opções de retirada/entrega? Obrigado!'+(ref?'\n\nReferência da campanha: '+ref:'');}
   function staleReview(){return Boolean(review.current)&&review.current.signature!==signature();}
   function shouldArchive(){return Boolean(review.current)&&manuallyEdited(review.current)&&!review.previous.some(entry=>entry.text===review.current.text);}
   function historyFull(){return shouldArchive()&&review.previous.length>=MAX_HISTORY;}

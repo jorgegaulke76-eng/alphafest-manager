@@ -5,9 +5,14 @@ considera cliques em WhatsApp como mensagens ou vendas efetivadas.
 """
 from __future__ import annotations
 
+from functools import lru_cache
+from html import unescape
 from typing import Any, Callable
 from urllib.parse import urlencode
 import re
+
+import requests
+from site_vitrine_service import _slug as _slug_produto_site
 
 
 def _positive_int(value: Any) -> int:
@@ -61,7 +66,7 @@ def _ranking(st, rows, *, empty: str, max_items: int = 8, labeler: Callable[[str
         b.markdown(f'**{_positive_int(qty)}**')
 
 
-def campaign_link(source: str, medium: str, campaign: str, destination: str) -> str:
+def campaign_link(source: str, medium: str, campaign: str, destination: str, product_slug: str = '') -> str:
     """Gera somente URLs internas autorizadas e parâmetros UTM, sem dados pessoais."""
     targets={'Página inicial':'https://alphafest.com.br/',
              'Para Empresas':'https://alphafest.com.br/empresas/',
@@ -71,9 +76,65 @@ def campaign_link(source: str, medium: str, campaign: str, destination: str) -> 
     def safe(v, limit=80):
         value=re.sub(r'[^a-z0-9_-]+','-',str(v or '').strip().lower().replace(' ','-'))
         return value.strip('-')[:limit]
-    return base+'?'+urlencode({'utm_source':safe(source),
-                                'utm_medium':safe(medium),
-                                'utm_campaign':safe(campaign,120)})
+    params={'utm_source':safe(source), 'utm_medium':safe(medium),
+            'utm_campaign':safe(campaign,120)}
+    if destination=='Produto específico':
+        if not str(product_slug or '').strip() or not any(ch.isalnum() for ch in str(product_slug)):
+            raise ValueError('Informe o nome ou identificador do produto.')
+        slug=_slug_produto_site(str(product_slug))[:120]
+        base=targets['Página inicial']
+        params={'produto':slug, **params}
+    return base+'?'+urlencode(params)
+
+
+
+def published_products_from_html(page: str) -> tuple[tuple[str, str], ...]:
+    """Extrai os produtos existentes da vitrine publicada, sem criar cadastro.
+
+    Confia somente em cards com classe product-card e slug canônico. Em caso
+    de slug duplicado, exclui as opções ambíguas para evitar links incorretos.
+    """
+    valid: dict[str, str] = {}
+    duplicates: set[str] = set()
+    for match in re.finditer(r'<article\b[^>]*>', str(page or ''), flags=re.I | re.S):
+        attrs = {
+            key.lower(): unescape(value)
+            for key, value in re.findall(
+                r'([a-z][a-z0-9_-]*)\s*=\s*"([^"]*)"',
+                match.group(0), flags=re.I | re.S,
+            )
+        }
+        if 'product-card' not in attrs.get('class', '').split():
+            continue
+        slug = attrs.get('data-product', '').strip()
+        name = attrs.get('data-detail-name', '').strip()
+        if not name or not re.fullmatch(r'[a-z0-9]+(?:-[a-z0-9]+)*', slug):
+            continue
+        if slug in valid:
+            duplicates.add(slug)
+        else:
+            valid[slug] = name
+    return tuple(sorted(
+        ((name, slug) for slug, name in valid.items() if slug not in duplicates),
+        key=lambda item: (item[0].casefold(), item[1]),
+    ))
+
+
+@lru_cache(maxsize=3)
+def published_products_cached(cache_window: int) -> tuple[tuple[str, str], ...]:
+    """Consulta leve, em cache de 10 min, somente quando o destino é produto."""
+    response = requests.get(
+        'https://alphafest.com.br/',
+        timeout=15,
+        headers={'User-Agent': 'AlphaFest-Manager-HF65.24.52/1.0'},
+    )
+    response.raise_for_status()
+    if len(response.content) > 25_000_000:
+        raise ValueError('A vitrine publicada excede o limite de leitura segura (25 MB).')
+    products = published_products_from_html(response.content.decode('utf-8', errors='replace'))
+    if not products:
+        raise ValueError('Nenhum produto publicado foi reconhecido na vitrine.')
+    return products
 
 
 def render_dashboard(st, pd, summary: dict, friendly_name: Callable[[str], str]):
