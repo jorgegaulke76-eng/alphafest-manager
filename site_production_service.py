@@ -16,7 +16,8 @@ from typing import Any, Dict
 from site_adsense_service import inserir_meta_adsense, gerar_ads_txt, normalizar_publisher_id
 from site_dicas_multicanal_service import paginas_dicas
 from site_posts_service import archive_pages
-from site_corporativo_service import corporate_page
+from site_corporativo_service import balloons_page, corporate_page
+from site_quote_origin import inject_quote_origin
 from site_favicon_service import favicon_assets, with_favicon
 from site_pwa_service import inject_pwa, pwa_assets
 from site_whatsapp_context_service import inject_whatsapp_context
@@ -199,6 +200,11 @@ def gerar_pacote_producao(
     O ZIP não contém comandos de DNS. A conexão do domínio é externa e manual.
     """
     html_publico = inject_pwa(inject_whatsapp_context(with_favicon(preparar_html_producao(html_site))))
+    html_publico = inject_quote_origin(html_publico.replace(
+        '<h3>Balões &amp; decoração</h3>',
+        '<h3><a href="/baloes-personalizados/">Balões &amp; decoração</a></h3>',
+        1,
+    ))
     adsense_id = normalizar_publisher_id(adsense_publisher_id)
     html_publico = inserir_meta_adsense(html_publico, adsense_id)
     tamanho_html_antes_hf76 = len(html_publico.encode("utf-8"))
@@ -237,6 +243,18 @@ def gerar_pacote_producao(
     paginas.update(paginas_institucionais())
     paginas.update(archive_pages(posts_content or [], number=dicas_whatsapp))
     paginas["empresas/index.html"] = _rastreador_pagina_interna(corporate_page({"whatsapp_catalogo": dicas_whatsapp}, produtos=corporate_products, imagem_resolver=corporate_image_resolver, logo_src=corporate_logo_src, site_shell_html=html_publico), html_publico)
+    paginas["baloes-personalizados/index.html"] = _rastreador_pagina_interna(
+        balloons_page(dicas_whatsapp, html_publico), html_publico,
+    )
+    guias_baloes = (
+        "dicas/baloes-bubble-conheca-os-modelos-e-descubra-qual-escolher/index.html",
+        "dicas/arco-de-baloes-tradicional-ou-desconstruido/index.html",
+    )
+    for guia in guias_baloes:
+        if guia in paginas:
+            paginas[guia] = paginas[guia].replace(
+                '</aside>', ' <a class="cta" href="/baloes-personalizados/">Pedir orçamento de balões em Itatiba</a></aside>', 1,
+            )
     # Todas as rotas realmente geradas entram no sitemap, sem URLs inventadas.
     # Os caminhos de paginação ficam individuais para indexação independente.
     urls_publicas = sorted({url[:-10] if url.endswith('index.html') else url for url in paginas})
@@ -315,6 +333,7 @@ O rollback do DNS anterior continua documentado no kit HF41.
         imagens_paginas_hf76 = {}
         for caminho, conteudo in sorted(paginas.items()):
             pagina_final = inject_pwa(inject_whatsapp_context(with_favicon(conteudo)))
+            pagina_final = inject_quote_origin(pagina_final)
             pagina_final, imagens_pagina = extrair_imagens_inline_hf76(pagina_final)
             imagens_paginas_hf76.update(imagens_pagina)
             zf.writestr(caminho, pagina_final)

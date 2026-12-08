@@ -9,6 +9,7 @@ from __future__ import annotations
 from copy import deepcopy
 
 from site_quote_import_service import analisar_mensagem, assinatura_catalogo, preparar_rascunho
+from site_quote_origin import CANAIS, PILOTOS
 
 
 def _desmarcar_conferencia(estado, chave):
@@ -157,6 +158,12 @@ def renderizar_importacao(ui, carregar_catalogo, abrir_rascunho, *, prefixo="hf5
             ui.caption("Ajuste a mensagem acima e analise novamente antes de abrir o orçamento.")
             return
 
+        origem = analise.get("origem_site")
+        if origem:
+            ui.caption(
+                f"{origem['codigo']} · {PILOTOS[origem['pagina']][0]} · {CANAIS[origem['canal']]}"
+                + (f" · {origem['campanha']}" if origem["campanha"] else "")
+            )
         ui.caption(f"{len(analise['itens'])} item(ns) identificado(s). Produtos repetidos permanecem em linhas separadas.")
         ui.caption("Os preços reconhecidos são sugestões do Catálogo atual. Confira o preço combinado e o perfil comercial do cliente no orçamento. Para corrigir um produto, ajuste a mensagem e analise novamente.")
         # Os valores ficam também no estado próprio: esconder a revisão ao editar

@@ -55,13 +55,16 @@ function render(search){
   nodes['product-detail-modal'].querySelector=()=>({focus:noop});
   nodes['product-detail-modal'].querySelectorAll=()=>[];
   const card=make();
+  const cardHandlers={};
+  card.addEventListener=(name,fn)=>{cardHandlers[name]=fn;};
+  card.click=()=>cardHandlers.click();
   card.dataset={product:'bubble-personalizado',productAliases:'bubble-antigo',detailName:'Bubble personalizado',
     detailDescription:'Produto AlphaFest',detailWhatsapp:'https://wa.me/5511999999999',
     detailGallery:'0',detailCategory:'Baloes',detailSubcategory:''};
   const document={getElementById:id=>nodes[id]||null,
     querySelectorAll:sel=>sel.includes('.product-card[data-detail-name]')?[card]:[],
     addEventListener:noop,body:{classList:{add:noop,remove:noop}}};
-  const window={location:{search}};
+  const window={location:{search},addEventListener:noop};
   vm.runInNewContext(code,{document,window,URLSearchParams});
   return nodes;
 }
