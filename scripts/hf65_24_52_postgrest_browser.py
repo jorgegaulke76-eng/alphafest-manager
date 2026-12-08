@@ -38,7 +38,7 @@ HTML = (
     'data-detail-name="Bubble Personalizado de Teste"></article>'
     '<article class="product-card" data-product="caneca-teste" '
     'data-detail-name="Caneca Personalizada de Teste"></article>'
-    '<div id="product-detail-modal">'
+    '<div id="product-detail-modal" data-product="bubble-teste">'
     '<span id="product-detail-name">Bubble Personalizado de Teste</span>'
     '<div class="product-detail-actions">'
     '<a id="cta" target="_blank" rel="noopener" '
@@ -204,9 +204,10 @@ def main() -> None:
                 # vários produtos e permanecer editável antes do envio.
                 page.locator("#afquote-add").click(timeout=7000)
                 page.locator('#afquote-layer .afquote-close').click()
-                page.locator("#product-detail-name").evaluate(
-                    "(el) => { el.textContent = 'Caneca Personalizada de Teste'; }"
-                )
+                page.locator("#product-detail-modal").evaluate("""(modal) => {
+                    modal.dataset.product = 'caneca-teste';
+                    modal.querySelector('#product-detail-name').textContent = 'Caneca Personalizada de Teste';
+                }""")
                 page.locator("#afquote-add").click(timeout=7000)
                 page.locator("#afquote-review").click(timeout=7000)
                 review = page.locator("#afquote-message")
