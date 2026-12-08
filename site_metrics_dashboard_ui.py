@@ -65,6 +65,7 @@ def campaign_link(source: str, medium: str, campaign: str, destination: str) -> 
     """Gera somente URLs internas autorizadas e parâmetros UTM, sem dados pessoais."""
     targets={'Página inicial':'https://alphafest.com.br/',
              'Para Empresas':'https://alphafest.com.br/empresas/',
+             'Balões personalizados':'https://alphafest.com.br/baloes-personalizados/',
              'Novidades & Ofertas':'https://alphafest.com.br/novidades/'}
     base=targets.get(destination,targets['Página inicial'])
     def safe(v, limit=80):
@@ -300,10 +301,10 @@ def render_dashboard(st, pd, summary: dict, friendly_name: Callable[[str], str])
             st.markdown('**Criar link para divulgação**')
             col_a,col_b=st.columns(2)
             with col_a:
-                origem=st.selectbox('Canal de divulgação', ['instagram','facebook','google','whatsapp','tiktok','youtube','pinterest','outro'],key='hf37_canal')
-                destino=st.selectbox('Página de destino', ['Página inicial','Para Empresas','Novidades & Ofertas'],key='hf37_destino')
+                origem=st.selectbox('Canal de divulgação', ['instagram','facebook','google','google-perfil','whatsapp','tiktok','youtube','pinterest','outro'],key='hf37_canal')
+                destino=st.selectbox('Página de destino', ['Página inicial','Para Empresas','Balões personalizados','Novidades & Ofertas'],key='hf37_destino')
             with col_b:
-                meio=st.selectbox('Tipo de divulgação', ['social','post','stories','bio','mensagem','cpc','email'],key='hf37_meio')
+                meio=st.selectbox('Tipo de divulgação', ['social','post','stories','bio','mensagem','cpc','email','organic'],key='hf37_meio')
                 nome=st.text_input('Nome da campanha (sem informações pessoais)',value='natal-2026',max_chars=120,key='hf37_nome')
             if not nome.strip():
                 st.warning('Informe um nome de campanha para gerar o link.')

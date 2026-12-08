@@ -17,6 +17,8 @@ from unittest.mock import Mock, patch
 
 import cloud_db
 import manager_workflow_hf53 as workflow
+from site_quote_import_service import SOURCE_PREFIX
+from site_quote_origin import ler_origem, proposta_da_solicitacao
 from relacionamentos_service import localizar_cliente_comercial, localizar_cliente_orcamento
 
 
@@ -27,7 +29,7 @@ FREE = "✍️ Cliente novo / digitar manualmente"
 TODAY = date(2026, 11, 25)
 HELPERS = (
     "_hf54_pode_importar_site", "_hf54_carregar_catalogo_importacao",
-    "_hf54_abrir_rascunho_importado", "_hf54_identificacao_importada",
+    "_hf54_abrir_rascunho_importado", "_origem_site_no_rascunho", "_hf54_identificacao_importada",
     "_hf54_cliente_do_formulario", "_hf54_mostrar_origem_orcamento",
     "_hf53_processar_abertura_pendente", "_hf53_registrar_abertura_origem",
     "_orcamento_campos_cliente", "_orcamento_autopreencher_cliente_por_nome",
@@ -126,6 +128,8 @@ class ImportIntegrationTest(unittest.TestCase):
 
         self.env = {
             "st": self.ui, "copy": SimpleNamespace(deepcopy=deepcopy),
+            "_SITE_QUOTE_SOURCE_PREFIX": SOURCE_PREFIX,
+            "ler_origem": ler_origem, "proposta_da_solicitacao": proposta_da_solicitacao,
             "datetime": __import__("datetime").datetime,
             "_cloud_db": self.cloud, "_workflow_hf53": workflow,
             "ORCAMENTO_CLIENTE_LIVRE": FREE,
@@ -176,6 +180,37 @@ class ImportIntegrationTest(unittest.TestCase):
         self.assertEqual(pending["dados"]["itens"][0]["especificacoes"], "Nome Ana")
         self.assertEqual(self.ui.navigation, [])
         self.forbidden.assert_not_called()
+
+    def test_reimportar_codigo_com_proposta_existente_preserva_revisao(self):
+        data = received()
+        data["observacoes"] += "\nCódigo do site: AF-ABCDEF0123456789 | baloes | google | af-baloes"
+        data["origem_site"] = ler_origem(data["observacoes"])
+        self.cloud.load_document_confirmed.return_value = [
+            {"numero_proposta": "PROP-1", "origem_site": data["origem_site"]},
+        ]
+        for anna in (False, True):
+            with self.subTest(anna=anna):
+                self.anna = anna
+                self.assertFalse(self.call("_hf54_abrir_rascunho_importado", data))
+                self.assertNotIn(workflow.PENDING_KEY, self.state)
+                self.assertIn("já tem uma proposta", self.ui.messages[-1])
+        self.forbidden.assert_not_called()
+
+    def test_reimportar_codigo_do_rascunho_aberto_preserva_itens_editados(self):
+        data = received()
+        data["observacoes"] += "\nCódigo do site: AF-ABCDEF0123456789 | empresas | direto | -"
+        data["origem_site"] = ler_origem(data["observacoes"])
+        for anna in (False, True):
+            with self.subTest(anna=anna):
+                self.anna = anna
+                prefixo, itens_key, _ = self.quote_keys()
+                self.state[prefixo + "observacoes"] = data["observacoes"]
+                self.state[itens_key] = [{"produto": "Editado", "quantidade": 9}]
+                self.assertFalse(self.call("_hf54_abrir_rascunho_importado", data))
+                self.assertNotIn(workflow.PENDING_KEY, self.state)
+                self.assertEqual(self.state[itens_key][0]["quantidade"], 9)
+                self.assertIn("já está no orçamento aberto", self.ui.messages[-1])
+        self.cloud.load_document_confirmed.assert_not_called()
 
     def test_pending_import_cannot_be_overwritten_by_second_click(self):
         self.call("_hf54_abrir_rascunho_importado", received())

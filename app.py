@@ -364,7 +364,12 @@ from atendimento_descarte_hf62 import (
 from executive_center import renderizar_centro_executivo
 from pedido_resumo import resumo_produtos_pedido
 import manager_workflow_hf53 as _workflow_hf53
+from site_quote_import_service import SOURCE_PREFIX as _SITE_QUOTE_SOURCE_PREFIX
 from site_quote_import_ui import renderizar_importacao as _hf54_renderizar_importacao
+from site_quote_origin import (
+    SolicitacaoJaSalva, inserir_proposta_site, ler_origem, proposta_da_solicitacao,
+    resumo_propostas_site,
+)
 import proposal_duplicate_ui_hf55 as _duplicidades_hf55
 import proposal_review_ui_hf56 as _revisao_hf56
 import proposal_draft_service_hf57 as _rascunho_hf57
@@ -4658,6 +4663,33 @@ def _hf54_carregar_catalogo_importacao():
     return dados
 
 
+def _origem_site_no_rascunho(mensagem):
+    if isinstance(mensagem, str) and mensagem.startswith(_SITE_QUOTE_SOURCE_PREFIX):
+        return ler_origem(mensagem)
+    return {}
+
+
+def _adicionar_proposta_site(dados):
+    """Revalida o código em cada tentativa do compare-and-swap."""
+    mensagem_erro = "Não foi possível confirmar o salvamento. Verifique a conexão e o Histórico. O rascunho foi mantido."
+    if not _cloud_db or not _cloud_db.online_configured():
+        return False, mensagem_erro
+    try:
+        ok, _, _ = _cloud_db.mutate_document(
+            "historico_orcamentos", ARQUIVO_HISTORICO, [],
+            lambda historico: inserir_proposta_site(historico, dados),
+        )
+    except SolicitacaoJaSalva:
+        return False, "Este código do site já tem uma proposta. Confira a proposta existente no Histórico."
+    finally:
+        invalidate_document_cache("historico_orcamentos")
+    if not ok:
+        return False, mensagem_erro
+    st.session_state.pop("_thu_i7_analise", None)
+    st.session_state.pop("_thu_i7_periodo_analisado", None)
+    return True, ""
+
+
 def _hf54_abrir_rascunho_importado(dados):
     """Enfileira a abertura; o renderer conclui o próprio estado antes do rerun."""
     if not _hf54_pode_importar_site():
@@ -4665,10 +4697,29 @@ def _hf54_abrir_rascunho_importado(dados):
         return False
     preparados = dict(dados)
     preparados["_hf54_importacao_site"] = True
+    anna = usuario_em_operacao_protegida(obter_usuario_atual())
+    origem = dados.get("origem_site")
+    if origem:
+        codigo = origem["codigo"]
+        chave = "anna_modal_observacoes" if anna else "form_observacoes"
+        itens_key = "anna_modal_itens" if anna else "temp_itens"
+        if (st.session_state.get(itens_key)
+                and _origem_site_no_rascunho(st.session_state.get(chave)).get("codigo") == codigo):
+            st.warning("Este código já está no orçamento aberto. Continue a edição do rascunho atual.")
+            return False
+        try:
+            historico = _cloud_db.load_document_confirmed("historico_orcamentos", [])
+            existente = proposta_da_solicitacao(historico, codigo)
+        except Exception:
+            st.warning("O Histórico está indisponível para conferir este código. Sua revisão foi preservada.")
+            return False
+        if existente is not None:
+            st.warning("Este código do site já tem uma proposta. Confira a proposta existente no Histórico.")
+            return False
     try:
         _workflow_hf53.solicitar_abertura(
             st.session_state, "novo_orcamento", preparados,
-            anna=usuario_em_operacao_protegida(obter_usuario_atual()),
+            anna=anna,
         )
     except ValueError as erro:
         st.warning(str(erro))
@@ -4882,6 +4933,12 @@ def _hf57_preservar_pendencias_apos_salvar(*, anna=False):
     contador = "anna_modal_item_key" if anna else "form_key"
     st.session_state[contador] = int(st.session_state.get(contador, 0)) + 1
     st.session_state.pop(f"_hf53_edicao_{perfil}", None)
+    observacoes_key = "anna_modal_observacoes" if anna else "form_observacoes"
+    observacoes = st.session_state.get(observacoes_key)
+    if observacoes and "Código do site:" in observacoes and _origem_site_no_rascunho(observacoes):
+        st.session_state[observacoes_key] = "\n".join(
+            linha for linha in observacoes.splitlines() if not linha.strip().startswith("Código do site:")
+        ).rstrip()
     origem = "_anna_hf53" if anna else ""
     st.session_state[origem + "_atendimento_origem_id"] = ""
     st.session_state[origem + "_projeto_origem_id"] = ""
@@ -19095,29 +19152,33 @@ def _anna_salvar_proposta(dados, numero_original=None):
         usuario="Anna",
     )
 
-    historico = carregar_historico(force_refresh=True)
-    if not isinstance(historico, list):
-        historico = []
-
-    if numero_original:
-        encontrado = False
-        for indice, proposta_existente in enumerate(historico):
-            if proposta_existente.get("numero_proposta") == numero_original:
-                historico[indice] = dados
-                encontrado = True
-                break
-        if not encontrado:
-            return False, f"A proposta {numero_original} não foi encontrada para atualização."
+    if not numero_original and st.session_state.get("_hf54_cliente_importado_anna"):
+        origem = _origem_site_no_rascunho(dados.get("briefing_origem"))
+        if origem:
+            dados["origem_site"] = origem
+    if not numero_original and dados.get("origem_site"):
+        ok, mensagem = _adicionar_proposta_site(dados)
+        if not ok:
+            return False, mensagem
     else:
-        # Não remove uma proposta válida por engano. Como o número é único, basta inserir.
-        historico.insert(0, dados)
+        historico = carregar_historico(force_refresh=True)
+        if not isinstance(historico, list):
+            historico = []
 
-    salvou_online = salvar_historico_completo(historico)
-    if not salvou_online:
-        return False, (
-            "O banco online não confirmou o salvamento. Os dados continuam na janela. "
-            "Verifique a conexão e clique em Salvar novamente."
-        )
+        if numero_original:
+            for indice, proposta_existente in enumerate(historico):
+                if proposta_existente.get("numero_proposta") == numero_original:
+                    historico[indice] = dados
+                    break
+            else:
+                return False, f"A proposta {numero_original} não foi encontrada para atualização."
+        else:
+            historico.insert(0, dados)
+        if not salvar_historico_completo(historico):
+            return False, (
+                "O banco online não confirmou o salvamento. Os dados continuam na janela. "
+                "Verifique a conexão e clique em Salvar novamente."
+            )
 
     # Confirma o conteúdo gravado, não apenas a existência do número.
     confirmado = False
@@ -29861,6 +29922,19 @@ if pagina_atual == "site":
             _renderizar_metricas_site_hf52_1_hf3_auto = st.fragment(run_every="30s")(_renderizar_metricas_site_hf52_1_hf3)
             _renderizar_metricas_site_hf52_1_hf3_auto()
 
+        if usuario_pode_ver_aba("historico"):
+            with st.expander("Propostas de Balões e Empresas", expanded=False):
+                st.caption("Propostas salvas com código do site. O canal acompanha a mensagem do WhatsApp.")
+                try:
+                    _propostas_site = resumo_propostas_site(_cloud_db.load_document_confirmed("historico_orcamentos", []))
+                except Exception:
+                    st.warning("Não foi possível conferir o Histórico online agora.")
+                else:
+                    if _propostas_site:
+                        st.dataframe(pd.DataFrame(_propostas_site), hide_index=True, width="stretch")
+                    else:
+                        st.info("As propostas com código do site aparecerão aqui depois de salvas.")
+
     # HF59 — Central do Site simplificada: somente métricas + fluxo real de atualização/publicação.
     st.divider()
     st.markdown("### 🚀 Atualizar o site")
@@ -32705,7 +32779,11 @@ if pagina_atual == "novo_orcamento":
             if not _hf55_validar_conferencia(rascunho_hf55, numero_original=st.session_state.editar_numero):
                 rerun_na_aba("novo_orcamento")
                 st.stop()
-            numero = st.session_state.editar_numero or f"PROP-{agora_local().strftime('%Y%m%d%H%M%S')}"
+            origem_site = {}
+            if not st.session_state.editar_numero and st.session_state.get("_hf54_cliente_importado_jorge"):
+                origem_site = _origem_site_no_rascunho(st.session_state.get("form_observacoes"))
+            formato_numero = "%Y%m%d%H%M%S%f" if origem_site else "%Y%m%d%H%M%S"
+            numero = st.session_state.editar_numero or f"PROP-{agora_local().strftime(formato_numero)}"
             antigo = {}
             if st.session_state.editar_numero:
                 antigo = next((p for p in carregar_historico() if p.get("numero_proposta") == numero), {})
@@ -32758,15 +32836,19 @@ if pagina_atual == "novo_orcamento":
             }
 
             registrar_evento_proposta(dados, "Proposta atualizada" if st.session_state.editar_numero else "Proposta criada")
+            mensagem_erro_site = ""
             if st.session_state.editar_numero:
                 ok_salvar_hf56 = atualizar_proposta(numero, dados)
+            elif origem_site:
+                dados["origem_site"] = origem_site
+                ok_salvar_hf56, mensagem_erro_site = _adicionar_proposta_site(dados)
             else:
                 h = carregar_historico(force_refresh=True)
                 h.insert(0, dados)
                 ok_salvar_hf56 = salvar_historico_completo(h)
 
             if not ok_salvar_hf56:
-                st.error("Não foi possível confirmar o salvamento da proposta. O rascunho foi mantido; confira a conexão e o Histórico antes de tentar novamente.")
+                st.error(mensagem_erro_site or "Não foi possível confirmar o salvamento da proposta. O rascunho foi mantido; confira a conexão e o Histórico antes de tentar novamente.")
                 st.stop()
 
             _revisao_hf56.limpar_revisao(st.session_state, "hf56_jorge")

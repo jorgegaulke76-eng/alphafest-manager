@@ -72,6 +72,18 @@ def inject_tracking(page: str, *, enabled: bool = True) -> str:
     try{let v=storage.getItem(key); if(v) return v; v=(crypto&&crypto.randomUUID)?crypto.randomUUID():String(Date.now())+'-'+Math.random().toString(16).slice(2); storage.setItem(key,v); return v;}catch(e){return '';}
   }
   function clip(v,n){return String(v||'').replace(/\s+/g,' ').trim().slice(0,n);}
+  function pathOnly(value) { return clip(String(value || '').split(/[?#]/, 1)[0], 300); }
+  function utmLabel(value, size) {
+    const label = String(value || '').trim();
+    return /^[a-z0-9_-]+$/i.test(label) && !/\d{8,}/.test(label.replace(/[-_]/g, ''))
+      ? label.slice(0, size) : '';
+  }
+  function referrerOrigin() {
+    try {
+      const ref = new URL(document.referrer);
+      return ['https:', 'http:'].includes(ref.protocol) ? ref.origin : '';
+    } catch (_) { return ''; }
+  }
   function browserName(){
     const ua=navigator.userAgent||'';
     if(/Edg\//.test(ua)) return 'Edge';
@@ -89,7 +101,7 @@ def inject_tracking(page: str, *, enabled: bool = True) -> str:
   }
   function sourceName(){
     const params=new URLSearchParams(location.search);
-    const utm=clip(params.get('utm_source'),120);
+    const utm=utmLabel(params.get('utm_source'),120);
     if(utm) return utm;
     const raw=document.referrer||'';
     if(!raw) return 'Direto';
@@ -109,12 +121,12 @@ def inject_tracking(page: str, *, enabled: bool = True) -> str:
   const clientId=uid(localStorage,'af_client_id_v1');
   const sessionId=uid(sessionStorage,'af_session_id_v1');
   let entryPath='';
-  try{entryPath=sessionStorage.getItem('af_entry_path_v1')||'';if(!entryPath){entryPath=location.pathname+location.search+location.hash;sessionStorage.setItem('af_entry_path_v1',entryPath);}}catch(e){entryPath=location.pathname;}
+  try{entryPath=sessionStorage.getItem('af_entry_path_v1')||'';if(!entryPath){entryPath=location.pathname;sessionStorage.setItem('af_entry_path_v1',entryPath);}}catch(e){entryPath=location.pathname;}
   const qs=new URLSearchParams(location.search);
   const baseMeta={
     device_type:deviceType(), browser:browserName(), traffic_source:sourceName(),
-    utm_source:clip(qs.get('utm_source'),120), utm_medium:clip(qs.get('utm_medium'),120), utm_campaign:clip(qs.get('utm_campaign'),180),
-    entry_path:clip(entryPath,300)
+    utm_source:utmLabel(qs.get('utm_source'),120), utm_medium:utmLabel(qs.get('utm_medium'),120), utm_campaign:utmLabel(qs.get('utm_campaign'),180),
+    entry_path:pathOnly(entryPath)
   };
   // HF65.24.32: nunca bloquear a medição à espera de geolocalização.
   // A consulta geográfica é opcional; os cliques para WhatsApp precisam
@@ -128,7 +140,7 @@ def inject_tracking(page: str, *, enabled: bool = True) -> str:
   }catch(e){}
   function send(type, product, context){
     const payload=Object.assign({},baseMeta,geoCache,{
-      event_type:type,product_name:clip(product,180),page_path:clip(location.pathname+location.hash,300),referrer:clip(document.referrer,500),
+      event_type:type,product_name:clip(product,180),page_path:pathOnly(location.pathname),referrer:clip(referrerOrigin(),500),
       client_id:clientId,session_id:sessionId,event_context:clip(context,80)
     });
     const headers={'apikey':CFG.key,'Content-Type':'application/json','Prefer':'return=minimal'};
@@ -147,7 +159,7 @@ def inject_tracking(page: str, *, enabled: bool = True) -> str:
   function scheduleSearch(value){
     clearTimeout(searchTimer);
     const term=clip(value,180);
-    if(term.length<2) return;
+    if(term.length<2 || /@|(?:https?:\/\/|www\.)/i.test(term) || /^\+?[\d\s().-]+$/.test(term)) return;
     searchTimer=setTimeout(function(){
       const key=term.toLocaleLowerCase('pt-BR');
       if(key===lastSearch) return;
@@ -469,6 +481,7 @@ def _technical_page_path(value: Any) -> bool:
 def _page_friendly_name(path: str) -> str:
     p = _normalized_page_path(path)
     known = {'/': 'Página inicial', '/contato/': 'Contato', '/empresas/': 'Para Empresas',
+             '/baloes-personalizados/': 'Balões personalizados',
              '/novidades/': 'Novidades & Ofertas', '/dicas/': 'Dicas & Inspirações',
              '/produtos/': 'Produtos', '/galeria/': 'Galeria', '/quem-somos/': 'Quem Somos',
              '/servicos/': 'Serviços', '/categorias/': 'Categorias'}

@@ -14,6 +14,7 @@ import re
 from collections.abc import Mapping
 
 from catalogo_orcamento_service import aliases_catalogo_atomicos, normalizar_identidade_produto
+from site_quote_origin import ler_origem
 
 
 MAX_TEXT_LENGTH = 100_000
@@ -182,6 +183,10 @@ def analisar_mensagem(texto, catalogo):
         return result
 
     lines = texto.replace("\r\n", "\n").replace("\r", "\n").split("\n")
+    origem = ler_origem(texto)
+    if origem:
+        result["origem_site"] = origem
+        lines = ["" if line.strip().startswith("Código do site:") else line for line in lines]
     # O fecho padrão não faz parte da personalização. Texto acrescentado após
     # ele continua preservado nas observações gerais e no original completo.
     footer = max((i for i, line in enumerate(lines) if line.strip() == SITE_END), default=len(lines))
@@ -306,4 +311,5 @@ def preparar_rascunho(analise, itens_revisados, *, cliente="", whatsapp="", even
         "cliente": str(cliente or "").strip(), "whatsapp": str(whatsapp or "").strip(),
         "evento": str(evento or "").strip(), "itens": itens,
         "observacoes": SOURCE_PREFIX + original,
+        **({"origem_site": origem} if (origem := ler_origem(original)) else {}),
     }
