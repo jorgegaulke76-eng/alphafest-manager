@@ -69,6 +69,7 @@ from site_galeria_service import resumir_galeria_site as _site_resumir_galeria
 from site_staging_service import gerar_pacote_staging as _site_gerar_pacote_staging, resumo_staging as _site_resumo_staging
 from site_cutover_service import gerar_kit_pre_virada as _site_gerar_kit_pre_virada, resumo_pre_virada as _site_resumo_pre_virada
 from site_production_service import gerar_pacote_producao as _site_gerar_pacote_producao, resumo_producao as _site_resumo_producao
+from site_preview_hf280_service import gerar_preview_grafica_hf280 as _site_preview_grafica_hf280
 from site_adsense_service import DEFAULT_ADSENSE_CONFIG as _site_adsense_default, normalize_adsense_config as _site_adsense_normalize, normalizar_publisher_id as _site_adsense_normalizar_id
 from site_dicas_multicanal_service import DEFAULT_DICAS as _site_dicas_default, normalize_dicas as _site_dicas_normalize, youtube_export_text as _site_youtube_export_text
 from site_posts_service import normalize as _site_posts_normalize
@@ -30414,6 +30415,22 @@ if pagina_atual == "site":
 
     html_preview_hf59 = st.session_state.get("site_hf59_html_preview", "")
     if html_preview_hf59:
+        _pagina_em_preview_hf280 = st.radio(
+            "Página para conferir",
+            ["🏠 Página inicial", "🖨️ Gráfica rápida"],
+            horizontal=True,
+            key="site_hf280_pagina_preview",
+        )
+        _html_exibicao_hf280 = (
+            _site_preview_grafica_hf280(
+                html_preview_hf59,
+                _site_payload_hf53["catalogo"],
+                _site_payload_hf53["empresa"],
+                imagem_resolver=_catalogo_html_src_imagem,
+            )
+            if _pagina_em_preview_hf280 == "🖨️ Gráfica rápida"
+            else html_preview_hf59
+        )
         modo_preview_hf59 = st.radio(
             "Visualização",
             ["🖥️ Desktop", "📱 Celular"],
@@ -30423,9 +30440,9 @@ if pagina_atual == "site":
         if modo_preview_hf59 == "📱 Celular":
             _sp1_hf59, _sp2_hf59, _sp3_hf59 = st.columns([1.0, 0.62, 1.0])
             with _sp2_hf59:
-                components.html(html_preview_hf59, height=1160, scrolling=True)
+                components.html(_html_exibicao_hf280, height=1160, scrolling=True)
         else:
-            components.html(html_preview_hf59, height=1080, scrolling=True)
+            components.html(_html_exibicao_hf280, height=1080, scrolling=True)
 
         with st.container(border=True):
             st.markdown("#### 🚀 Publicar site")
@@ -30572,7 +30589,7 @@ if pagina_atual == "site":
                 st.info("✅ Este mesmo conteúdo já foi publicado nesta sessão. Uma nova alteração no Catálogo, Galeria ou Campanha Destaque gerará outra versão.")
 
             _cf_confirmar_hf59 = st.checkbox(
-                f"Conferi a prévia e quero publicar agora {_site_payload_hf53.get('total', 0)} produto(s) + a Galeria selecionada.",
+                f"Conferi as prévias da Home e da Gráfica Rápida e quero publicar agora {_site_payload_hf53.get('total', 0)} produto(s) + a Galeria selecionada.",
                 key="site_hf59_confirmar_publicacao",
             )
             _cf_pode_publicar_hf59 = bool(
