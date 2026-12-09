@@ -1,7 +1,7 @@
 {
-  "version": "20.4.9-I8.13.5-HF53.3-HF8-HF65.24.61-HF284",
-  "created_at": "2026-12-09T20:59:09.784Z",
+  "version": "20.4.9-I8.13.5-HF53.3-HF8-HF65.24.61-HF285",
+  "created_at": "2026-12-09T21:07:04Z",
   "timezone": "America/Sao_Paulo",
-  "description": "HF284: códigos de origem e métricas de orçamento das páginas Topos de Bolo, Papel de Arroz e Impressão 3D; links de campanhas; sem alterar pedidos ou preços.",
-  "source_commit": "301c43740cf5d81cf77817109c8ddbde2d58030b"
+  "description": "HF285: sincronização automática após merge no GitHub.",
+  "source_commit": "e6b9747a5603e8f75d13380e1cd4e702898190f7"
 }
