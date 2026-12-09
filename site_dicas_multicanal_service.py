@@ -242,7 +242,7 @@ def paginas_dicas(data: Any, whatsapp: str = "") -> Dict[str, str]:
     output = {}
     cards = ''.join(f'<div class="card"><h2>{_safe(p["title"])}</h2><p>{_safe(p["summary"])}</p>'
                     f'<a href="/dicas/{p["slug"]}/">Ler guia completo</a></div>' for p in posts)
-    output["dicas/index.html"] = _page(TITULO_SECAO, "Guias práticos sobre festas, balões e personalizados.", DOMINIO+"/dicas/",
+    output["dicas/index.html"] = _page(TITULO_SECAO, "Dicas práticas da AlphaFest em Itatiba para escolher kits festa, balões, lembrancinhas e brindes personalizados com segurança e criatividade.", DOMINIO+"/dicas/",
         f'<h1>{TITULO_SECAO}</h1><p class="lead">Ideias práticas para celebrar, presentear e personalizar.</p><div class="grid">{cards}</div>')
     numero = re.sub(r"\D", "", str(whatsapp or ""))
     if numero and not numero.startswith("55"):
