@@ -7,6 +7,7 @@ from unittest.mock import patch
 
 from site_grafica_hf278_service import grafica_page, _galeria_grafica_hf278, URL_GRAFICA_HF278
 from site_production_service import gerar_pacote_producao
+from site_cloudflare_publish_service import extrair_pacote_publico, criar_manifesto
 
 
 class TestGraficaRapidaHF278(unittest.TestCase):
@@ -70,6 +71,17 @@ class TestGraficaRapidaHF278(unittest.TestCase):
             self.assertIn("<h1>Gráfica rápida e impressos personalizados em Itatiba</h1>", pagina)
             sitemap = z.read("sitemap.xml").decode("utf-8")
             self.assertIn(URL_GRAFICA_HF278, sitemap)
+
+        # HF281: não basta o arquivo existir no ZIP; ele tem que entrar no
+        # manifesto efetivamente enviado ao Worker, senão o Google vê 404.
+        assets, _ = extrair_pacote_publico(pacote)
+        self.assertIn("/grafica-rapida/index.html", assets)
+        self.assertIn(
+            "<h1>Gráfica rápida e impressos personalizados em Itatiba</h1>",
+            assets["/grafica-rapida/index.html"].decode("utf-8"),
+        )
+        manifesto, _ = criar_manifesto(assets)
+        self.assertIn("/grafica-rapida/index.html", manifesto)
 
 
 if __name__ == "__main__":

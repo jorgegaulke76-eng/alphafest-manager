@@ -64,6 +64,16 @@ class IntegridadeZipHF171(unittest.TestCase):
         ):
             extrair_pacote_publico(zip_ficticio([("index.html", "home")]))
 
+    def test_pagina_nova_nao_pode_sumir_do_upload(self):
+        # HF281: uma nova rota no ZIP nunca pode ser descartada silenciosamente.
+        pacote = zip_ficticio(PAGINAS + [
+            ("nova-pagina/index.html", "<h1>Página fictícia</h1>"),
+        ])
+        with self.assertRaisesRegex(
+            CloudflarePublishError, "páginas ausentes do upload"
+        ):
+            extrair_pacote_publico(pacote)
+
     def test_zip_corrompido_continua_bloqueado(self):
         with self.assertRaises(CloudflarePublishError):
             extrair_pacote_publico(b"nao e zip")
