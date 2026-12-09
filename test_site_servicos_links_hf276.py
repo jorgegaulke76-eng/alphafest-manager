@@ -52,17 +52,20 @@ class TestLinksServicosHF276(unittest.TestCase):
     def test_home_servicos_paginados_quando_guia_publicado(self):
         cards, html = self._cards(True)
         self.assertEqual(len(cards), len(SERVICOS_PADRAO))
-        self.assertEqual(len(cards), 8)
+        self.assertEqual(len(cards), 10)
         self.assertEqual(
             {link for c in cards for link in c["hrefs"]},
             {
                 "/baloes-personalizados/",
                 "/empresas/",
                 "/grafica-rapida/",
+                "/topos-de-bolo/",
+                "/papel-de-arroz/",
+                "/impressao-3d/",
                 "/dicas/como-escolher-e-montar-um-kit-festa-personalizado/",
             },
         )
-        self.assertEqual(sum(len(c["hrefs"]) for c in cards), 4)
+        self.assertEqual(sum(len(c["hrefs"]) for c in cards), 7)
         self.assertIn('class="service-action"', html)
         self.assertIn('Conhecer balões personalizados', html)
         self.assertIn('Ver brindes para empresas', html)
@@ -72,16 +75,17 @@ class TestLinksServicosHF276(unittest.TestCase):
     def test_guia_kit_nao_publicado_nao_cria_link_quebrado(self):
         cards, html = self._cards(False)
         hrefs = [link for c in cards for link in c["hrefs"]]
-        self.assertEqual(len(hrefs), 3)
+        self.assertEqual(len(hrefs), 6)
         self.assertNotIn(
             "/dicas/como-escolher-e-montar-um-kit-festa-personalizado/",
             hrefs,
         )
-        self.assertEqual(sum(len(c["hrefs"]) for c in cards), 3)
+        self.assertEqual(sum(len(c["hrefs"]) for c in cards), 6)
         self.assertEqual(len(cards), len(SERVICOS_PADRAO))
         self.assertIn('Kits &amp; composição de festa', html)
         self.assertEqual({k for k in _ATALHOS_SERVICOS_HF276}, {
-            "baloes_decoracao.webp", "brindes_personalizados.webp", "kits_festa.webp", "grafica_rapida.webp"
+            "baloes_decoracao.webp", "brindes_personalizados.webp", "kits_festa.webp", "grafica_rapida.webp",
+            "category:personalizados.webp", "category:papel_arroz.webp", "impressao_3d.webp"
         })
 
     def test_gerador_usa_versao_publicada_e_mantem_css_acessivel(self):

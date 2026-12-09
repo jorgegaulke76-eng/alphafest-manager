@@ -12,6 +12,13 @@ def quote_form_script(telefone: str, pagina: str) -> str:
 (() => {
   const config = __CONFIG__;
   const form = document.getElementById('corp-form');
+  const tipo = ({
+    empresas: {intro: 'Olá, AlphaFest! Gostaria de um orçamento empresarial.', produto: 'Orçamento corporativo'},
+    baloes: {intro: 'Olá, AlphaFest! Gostaria de um orçamento de balões personalizados.', produto: 'Orçamento de balões'},
+    'topos-de-bolo': {intro: 'Olá, AlphaFest! Gostaria de um orçamento de topo de bolo personalizado.', produto: 'Orçamento de topo de bolo'},
+    'papel-de-arroz': {intro: 'Olá, AlphaFest! Gostaria de um orçamento de papel de arroz para bolo.', produto: 'Orçamento de papel de arroz'},
+    'impressao-3d': {intro: 'Olá, AlphaFest! Gostaria de um orçamento de impressão 3D personalizada.', produto: 'Orçamento de impressão 3D'}
+  })[config.pagina] || {intro: 'Olá, AlphaFest! Gostaria de um orçamento de balões personalizados.', produto: 'Orçamento de balões'};
   let mensagemAnterior = '';
   let referencia = '';
   form.addEventListener('submit', (evento) => {
@@ -31,9 +38,7 @@ def quote_form_script(telefone: str, pagina: str) -> str:
       detalhes,
     ].filter(Boolean);
     const linhas = [
-      config.pagina === 'empresas'
-        ? 'Olá, AlphaFest! Gostaria de um orçamento empresarial.'
-        : 'Olá, AlphaFest! Gostaria de um orçamento de balões personalizados.',
+      tipo.intro,
       '',
       '1. ' + valor('corp-item'),
       'Quantidade: ' + valor('corp-qtd'),
@@ -48,7 +53,7 @@ def quote_form_script(telefone: str, pagina: str) -> str:
     if (referencia) linhas.push('', referencia);
     window.dispatchEvent(new CustomEvent('alphafest:metric', {detail: {
       type: 'whatsapp_click',
-      product: config.pagina === 'empresas' ? 'Orçamento corporativo' : 'Orçamento de balões',
+      product: tipo.produto,
       context: config.pagina,
     }}));
     const url = 'https://wa.me/' + config.telefone + '?text=' + encodeURIComponent(linhas.join('\n'));

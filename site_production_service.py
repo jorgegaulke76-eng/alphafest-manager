@@ -18,6 +18,7 @@ from site_dicas_multicanal_service import paginas_dicas
 from site_posts_service import archive_pages
 from site_corporativo_service import balloons_page, corporate_page
 from site_grafica_hf278_service import grafica_page
+from site_especialidades_hf283_service import ESPECIALIDADES_HF283, especialidade_page
 from site_quote_origin import inject_quote_origin
 from site_favicon_service import favicon_assets, with_favicon
 from site_pwa_service import inject_pwa, pwa_assets
@@ -253,6 +254,15 @@ def gerar_pacote_producao(
         grafica_page(dicas_whatsapp, html_publico, produtos=corporate_products,
                      imagem_resolver=corporate_image_resolver), html_publico,
     )
+    # HF283: paginas próprias das três especialidades, com fotos do
+    # catálogo aprovado e orçamento sob consulta.
+    for slug in ESPECIALIDADES_HF283:
+        paginas[f"{slug}/index.html"] = _rastreador_pagina_interna(
+            especialidade_page(slug, dicas_whatsapp, html_publico,
+                               produtos=corporate_products,
+                               imagem_resolver=corporate_image_resolver),
+            html_publico,
+        )
     guias_baloes = (
         "dicas/baloes-bubble-conheca-os-modelos-e-descubra-qual-escolher/index.html",
         "dicas/arco-de-baloes-tradicional-ou-desconstruido/index.html",

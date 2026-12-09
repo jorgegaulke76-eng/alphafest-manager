@@ -2,7 +2,7 @@
 import unittest
 from unittest.mock import patch
 
-from site_preview_hf280_service import gerar_preview_grafica_hf280
+from site_preview_hf280_service import gerar_preview_grafica_hf280, gerar_preview_especialidade_hf283
 
 
 class TestPreviewGraficaHF280(unittest.TestCase):
@@ -38,6 +38,21 @@ class TestPreviewGraficaHF280(unittest.TestCase):
             )
         self.assertIn("ADESIVO 4CM", pagina)
         self.assertIn('href="/?produto=adesivo-4cm"', pagina)
+
+    def test_as_tres_especialidades_possuem_preview_antes_de_publicar(self):
+        for slug, nome in (
+            ("topos-de-bolo", "TOPOS DE BOLO"),
+            ("papel-de-arroz", "PAPEL DE ARROZ"),
+            ("impressao-3d", "IMPRESSÃO 3D"),
+        ):
+            with self.subTest(slug=slug):
+                pagina = gerar_preview_especialidade_hf283(
+                    self.shell, [], {"whatsapp_catalogo": "11972949533"}, slug
+                )
+                self.assertIn("PRÉVIA INTERNA · " + nome + " · NÃO PUBLICADA", pagina)
+                self.assertIn("Marca AlphaFest", pagina)
+                self.assertIn('href="https://alphafest.com.br/' + slug + '/"', pagina)
+                self.assertIn('id="corp-form"', pagina)
 
     def test_nao_gera_preview_sem_home(self):
         self.assertEqual(gerar_preview_grafica_hf280("", [], {}), "")

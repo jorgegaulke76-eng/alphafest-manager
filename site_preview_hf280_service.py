@@ -8,6 +8,7 @@ from __future__ import annotations
 from typing import Any, Callable
 
 from site_grafica_hf278_service import grafica_page
+from site_especialidades_hf283_service import ESPECIALIDADES_HF283, especialidade_page
 
 
 def gerar_preview_grafica_hf280(
@@ -35,3 +36,26 @@ def gerar_preview_grafica_hf280(
         'PRÉVIA INTERNA · GRÁFICA RÁPIDA · NÃO PUBLICADA</div>'
     )
     return pagina.replace("<body>", "<body>" + aviso, 1)
+
+
+def gerar_preview_especialidade_hf283(
+    html_home: str, catalogo: Any, empresa: Any, slug: str, *,
+    imagem_resolver: Callable[[str], str] | None = None,
+) -> str:
+    """Exibe a mesma página de produção sem modificar catálogo ou publicar."""
+    if slug not in ESPECIALIDADES_HF283:
+        raise ValueError("Especialidade desconhecida na prévia.")
+    if not isinstance(html_home, str) or not html_home.strip():
+        return ""
+    dados = empresa if isinstance(empresa, dict) else {}
+    telefone = str(dados.get("whatsapp_catalogo") or dados.get("celular") or "").strip()
+    page = especialidade_page(slug, telefone, html_home,
+                              produtos=catalogo, imagem_resolver=imagem_resolver)
+    aviso = (
+        '<div role="status" class="afsp-preview-only" '
+        'style="position:relative;z-index:1000;padding:10px 18px;'
+        'background:#075a9c;color:#fff;text-align:center;font-weight:700">'
+        'PRÉVIA INTERNA · ' + ESPECIALIDADES_HF283[slug]["label"].upper()
+        + ' · NÃO PUBLICADA</div>'
+    )
+    return page.replace("<body>", "<body>" + aviso, 1)
