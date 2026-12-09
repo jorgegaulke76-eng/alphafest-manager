@@ -1,10 +1,12 @@
 import io
+import re
 import unittest
 from zipfile import ZipFile
 from unittest.mock import Mock, patch
 
 import cloud_db
 from proposal_status_service import aplicar_status_na_proposta
+from site_cloudflare_publish_service import criar_manifesto, extrair_pacote_publico
 from site_production_service import gerar_pacote_producao
 from site_quote_import_service import SITE_END, analisar_mensagem, preparar_rascunho
 from site_quote_origin import SolicitacaoJaSalva, inserir_proposta_site, ler_origem, resumo_propostas_site
@@ -17,8 +19,21 @@ CATALOGO = [{"Nome": "Caneca", "CatalogoId": "caneca", "Preco": 20, "Ativo": Tru
 
 class SolicitacaoSiteTest(unittest.TestCase):
     def test_pacote_publica_os_dois_formularios_com_o_codigo_do_site(self):
-        home = '<!doctype html><html><head><title>AlphaFest</title></head><body></body></html>'
-        pacote = gerar_pacote_producao(home, dicas_whatsapp="5500000000000")
+        home = (
+            '<!doctype html><html><head><title>AlphaFest</title></head><body>'
+            '<footer>AlphaFest</footer></body></html>'
+        )
+        versao = "20.4.9-I8.13.5-HF53.3-HF8-HF65.24.61-HF262"
+        pacote = gerar_pacote_producao(home, dicas_whatsapp="5500000000000", versao_manager=versao)
+        assets, _ = extrair_pacote_publico(pacote)
+        manifesto, _ = criar_manifesto(assets)
+        for rota in ("/index.html", "/baloes-personalizados/index.html", "/empresas/index.html"):
+            self.assertIn(rota, manifesto)
+            pagina_html = assets[rota].decode()
+            self.assertEqual(pagina_html.count('id="af-site-release"'), 1)
+            rodape = re.search(r"<footer\b.*?</footer>", pagina_html, re.S)
+            self.assertIsNotNone(rodape)
+            self.assertIn(f"Versão da publicação {versao}", rodape.group())
         with ZipFile(io.BytesIO(pacote)) as arquivos:
             sitemap = arquivos.read("sitemap.xml").decode()
             for pagina, caminho in (("baloes", "baloes-personalizados"), ("empresas", "empresas")):
