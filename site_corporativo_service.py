@@ -222,8 +222,10 @@ def balloons_page(telefone: str, shell: str) -> str:
     seletor = ''.join(f'<option>{html.escape(opcao)}</option>' for opcao in opcoes)
     imagem = _asset_data_uri("bubble_personalizado.jpg")
     foto = (
+        '<figure class="af-baloes-moldura">'
         f'<img class="af-baloes-foto" src="{imagem}" width="900" height="1600" '
         'alt="Balão Bubble transparente personalizado, com base de balões roxos">'
+        '</figure>'
     ) if imagem else ""
     pagina = f'''<!doctype html>
 <html lang="pt-BR">
@@ -241,7 +243,10 @@ def balloons_page(telefone: str, shell: str) -> str:
 .af-baloes h2 {{color:#065ea9;font-size:1.25rem;margin:0 0 10px}}
 .af-baloes-grid {{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:22px;margin-top:24px}}
 .af-baloes-grid section {{min-width:0;border:1px solid #d7e9f6;border-radius:16px;padding:20px;background:#f5fbff}}
-.af-baloes-foto {{display:block;width:100%;max-width:270px;height:auto;margin-inline:auto}}
+.af-baloes-moldura {{width:100%;max-width:332px;margin:12px auto 16px;padding:5px;
+border:1px solid #d7e9f6;border-radius:16px;background:#fff;box-shadow:0 4px 16px #19354b14}}
+.af-baloes-foto {{display:block;width:100%;height:auto;aspect-ratio:4/5;
+object-fit:cover;object-position:50% 46%;border-radius:11px}}
 .af-baloes form {{display:grid;gap:8px}}
 .af-baloes label {{font-weight:700;margin-top:8px}}
 .af-baloes select,.af-baloes input,.af-baloes textarea {{width:100%;font:inherit;color:inherit;padding:10px;border:1px solid #91adc6;border-radius:8px;background:#fff}}
