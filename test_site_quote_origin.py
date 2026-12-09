@@ -30,6 +30,8 @@ class SolicitacaoSiteTest(unittest.TestCase):
         for rota in ("/index.html", "/baloes-personalizados/index.html", "/empresas/index.html"):
             self.assertIn(rota, manifesto)
             self.assertIn("</footer>", assets[rota].decode())
+        self.assertIn("Repetir pedido anterior / reposição", assets["/empresas/index.html"].decode())
+        self.assertIn("A equipe confirma arte, quantidade, valores e prazo", assets["/empresas/index.html"].decode())
         for rota, conteudo in assets.items():
             if rota.endswith(".html"):
                 with self.subTest(rota=rota):
