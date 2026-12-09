@@ -4,7 +4,7 @@ from unittest import TestCase
 from unittest.mock import Mock, patch
 
 import cloud_db
-from fichas_operacionais import apurar_custo, baixa_liberada, baixas_do_pedido, planejar_baixa
+from fichas_operacionais import acao_na_ficha, apurar_custo, baixa_liberada, baixas_do_pedido, planejar_baixa
 
 
 class FichaOperacionalTests(TestCase):
@@ -22,6 +22,16 @@ class FichaOperacionalTests(TestCase):
         self.assertFalse(baixa_liberada({**self.pedido, "pago": False, "pronto": True}))
         self.assertFalse(baixa_liberada({**self.pedido, "aprovado": False}))
         self.assertFalse(baixa_liberada({**self.pedido, "cancelado_cliente": True}))
+
+    def test_acesso_ao_fluxo_legado_e_permissao_de_leitura_configurada(self):
+        anna = {"abas": ["novo_orcamento", "fluxo"], "acoes": {}}
+        jorge = {**anna, "acoes": {"novo_orcamento": ["criar"]}}
+        for nome, perfil in (("Anna", anna), ("Jorge", jorge)):
+            self.assertTrue(acao_na_ficha(perfil, nome, "novo_orcamento", "criar"))
+            self.assertTrue(acao_na_ficha(perfil, nome, "fluxo", "editar"))
+        self.assertFalse(acao_na_ficha(anna, "Visitante", "fluxo", "editar"))
+        self.assertFalse(acao_na_ficha({**anna, "acoes": {"fluxo": ["visualizar"]}}, "Anna", "fluxo", "editar"))
+        self.assertFalse(acao_na_ficha({**anna, "abas": []}, "Anna", "fluxo", "editar"))
 
     def planejar(self, quantidades, consumos=(), consumo=None):
         return planejar_baixa(

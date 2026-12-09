@@ -4661,9 +4661,15 @@ def _hf54_pode_importar_site():
     return usuario_pode_ver_aba("novo_orcamento") and usuario_pode_acao("novo_orcamento", "criar")
 
 
+def _pode_usar_ficha_operacional(aba, acao):
+    usuario = obter_usuario_atual()
+    perfil = obter_perfil_configurado(usuario)
+    return _fichas_operacionais.acao_na_ficha(perfil, usuario.get("nome"), aba, acao)
+
+
 @st.dialog("Fichas de custo e modelos", width="large")
 def dialog_fichas_custo_piloto():
-    if not _hf54_pode_importar_site():
+    if not _pode_usar_ficha_operacional("novo_orcamento", "criar"):
         return
     pilotos = _fichas_operacionais.PILOTOS
     piloto = st.selectbox("Produto", list(pilotos), format_func=lambda identificador: pilotos[identificador]["titulo"])
@@ -4741,6 +4747,8 @@ def dialog_fichas_custo_piloto():
 
 
 def _hf277_botao_fichas_custo(prefixo):
+    if not _pode_usar_ficha_operacional("novo_orcamento", "criar"):
+        return
     if st.button("Fichas de custo e modelos", key=f"hf277_pilotos_{prefixo}"):
         for chave in list(st.session_state):
             if chave == "_hf277_custos_base" or chave.startswith(("hf277_bubble_", "hf277_caneca_")):
@@ -7054,9 +7062,9 @@ def _i8124_estornar_consumo(consumo_id, motivo, usuario=None):
 
 
 def _hf277_registrar_baixa(numero, itens_revisados, quantidades):
-    usuario = obter_usuario_atual()
-    if not usuario or not usuario_pode_acao("novo_orcamento", "editar", usuario):
+    if not _pode_usar_ficha_operacional("fluxo", "editar"):
         raise ValueError("Seu perfil precisa da permissão de editar pedidos para registrar a baixa.")
+    usuario = obter_usuario_atual()
     estoque = _cloud_db.load_document_confirmed("estoque_db")
     consumos = _cloud_db.load_document_confirmed("consumo_pedidos_db", [])
     historico = _cloud_db.load_document_confirmed("historico_orcamentos", [])
@@ -7088,8 +7096,7 @@ def _hf277_registrar_baixa(numero, itens_revisados, quantidades):
 
 def _hf277_render_ficha_materiais(proposta, prefixo):
     numero = str(proposta.get("numero_proposta") or "").strip()
-    usuario = obter_usuario_atual()
-    if not numero or not usuario or not usuario_pode_acao("novo_orcamento", "editar", usuario):
+    if not numero or not _pode_usar_ficha_operacional("fluxo", "editar"):
         return
     estado = _status_resumo(proposta)
     if estado["encerrada"]:
@@ -26038,7 +26045,7 @@ def renderizar_workspace_anna_isolado():
     if _hf54_pode_importar_site():
         _hf54_renderizar_importacao(st, _hf54_carregar_catalogo_importacao, _hf54_abrir_rascunho_importado, prefixo="hf54_importar_anna")
         _hf57_renderizar_retomada(st, _hf57_abrir_rascunho, prefixo="hf57_retomar_anna")
-        _hf277_botao_fichas_custo("anna")
+    _hf277_botao_fichas_custo("anna")
 
     a1, a2, a3, a4, a5 = st.columns(5)
     if a1.button("💬 Novo atendimento", width="stretch"): dialog_atendimento_anna()
@@ -32639,7 +32646,7 @@ if pagina_atual == "novo_orcamento":
     if _hf54_pode_importar_site():
         _hf54_renderizar_importacao(st, _hf54_carregar_catalogo_importacao, _hf54_abrir_rascunho_importado, prefixo="hf54_importar_jorge")
         _hf57_renderizar_retomada(st, _hf57_abrir_rascunho, prefixo="hf57_retomar_jorge")
-        _hf277_botao_fichas_custo("jorge")
+    _hf277_botao_fichas_custo("jorge")
     _hf54_mostrar_origem_orcamento(st.session_state.get("form_observacoes"))
     _hf57_mostrar_referencias()
 
