@@ -22,6 +22,13 @@ class GuiaConteudoUtilTests(unittest.TestCase):
     def test_nao_altera_sem_rodape(self):
         self.assertEqual('<html></html>', inject_conteudo_util('<html></html>'))
 
+    def test_guia_kit_festa_aparece_e_linka_ao_artigo(self):
+        html = inject_conteudo_util(self.base)
+        self.assertIn("Como escolher um kit festa para o meu espaço?", html)
+        self.assertIn("Como montar um kit festa personalizado?", html)
+        self.assertIn('href="/dicas/como-escolher-e-montar-um-kit-festa-personalizado/"', html)
+        self.assertEqual(html.count('id="guia-personalizacao-alphafest"'), 1)
+
     def test_conteudo_nao_vazio(self):
         self.assertGreaterEqual(len(PERGUNTAS), 5)
         self.assertTrue(all(title and answer for title, answer in PERGUNTAS))
