@@ -8,6 +8,8 @@ on:
       - 'site_preview_hf280_service.py'
       - 'test_site_preview_hf280.py'
       - 'test_site_grafica_hf278.py'
+      - 'site_cloudflare_publish_service.py'
+      - 'test_hf171_zip_integridade.py'
       - 'site_completo_service.py'
       - 'test_site_servicos_links_hf276.py'
       - 'site_corporativo_service.py'
@@ -25,6 +27,8 @@ on:
       - 'site_preview_hf280_service.py'
       - 'test_site_preview_hf280.py'
       - 'test_site_grafica_hf278.py'
+      - 'site_cloudflare_publish_service.py'
+      - 'test_hf171_zip_integridade.py'
       - 'site_completo_service.py'
       - 'test_site_servicos_links_hf276.py'
       - 'site_corporativo_service.py'
@@ -57,8 +61,8 @@ jobs:
       - name: Install isolated test dependencies
         run: python -m pip install requests pytest
       - name: Validate syntax
-        run: python -m py_compile site_production_service.py site_redirects_hf274.py site_dicas_multicanal_service.py test_seo_local_itatiba.py test_seo_legado_hf274.py site_corporativo_service.py test_seo_brindes_itatiba_hf275.py site_completo_service.py test_site_servicos_links_hf276.py site_grafica_hf278_service.py test_site_grafica_hf278.py site_preview_hf280_service.py test_site_preview_hf280.py
+        run: python -m py_compile site_production_service.py site_redirects_hf274.py site_dicas_multicanal_service.py test_seo_local_itatiba.py test_seo_legado_hf274.py site_corporativo_service.py test_seo_brindes_itatiba_hf275.py site_completo_service.py test_site_servicos_links_hf276.py site_grafica_hf278_service.py test_site_grafica_hf278.py site_preview_hf280_service.py test_site_preview_hf280.py site_cloudflare_publish_service.py test_hf171_zip_integridade.py
       - name: Run local SEO tests
-        run: python -m unittest -v test_seo_local_itatiba test_seo_legado_hf274 test_seo_brindes_itatiba_hf275 test_site_servicos_links_hf276 test_site_grafica_hf278 test_site_preview_hf280
+        run: python -m unittest -v test_seo_local_itatiba test_seo_legado_hf274 test_seo_brindes_itatiba_hf275 test_site_servicos_links_hf276 test_site_grafica_hf278 test_site_preview_hf280 test_hf171_zip_integridade
       - name: Run production package regression
         run: python -m pytest -q tests/test_hf65_24_52_release_preflight.py

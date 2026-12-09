@@ -29,6 +29,7 @@ ARQUIVOS_PUBLICOS_PERMITIDOS = {
     "sitemap.xml",
     "ads.txt",
     "baloes-personalizados/index.html",
+    "grafica-rapida/index.html",
     "favicon.ico",
     "manifest.webmanifest",
     "sw.js",
@@ -131,6 +132,19 @@ def extrair_pacote_publico(pacote_zip: bytes) -> Tuple[Dict[str, bytes], Dict[st
                 raise CloudflarePublishError(
                     "Pacote sem páginas institucionais (" + ", ".join(ausentes) + "). "
                     "Atualize o Manager e gere novamente o pacote do site antes de publicar."
+                )
+            # HF281: não anunciar páginas no ZIP que o filtro de upload descarta.
+            # Qualquer página index.html gerada pelo pacote deve entrar no manifesto.
+            paginas_geradas = {
+                f"/{nome}" for nome in nomes
+                if nome == "index.html" or nome.endswith("/index.html")
+            }
+            paginas_omitidas = sorted(paginas_geradas - set(assets))
+            if paginas_omitidas:
+                raise CloudflarePublishError(
+                    "Pacote contém páginas ausentes do upload Cloudflare: "
+                    + ", ".join(paginas_omitidas)
+                    + ". Corrija a lista de páginas públicas antes de publicar."
                 )
             return assets, modulos
     except zipfile.BadZipFile as exc:
