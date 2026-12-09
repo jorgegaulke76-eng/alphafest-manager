@@ -221,6 +221,44 @@ def render_central_oportunidades(
         "de atendimento e aprovação oficial da venda. Etapas marcadas manualmente "
         "não aumentam esses totais."
     )
+    # HF270: sem integração oficial do WhatsApp, medir apenas respostas
+    # confirmadas por ação humana, nunca cliques ou convites como respostas.
+    from qualidade_comercial_hf270 import (
+        resumo_primeira_resposta,
+        cobertura_custos_catalogo,
+        registrar_primeira_resposta_manual,
+    )
+    metricas_resposta_hf270 = resumo_primeira_resposta(captacoes)
+    metricas_custo_hf270 = cobertura_custos_catalogo(catalogo_produtos)
+    with st.expander("⏱️ Primeira resposta e cobertura de custos — HF270", expanded=False):
+        st.caption(
+            "Primeira resposta: intervalo entre o cadastro do atendimento e a "
+            "confirmação manual de um contato realmente realizado. Não mede o "
+            "intervalo desde o clique no site nem monitora conversas do WhatsApp."
+        )
+        m1, m2, m3 = st.columns(3)
+        m1.metric("Respostas confirmadas", metricas_resposta_hf270["respostas_confirmadas"])
+        m2.metric("Sem confirmação", metricas_resposta_hf270["sem_registro"])
+        mediana_hf270 = metricas_resposta_hf270["mediana_minutos"]
+        m3.metric("Mediana desde cadastro", (
+            f"{mediana_hf270:.0f} min" if mediana_hf270 is not None
+            else "Sem dados"
+        ))
+        if metricas_resposta_hf270["ids_ambiguos"] or metricas_resposta_hf270["datas_invalidas"]:
+            st.warning(
+                "Há registros com IDs duplicados ou datas inconsistentes, "
+                "excluídos do cálculo. Confira esses dados antes de interpretar o tempo."
+            )
+        st.divider()
+        c1_hf270, c2_hf270 = st.columns(2)
+        c1_hf270.metric("Produtos ativos com custo informado", metricas_custo_hf270["com_custo_cadastrado"])
+        c2_hf270.metric("Produtos ativos sem custo válido", metricas_custo_hf270["sem_custo_valido"])
+        st.caption(
+            "O campo Custo do Catálogo é apenas uma referência; não comprova "
+            "material, embalagem, mão de obra, perdas nem margem final do pedido. "
+            "Não são calculadas margens sem custo completo e confirmado."
+        )
+
     if atribuicao_hf183["total_pendentes"]:
         st.warning(
             f"{atribuicao_hf183['total_pendentes']} proposta(s) sem atribuição segura "
@@ -571,6 +609,48 @@ def render_central_oportunidades(
                     _evento(item, "Oportunidade descartada", now_fn)
                     salvar_atendimentos(dados_at)
                     st.rerun()
+
+                # HF270: ação explícita; não interpretar mudança de etapa,
+                # convite ou clique no WhatsApp como primeira resposta.
+                if item.get("primeira_resposta_confirmada") is True and item.get("primeira_resposta_em"):
+                    st.caption(
+                        "⏱️ Primeira resposta confirmada manualmente em "
+                        + str(item["primeira_resposta_em"])
+                        + " · canal: "
+                        + str(item.get("primeira_resposta_canal") or "Não informado")
+                    )
+                else:
+                    with st.expander("⏱️ Registrar primeira resposta realizada", expanded=False):
+                        st.caption(
+                            "Use apenas após enviar uma resposta real ao cliente. "
+                            "O Manager guarda o horário desta confirmação, não lê "
+                            "o WhatsApp nem recupera respostas antigas."
+                        )
+                        confirmado_hf270 = st.checkbox(
+                            "Confirmo que já respondi este contato",
+                            key=f"hf270_confirmar_resposta_{item.get('id')}",
+                        )
+                        if st.button(
+                            "✅ Marcar primeira resposta",
+                            key=f"hf270_registrar_resposta_{item.get('id')}",
+                            disabled=not confirmado_hf270,
+                            width="stretch",
+                        ):
+                            horario_hf270 = _agora(now_fn)
+                            canal_hf270 = str(
+                                item.get("canal_atendimento") or origem or "Não informado"
+                            )
+                            if registrar_primeira_resposta_manual(
+                                item, horario_hf270, canal_hf270
+                            ):
+                                _evento(
+                                    item, "Primeira resposta realizada e confirmada manualmente",
+                                    now_fn,
+                                )
+                                salvar_atendimentos(dados_at)
+                                st.rerun()
+                            else:
+                                st.warning("Este contato já tem resposta registrada ou dados inválidos.")
 
                 # Abre o formulário oficial preservando atendimento_id e origem.
                 # Não cria proposta ao clicar; a gravação continua no orçamento.
