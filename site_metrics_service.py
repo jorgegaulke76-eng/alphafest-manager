@@ -356,9 +356,8 @@ def _rows(event_type: str, since: datetime, limit: int = 5000) -> list[dict[str,
 def _dashboard_rows(since: datetime, until: datetime | None = None, page_size: int = DASHBOARD_PAGE_SIZE) -> list[dict[str, Any]]:
     """Busca os eventos usados pelo painel em uma única consulta paginada.
 
-    HF21: substitui quatro leituras por tipo + nove consultas de contagem.
-    A paginação mantém os totais exatos mesmo se o período ultrapassar 5 mil
-    eventos. O limite superior fixa um snapshot consistente durante a leitura.
+    O Supabase pode devolver menos linhas do que o limite pedido. Uma página
+    vazia marca o fim da consulta. A data final mantém a janela fixa.
     """
     cfg = server_config()
     if not cfg["url"] or not cfg["key"]:
@@ -391,9 +390,9 @@ def _dashboard_rows(since: datetime, until: datetime | None = None, page_size: i
         r.raise_for_status()
         data = r.json()
         page = data if isinstance(data, list) else []
-        rows.extend(page)
-        if len(page) < page_size:
+        if not page:
             break
+        rows.extend(page)
         offset += len(page)
     return rows
 
