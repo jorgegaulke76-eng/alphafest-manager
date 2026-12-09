@@ -17,6 +17,7 @@ from unittest.mock import Mock
 import manager_workflow_hf53 as workflow
 import proposal_review_ui_hf56 as review_ui
 from catalogo_orcamento_service import ORCAMENTO_PRODUTO_LIVRE
+from proposal_persistence_service import atualizar_proposta_fresca
 from relacionamentos_service import localizar_cliente_orcamento
 
 
@@ -26,6 +27,7 @@ FUNCTIONS = {node.name: node for node in TREE.body if isinstance(node, ast.Funct
 HELPERS = (
     "valor_float", "_hf55_rascunho_para_conferencia", "_hf56_rascunho_para_revisao",
     "_hf56_renderizar_revisao", "_hf56_validar_revisao", "atualizar_proposta",
+    "atualizar_proposta_com_leitura_fresca",
     "_hf57_preservar_pendencias_apos_salvar",
 )
 TODAY = date(2026, 11, 25)
@@ -125,6 +127,8 @@ class ReviewIntegrationTest(unittest.TestCase):
             "rerun_na_aba": self.navigate, "garantir_cliente_orcamento": self.guarantee,
             "carregar_historico": Mock(side_effect=lambda **kwargs: copy.deepcopy(self.history)),
             "salvar_historico_completo": self.persist, "_anna_salvar_proposta": self.anna_persist,
+            "_cloud_db": None, "_proposta_persistir_fresca": atualizar_proposta_fresca,
+            "invalidate_document_cache": Mock(), "ARQUIVO_HISTORICO": "historico_orcamentos.json",
             "resumo_perfil_comercial": lambda cliente: {}, "I811_MODALIDADE_NORMAL": "Normal",
             "_status_resumo": lambda proposta: {}, "registrar_evento_proposta": Mock(),
             "registrar_atividade": Mock(), "obter_usuario_atual": lambda: "Teste",
@@ -368,6 +372,18 @@ class ReviewIntegrationTest(unittest.TestCase):
     def test_edicao_ausente_nao_inventa_registro_nem_afirma_gravacao(self):
         self.assertFalse(self.env["atualizar_proposta"]("P-AUSENTE", {"numero_proposta": "P-AUSENTE"}))
         self.persist.assert_not_called()
+
+    def test_edicao_de_orcamento_preserva_o_andamento_e_a_ficha_atuais(self):
+        baixa = {"em": "09/12/2026 15:00", "por": "Anna"}
+        self.history = [{"numero_proposta": "P-1", "aprovado": True, "pago": True,
+                         "baixa_ficha_materiais": baixa, "materiais_ficha": "Fita"}]
+        edicao_antiga = {"numero_proposta": "P-1", "evento": "Festa", "pago": False, "materiais_ficha": ""}
+        self.assertTrue(self.env["atualizar_proposta"]("P-1", edicao_antiga))
+        pedido = self.persist.call_args.args[0][0]
+        self.assertEqual(pedido["evento"], "Festa")
+        self.assertTrue(pedido["pago"])
+        self.assertEqual(pedido["baixa_ficha_materiais"], baixa)
+        self.assertEqual(pedido["materiais_ficha"], "Fita")
 
     def test_apos_sucesso_somente_revisao_do_formulario_salvo_e_limpa(self):
         for anna in (False, True):
