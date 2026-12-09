@@ -20,6 +20,7 @@ from site_corporativo_service import balloons_page, corporate_page
 from site_grafica_hf278_service import grafica_page
 from site_especialidades_hf283_service import ESPECIALIDADES_HF283, especialidade_page
 from site_quote_origin import inject_quote_origin
+from site_quote_intake import inject_quote_intake
 from site_favicon_service import favicon_assets, with_favicon
 from site_pwa_service import inject_pwa, pwa_assets
 from site_whatsapp_context_service import inject_whatsapp_context
@@ -208,6 +209,7 @@ def gerar_pacote_producao(
         '<h3><a href="/baloes-personalizados/">Balões &amp; decoração</a></h3>',
         1,
     ))
+    html_publico = inject_quote_intake(html_publico)
     adsense_id = normalizar_publisher_id(adsense_publisher_id)
     html_publico = inserir_meta_adsense(html_publico, adsense_id)
     tamanho_html_antes_hf76 = len(html_publico.encode("utf-8"))
@@ -350,7 +352,7 @@ O rollback do DNS anterior continua documentado no kit HF41.
         imagens_paginas_hf76 = {}
         for caminho, conteudo in sorted(paginas.items()):
             pagina_final = inject_pwa(inject_whatsapp_context(with_favicon(conteudo)))
-            pagina_final = inject_quote_origin(pagina_final)
+            pagina_final = inject_quote_intake(inject_quote_origin(pagina_final))
             pagina_final, imagens_pagina = extrair_imagens_inline_hf76(pagina_final)
             imagens_paginas_hf76.update(imagens_pagina)
             zf.writestr(caminho, pagina_final)

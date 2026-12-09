@@ -1,4 +1,4 @@
-"""Formulários de orçamento do piloto público, usando o WhatsApp existente."""
+"""Formulários públicos de orçamento e opção de contato pelo WhatsApp."""
 from __future__ import annotations
 
 import json
@@ -21,13 +21,7 @@ def quote_form_script(telefone: str, pagina: str) -> str:
   })[config.pagina] || {intro: 'Olá, AlphaFest! Gostaria de um orçamento de balões personalizados.', produto: 'Orçamento de balões'};
   let mensagemAnterior = '';
   let referencia = '';
-  form.addEventListener('submit', (evento) => {
-    evento.preventDefault();
-    if (!form.reportValidity()) return;
-    if (!config.telefone) {
-      alert('WhatsApp indisponível. Entre em contato pelo site.');
-      return;
-    }
+  function ler() {
     const valor = (id) => document.getElementById(id).value.trim();
     const detalhes = valor('corp-detalhes').replace(/\s+/g, ' ');
     const data = valor('corp-data');
@@ -37,27 +31,52 @@ def quote_form_script(telefone: str, pagina: str) -> str:
       faixa ? 'Orçamento pretendido: ' + faixa : '',
       detalhes,
     ].filter(Boolean);
-    const linhas = [
-      tipo.intro,
-      '',
-      '1. ' + valor('corp-item'),
-      'Quantidade: ' + valor('corp-qtd'),
-    ];
+    const produto = valor('corp-item'), quantidade = Number(valor('corp-qtd'));
+    const linhas = [tipo.intro, '', '1. ' + produto, 'Quantidade: ' + quantidade];
     if (notas.length) linhas.push('Personalização/observações: ' + notas.join('\n'));
     linhas.push('', config.rodape);
-    const mensagem = linhas.join('\n');
+    return {data, mensagem: linhas.join('\n'),
+      itens: [{produto, quantidade, especificacoes: notas.join('\n')}]};
+  }
+  function abrirWhatsApp() {
+    if (!form.reportValidity()) return;
+    if (!config.telefone) {
+      alert('WhatsApp indisponível. Entre em contato pelo site.');
+      return;
+    }
+    const mensagem = ler().mensagem;
     if (mensagem !== mensagemAnterior) {
       referencia = window.alphafestQuoteReference?.(config.pagina) || '';
       mensagemAnterior = mensagem;
     }
-    if (referencia) linhas.push('', referencia);
+    const codigo = envio?.referencia() || referencia;
+    const texto = codigo ? mensagem + '\n\n' + codigo : mensagem;
     window.dispatchEvent(new CustomEvent('alphafest:metric', {detail: {
       type: 'whatsapp_click',
       product: tipo.produto,
       context: config.pagina,
     }}));
-    const url = 'https://wa.me/' + config.telefone + '?text=' + encodeURIComponent(linhas.join('\n'));
+    const url = 'https://wa.me/' + config.telefone + '?text=' + encodeURIComponent(texto);
     window.open(url, '_blank', 'noopener,noreferrer');
+  }
+  const botao = form.querySelector('button[type="submit"]');
+  const rodape = botao.nextElementSibling;
+  const envio = window.alphafestQuoteIntake?.(form, {pagina: config.pagina, ler, botao, id: 'corp-contato'});
+  if (envio) {
+    if (rodape) rodape.hidden = true;
+    const whatsapp = document.createElement('button');
+    whatsapp.type = 'button';
+    whatsapp.className = 'af-intake-wa';
+    whatsapp.textContent = 'Prefiro pedir pelo WhatsApp';
+    whatsapp.addEventListener('click', abrirWhatsApp);
+    botao.after(whatsapp);
+    form.addEventListener('input', envio.atualizar);
+  }
+  form.addEventListener('submit', (evento) => {
+    evento.preventDefault();
+    if (!form.reportValidity()) return;
+    if (envio) envio.enviar();
+    else abrirWhatsApp();
   });
 })();
 </script>'''.replace('__CONFIG__', config)

@@ -56,6 +56,9 @@ parâmetros de campanha e localização aproximada (cidade, região ou país).
 Identificadores de visita e sessão podem ser armazenados no próprio navegador
 por mecanismos como armazenamento local e de sessão (localStorage e sessionStorage).</p>
 <h2>Pedidos, mensagens e contato</h2>
+<p>Quando você solicita um orçamento pelo site, a AlphaFest registra seu nome, WhatsApp e
+os detalhes informados no histórico de atendimento para preparar a proposta e responder à
+solicitação.</p>
 <p>Quando você clica para conversar pelo WhatsApp ou nos procura por e-mail,
 as informações que decidir enviar — por exemplo nome, telefone, referências, imagens
 e detalhes da encomenda — são usadas para responder, preparar orçamentos e acompanhar
