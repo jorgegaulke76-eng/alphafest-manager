@@ -1,5 +1,5 @@
 import io
-import re
+import json
 import unittest
 from zipfile import ZipFile
 from unittest.mock import Mock, patch
@@ -29,12 +29,16 @@ class SolicitacaoSiteTest(unittest.TestCase):
         manifesto, _ = criar_manifesto(assets)
         for rota in ("/index.html", "/baloes-personalizados/index.html", "/empresas/index.html"):
             self.assertIn(rota, manifesto)
-            pagina_html = assets[rota].decode()
-            self.assertEqual(pagina_html.count('id="af-site-release"'), 1)
-            rodape = re.search(r"<footer\b.*?</footer>", pagina_html, re.S)
-            self.assertIsNotNone(rodape)
-            self.assertIn(f"Versão da publicação {versao}", rodape.group())
+            self.assertIn("</footer>", assets[rota].decode())
+        for rota, conteudo in assets.items():
+            if rota.endswith(".html"):
+                with self.subTest(rota=rota):
+                    pagina_html = conteudo.decode()
+                    self.assertNotIn('id="af-site-release"', pagina_html)
+                    self.assertNotIn(versao, pagina_html)
         with ZipFile(io.BytesIO(pacote)) as arquivos:
+            status = json.loads(arquivos.read("STATUS-PRODUCAO.json"))
+            self.assertEqual(status["versao_manager"], versao)
             sitemap = arquivos.read("sitemap.xml").decode()
             for pagina, caminho in (("baloes", "baloes-personalizados"), ("empresas", "empresas")):
                 with self.subTest(pagina=pagina):

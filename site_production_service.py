@@ -6,7 +6,6 @@ não cria Custom Domain e não modifica dados operacionais do Manager.
 from __future__ import annotations
 from site_metrics_service import inject_tracking
 
-import html
 import io
 import json
 import re
@@ -168,17 +167,6 @@ def preparar_html_producao(html_site: str) -> str:
     return pagina
 
 
-def _inserir_versao_no_rodape(pagina: str, versao: str) -> str:
-    if 'id="af-site-release"' in pagina:
-        return pagina
-    marcador = (
-        '<small id="af-site-release" style="display:block;text-align:center;'
-        'padding:8px 16px;overflow-wrap:anywhere">'
-        f'Versão da publicação {html.escape(versao)}</small>'
-    )
-    return pagina.replace("</footer>", marcador + "</footer>", 1)
-
-
 def resumo_producao(*, total_produtos: int = 0) -> Dict[str, Any]:
     return {
         "dominio_final": DOMINIO_FINAL,
@@ -217,7 +205,6 @@ def gerar_pacote_producao(
         '<h3><a href="/baloes-personalizados/">Balões &amp; decoração</a></h3>',
         1,
     ))
-    html_publico = _inserir_versao_no_rodape(html_publico, versao_manager)
     adsense_id = normalizar_publisher_id(adsense_publisher_id)
     html_publico = inserir_meta_adsense(html_publico, adsense_id)
     tamanho_html_antes_hf76 = len(html_publico.encode("utf-8"))
@@ -346,7 +333,7 @@ O rollback do DNS anterior continua documentado no kit HF41.
         imagens_paginas_hf76 = {}
         for caminho, conteudo in sorted(paginas.items()):
             pagina_final = inject_pwa(inject_whatsapp_context(with_favicon(conteudo)))
-            pagina_final = _inserir_versao_no_rodape(inject_quote_origin(pagina_final), versao_manager)
+            pagina_final = inject_quote_origin(pagina_final)
             pagina_final, imagens_pagina = extrair_imagens_inline_hf76(pagina_final)
             imagens_paginas_hf76.update(imagens_pagina)
             zf.writestr(caminho, pagina_final)
