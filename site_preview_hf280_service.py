@@ -1,0 +1,37 @@
+"""HF280: prévia da página Gráfica Rápida dentro da Central do Site.
+
+Somente renderiza HTML local com o catálogo que o Manager já possui.
+Não lê banco, não transmite dados, não publica e não altera DNS.
+"""
+from __future__ import annotations
+
+from typing import Any, Callable
+
+from site_grafica_hf278_service import grafica_page
+
+
+def gerar_preview_grafica_hf280(
+    html_home: str,
+    catalogo: Any,
+    empresa: Any,
+    *,
+    imagem_resolver: Callable[[str], str] | None = None,
+) -> str:
+    """Usa exatamente o mesmo gerador e a mesma seleção de produtos da produção."""
+    if not isinstance(html_home, str) or not html_home.strip():
+        return ""
+    dados = empresa if isinstance(empresa, dict) else {}
+    telefone = str(dados.get("whatsapp_catalogo") or dados.get("celular") or "").strip()
+    pagina = grafica_page(
+        telefone,
+        html_home,
+        produtos=catalogo,
+        imagem_resolver=imagem_resolver,
+    )
+    aviso = (
+        '<div role="status" class="afg-preview-only" '
+        'style="position:relative;z-index:1000;padding:10px 18px;'
+        'background:#075a9c;color:#fff;text-align:center;font-weight:700">'
+        'PRÉVIA INTERNA · GRÁFICA RÁPIDA · NÃO PUBLICADA</div>'
+    )
+    return pagina.replace("<body>", "<body>" + aviso, 1)
