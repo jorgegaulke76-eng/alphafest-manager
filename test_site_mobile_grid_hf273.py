@@ -15,9 +15,13 @@ class TestGradeCategoriasMobileHF273(unittest.TestCase):
     def setUp(self):
         self.catalogo = [
             {"Nome": "Caneca fictícia", "Categoria": "COPOS E CANECAS",
-             "Subcategoria": "CANECAS", "Ativo": True, "PublicarSite": True},
+             "Subcategoria": "CANECAS", "Ativo": True, "PublicarSite": True,
+             "DescricaoCompleta": "Caneca ilustrativa para teste.",
+             "Imagens": ["https://example.invalid/caneca.png"]},
             {"Nome": "Cortador fictício", "Categoria": "CARIMBOS E CORTADORES",
-             "Subcategoria": "CORTADORES", "Ativo": True, "PublicarSite": True},
+             "Subcategoria": "CORTADORES", "Ativo": True, "PublicarSite": True,
+             "DescricaoCompleta": "Cortador ilustrativo para teste.",
+             "Imagens": ["https://example.invalid/cortador.png"]},
         ]
         self.empresa = {"nome": "AlphaFest Teste", "celular": "11999991234"}
 
