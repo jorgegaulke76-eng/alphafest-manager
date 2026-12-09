@@ -34,6 +34,12 @@ alt = LazyModule("altair")
 _BOOT_PROCESS_STARTED_AT = time.perf_counter()
 
 from config import APP_VERSION, DATA_VERSION, DEFAULT_TIMEZONE, DOCUMENT_CACHE_TTL_SECONDS, CONNECTION_CACHE_TTL_SECONDS, APP_RELEASE_DISPLAY
+# HF272: o Streamlit pode reexecutar o app sem recarregar o modulo config.
+# Ler os arquivos de release neste rerun evita rodape e pacote com versao antiga
+# apos atualizacoes do GitHub. Nao altera dados, rede nem credenciais.
+from config import _read_app_version as _release_read_version_live, _read_release_display as _release_read_display_live
+APP_VERSION = _release_read_version_live()
+APP_RELEASE_DISPLAY = _release_read_display_live()
 from resumo_operacional_hf61_service import montar_resumo_anna as _resumo_diario_hf61
 from operacao_foco_hf246_250 import (
     separar_urgencias_hf246 as _hf246_separar_urgencias,
