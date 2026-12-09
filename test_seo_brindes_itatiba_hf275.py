@@ -41,7 +41,7 @@ class SEOBrindesItatibaHF275(unittest.TestCase):
                                 logo_src="https://example.invalid/logo.png")
         self.assertIn('href="/#produtos"', pagina)
         self.assertIn('href="#corp-form"', pagina)
-        self.assertIn('href="https://alphafest.com.br/empresas/"', pagina)
+        self.assertIn('"pagina": "empresas"', pagina)
         # O mesmo script de envio manual segue ativo; nao cria nova integracao.
         self.assertIn("https://wa.me/", pagina)
 
