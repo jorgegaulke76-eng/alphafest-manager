@@ -7,7 +7,8 @@ Sem dados reais, uploads, rede ou alteração de preços.
 import unittest
 from copy import deepcopy
 
-from site_completo_service import gerar_html_site_completo
+from site_vitrine_service import gerar_html_vitrine
+from site_visual_hf48_service import aplicar_visual_hf48
 
 
 class TestGradeCategoriasMobileHF273(unittest.TestCase):
@@ -21,12 +22,14 @@ class TestGradeCategoriasMobileHF273(unittest.TestCase):
         self.empresa = {"nome": "AlphaFest Teste", "celular": "11999991234"}
 
     def _gerar(self, preview):
-        return gerar_html_site_completo(
+        base = gerar_html_vitrine(
             self.catalogo, self.empresa,
-            visual_hf48=True, modo_preview=preview,
+            modo_preview=preview,
             usar_taxonomia_catalogo=True,
-            incluir_galeria=False,
-            mascotes_hf48=False,
+        )
+        return aplicar_visual_hf48(
+            base, self.catalogo, self.empresa,
+            incluir_galeria=False, usar_mascotes=False,
         )
 
     def test_grade_usa_colunas_flexiveis_sem_minimo_intrinseco(self):
