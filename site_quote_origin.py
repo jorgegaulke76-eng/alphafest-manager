@@ -16,6 +16,7 @@ PILOTOS = {
     "topos-de-bolo": ("Topos de bolo", "af-topos-de-bolo"),
     "papel-de-arroz": ("Papel de arroz", "af-papel-de-arroz"),
     "impressao-3d": ("Impressão 3D", "af-impressao-3d"),
+    "catalogo": ("Catálogo", ""),
 }
 CANAIS = {
     "google-perfil": "Perfil da Empresa no Google",
@@ -121,7 +122,7 @@ def inject_quote_origin(page: str) -> str:
   } catch (_) {}
   let origem = {canal: referido || (document.referrer ? 'outro' : 'direto'), campanha: ''};
   if (canais.includes(utm)) {
-    origem = {canal: utm, campanha: Object.values(campanhas).includes(campanha) ? campanha : ''};
+    origem = {canal: utm, campanha: campanha && Object.values(campanhas).includes(campanha) ? campanha : ''};
   } else if (interno || !document.referrer) {
     try {
       const anterior = JSON.parse(sessionStorage.getItem(chave));
@@ -134,7 +135,7 @@ def inject_quote_origin(page: str) -> str:
     if (!Object.hasOwn(campanhas, pagina) || !window.crypto?.getRandomValues) return '';
     const bytes = window.crypto.getRandomValues(new Uint8Array(8));
     const codigo = Array.from(bytes, n => n.toString(16).padStart(2, '0')).join('').toUpperCase();
-    const rotulo = origem.campanha === campanhas[pagina] ? origem.campanha : '-';
+    const rotulo = origem.campanha && origem.campanha === campanhas[pagina] ? origem.campanha : '-';
     return `Código do site: AF-${codigo} | ${pagina} | ${origem.canal} | ${rotulo}`;
   };
 })();

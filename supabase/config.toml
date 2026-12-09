@@ -1,2 +1,5 @@
 [functions.catalogo-publico]
 verify_jwt = false
+
+[functions.solicitacao-site]
+verify_jwt = false

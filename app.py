@@ -375,6 +375,7 @@ import manager_workflow_hf53 as _workflow_hf53
 from site_quote_import_service import SOURCE_PREFIX as _SITE_QUOTE_SOURCE_PREFIX
 from site_quote_import_ui import renderizar_importacao as _hf54_renderizar_importacao
 from site_quote_origin import (
+    PILOTOS as _PAGINAS_ORCAMENTO_SITE,
     SolicitacaoJaSalva, inserir_proposta_site, ler_origem, proposta_da_solicitacao,
     resumo_propostas_site,
 )
@@ -657,6 +658,8 @@ def save_document(document_key, value, local_path, *, stop_on_error=True):
         # HF55: a Galeria também recebe proteção CAS porque adicionar/remover fotos
         # altera uma lista compartilhada e não pode sobrescrever outra sessão.
         "galeria_trabalhos_db", "site_youtube_oauth_db", "das_mei_controle_db", "estoque_db",
+        # Os formulários do site também gravam novos rascunhos neste documento.
+        "historico_orcamentos",
     }
     protected_keys.update(_site_editorial_keys_hf53)
 
@@ -4520,7 +4523,11 @@ def atualizar_proposta(numero_original, dados_atualizados, usuario="Sistema"):
 
     def _editar(proposta):
         proposta.update(alteracoes)
-        registrar_evento_proposta(proposta, "Proposta atualizada", usuario)
+        if proposta.get("site_revisao_pendente") is True:
+            proposta["site_revisao_pendente"] = False
+            registrar_evento_proposta(proposta, "Orçamento do site revisado", usuario)
+        else:
+            registrar_evento_proposta(proposta, "Proposta atualizada", usuario)
 
     ok, proposta, _ = atualizar_proposta_com_leitura_fresca(numero_original, _editar)
     if ok:
@@ -4684,6 +4691,51 @@ def _hf53_renderizar_edicao_item(itens_key, *, anna=False):
 
 def _hf54_pode_importar_site():
     return usuario_pode_ver_aba("novo_orcamento") and usuario_pode_acao("novo_orcamento", "criar")
+
+
+def _renderizar_orcamentos_site(historico, *, prefixo, abrir):
+    if not _pode_usar_ficha_operacional("novo_orcamento", "editar"):
+        return
+    pendentes = {
+        p["numero_proposta"]: p
+        for p in historico
+        if isinstance(p, dict) and p.get("site_revisao_pendente") is True and p.get("numero_proposta")
+    }
+    if not pendentes:
+        st.caption("Orçamentos do site · Nenhum para revisar")
+        if st.button("Atualizar orçamentos do site", key=f"{prefixo}_site_atualizar"):
+            invalidate_document_cache("historico_orcamentos")
+            st.rerun()
+        return
+
+    with st.expander(f"📥 Orçamentos do site para revisar ({len(pendentes)})", expanded=True):
+        def rotulo(numero):
+            proposta = pendentes[numero]
+            origem = proposta.get("origem_site") or {}
+            pagina = _PAGINAS_ORCAMENTO_SITE.get(origem.get("pagina"), ("Site", ""))[0]
+            return f"{proposta.get('cliente_nome', 'Cliente')} · {pagina} · {origem.get('codigo', numero)}"
+
+        numero = st.selectbox(
+            "Solicitação recebida", list(pendentes), format_func=rotulo, key=f"{prefixo}_site_pendente",
+        )
+        acoes = st.columns(2)
+        if acoes[0].button("Abrir para revisar", key=f"{prefixo}_site_revisar", type="primary"):
+            proposta_atual = next(
+                (p for p in carregar_historico(force_refresh=True) if p.get("numero_proposta") == numero),
+                None,
+            )
+            if proposta_atual:
+                abrir(proposta_atual)
+            else:
+                st.warning("O orçamento mudou. Atualize a lista para continuar.")
+        if acoes[1].button("Atualizar lista", key=f"{prefixo}_site_atualizar"):
+            invalidate_document_cache("historico_orcamentos")
+            st.rerun()
+
+
+def _abrir_orcamento_site_jorge(proposta):
+    carregar_proposta_no_formulario(proposta)
+    rerun_na_aba("novo_orcamento")
 
 
 def _pode_usar_ficha_operacional(aba, acao):
@@ -25962,6 +26014,7 @@ def renderizar_workspace_anna_isolado():
 
     st.markdown("## 🚀 Central Operacional da Anna")
     st.caption("Atendimento, orçamento, clientes e pedidos em janelas rápidas — sem sair desta tela.")
+    _renderizar_orcamentos_site(historico, prefixo="anna", abrir=dialog_orcamento_anna)
 
     msg = st.session_state.pop("_mensagem_sucesso_pendente", None)
     if msg:
@@ -26641,6 +26694,9 @@ if pagina_atual == "central":
         st.info("👩‍💼 **Central Operacional da Anna** — Atendimento multicanal, orçamentos, artes/projetos, controle de pedidos, entregas, pagamentos e catálogo. O canal de origem permanece identificado em cada atendimento.")
     else:
         st.info("👨‍💼 **Central de Gestão do Jorge** — visão completa da operação, inteligência, conexões, marketing, indicadores e configurações.")
+        _renderizar_orcamentos_site(
+            carregar_historico(), prefixo="jorge_central", abrir=_abrir_orcamento_site_jorge,
+        )
         # HF65.24.16 — alerta operacional também visível sem desbloquear documentos fiscais.
         _das_mei_banner_operacional("jorge")
         if st.button("Abrir Controle DAS-MEI", key="das_atalho_central"):
@@ -32646,6 +32702,10 @@ if pagina_atual == "novo_orcamento":
         unsafe_allow_html=True,
     )
     renderizar_painel_alertas("novo_orcamento")
+    if not st.session_state.editar_numero and not st.session_state.temp_itens:
+        _renderizar_orcamentos_site(
+            carregar_historico(), prefixo="jorge_orcamento", abrir=_abrir_orcamento_site_jorge,
+        )
     if _hf54_pode_importar_site():
         _hf54_renderizar_importacao(st, _hf54_carregar_catalogo_importacao, _hf54_abrir_rascunho_importado, prefixo="hf54_importar_jorge")
         _hf57_renderizar_retomada(st, _hf57_abrir_rascunho, prefixo="hf57_retomar_jorge")

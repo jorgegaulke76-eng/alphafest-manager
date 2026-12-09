@@ -99,6 +99,7 @@ JS = r'''
     <label id="afquote-message-label" for="afquote-message">Mensagem atual do orçamento</label><textarea id="afquote-message" class="afquote-preview" aria-describedby="afquote-review-warning afquote-message-help"></textarea>
     <p id="afquote-message-help" class="afquote-message-help" role="status" hidden>Seu orçamento é longo e está completo. Primeiro copie a mensagem; depois abra o WhatsApp e cole o texto na conversa. Nenhum item será removido.</p>
     <div class="afquote-actions"><button type="button" class="afquote-secondary" id="afquote-copy">Copiar mensagem completa</button><button type="button" class="afquote-primary" id="afquote-send">💬 Abrir WhatsApp com esta mensagem</button><button type="button" class="afquote-secondary" id="afquote-back">Voltar e ajustar produtos</button><button type="button" class="afquote-secondary afquote-continue" id="afquote-continue-review">＋ Continuar escolhendo produtos</button></div>
+    <div id="afquote-intake"></div>
     <p id="afquote-copy-status" class="afquote-copy-status" role="status" hidden></p>
     <div id="afquote-history" class="afquote-history" hidden><h3>Revisões anteriores</h3><p class="afquote-hint" id="afquote-history-summary"></p>
     <label for="afquote-history-select">Escolher revisão anterior</label><select id="afquote-history-select" aria-describedby="afquote-history-summary"></select>
@@ -106,7 +107,7 @@ JS = r'''
     <p id="afquote-history-empty" class="afquote-hint" hidden>Esta revisão foi deixada vazia. Ela foi preservada como você editou.</p>
     <div class="afquote-actions"><button type="button" id="afquote-history-copy" class="afquote-secondary">Copiar revisão anterior</button><button type="button" id="afquote-history-discard" class="afquote-secondary">Descartar esta revisão anterior</button></div>
     <p id="afquote-history-status" class="afquote-copy-status" role="status" hidden></p></div>
-    <p class="afquote-hint">A AlphaFest confirmará valores, disponibilidade e prazo. O pedido só será enviado se você confirmar o envio no WhatsApp. Não realizamos pagamento pelo site.</p></div></section>`;
+    <p id="afquote-contact-help" class="afquote-hint">A AlphaFest confirmará valores, disponibilidade e prazo. O pedido só será enviado se você confirmar o envio no WhatsApp. Não realizamos pagamento pelo site.</p></div></section>`;
   document.body.appendChild(layer);
   const trigger=document.createElement('button');trigger.id='afquote-trigger';trigger.type='button';trigger.setAttribute('aria-label','Abrir meu orçamento');trigger.innerHTML='🛒 Meu orçamento <span id="afquote-counter">0</span>';
   document.body.appendChild(trigger);
@@ -115,6 +116,20 @@ JS = r'''
   const notice=layer.querySelector('#afquote-notice');
   const storageNote=layer.querySelector('#afquote-storage-note'),reviewWarning=layer.querySelector('#afquote-review-warning'),regenerateButton=layer.querySelector('#afquote-regenerate');
   const history=layer.querySelector('#afquote-history'),historySelect=layer.querySelector('#afquote-history-select'),historyInput=layer.querySelector('#afquote-history-message'),historyStatus=layer.querySelector('#afquote-history-status'),historyCopy=layer.querySelector('#afquote-history-copy');
+  const envio = window.alphafestQuoteIntake?.(layer.querySelector('#afquote-intake'), {
+    pagina: 'catalogo', id: 'afquote-contato', ler: () => {
+      const mensagem = messageInput.value.trim();
+      if (!mensagem || !items.length || !review.current || staleReview()) return null;
+      return {mensagem, itens: items.map(item => ({
+        produto: item.name, quantidade: item.quantity, especificacoes: item.note
+      }))};
+    }
+  });
+  if (envio) {
+    layer.querySelector('#afquote-review').textContent = 'Revisar solicitação';
+    layer.querySelector('#afquote-contact-help').textContent =
+      'A AlphaFest confirmará valores, disponibilidade e prazo pelo WhatsApp.';
+  }
   let previousFocus=null;
   function announce(text){notice.textContent=text;notice.hidden=!text;}
   function storageNotice(){storageNote.textContent=[storageUnavailable?'Não foi possível guardar o orçamento e suas revisões neste navegador. Você pode continuar nesta aba; copie as mensagens importantes antes de fechar ou recarregar a página.':'',invalidReview?'A revisão salva não pôde ser recuperada porque seu formato é inválido. Os itens do orçamento continuam disponíveis para uma nova revisão.':''].filter(Boolean).join(' ');storageNote.hidden=!storageNote.textContent;}
@@ -169,6 +184,7 @@ JS = r'''
     messageHelp.hidden=!long||stale;
     sendButton.textContent=long?'💬 Abrir WhatsApp para colar':'💬 Abrir WhatsApp com esta mensagem';
     sendButton.disabled=!msg||stale||!items.length||!review.current;copyButton.disabled=!msg;
+    envio?.atualizar();
     return {msg,url,long,stale};
   }
   async function copyText(input,status,previous=false){
@@ -220,7 +236,7 @@ JS = r'''
   historySelect.addEventListener('change',()=>{const selected=Number(historySelect.value);if(!Number.isInteger(selected)||selected<0||selected>=review.previous.length)return;historyIndex=selected;historyStatus.hidden=true;showHistory();});
   historyCopy.addEventListener('click',()=>copyText(historyInput,historyStatus,true));
   layer.querySelector('#afquote-history-discard').addEventListener('click',()=>{if(historyIndex<0||historyIndex>=review.previous.length||!confirm('Descartar somente esta revisão anterior? Copie antes os ajustes que deseja guardar.'))return;review.previous.splice(historyIndex,1);historyIndex=Math.min(historyIndex,review.previous.length-1);historyStatus.hidden=true;persistReview();refreshReview();if(review.previous.length)historySelect.focus();else if(staleReview()&&!regenerateButton.disabled)regenerateButton.focus();else messageInput.focus();});
-  sendButton.addEventListener('click',()=>{const state=messageState();if(!state.msg||state.stale||!items.length||!review.current)return;if(!CONFIG.number){alert('WhatsApp temporariamente indisponível. Fale com a AlphaFest pelo botão de contato do site.');return;}const url=state.long?'https://wa.me/'+CONFIG.number:state.url;window.dispatchEvent(new CustomEvent('alphafest:metric',{detail:{type:'whatsapp_click',product:'Orçamento com '+items.length+' itens/personalizações',context:'carrinho'}}));const win=window.open(url,'_blank','noopener,noreferrer');if(!win)window.location.href=url;});
+  sendButton.addEventListener('click',()=>{const state=messageState();if(!state.msg||state.stale||!items.length||!review.current)return;if(!CONFIG.number){alert('WhatsApp temporariamente indisponível. Fale com a AlphaFest pelo botão de contato do site.');return;}const codigo=envio?.referencia();const destino='https://wa.me/'+CONFIG.number;const texto=codigo?state.msg+'\n\n'+codigo:state.msg;const link=destino+'?text='+encodeURIComponent(texto);const url=state.long?destino:link;window.dispatchEvent(new CustomEvent('alphafest:metric',{detail:{type:'whatsapp_click',product:'Orçamento com '+items.length+' itens/personalizações',context:'carrinho'}}));const win=window.open(url,'_blank','noopener,noreferrer');if(!win)window.location.href=url;});
   const modal=document.getElementById('product-detail-modal');
   const actions=modal.querySelector('.product-detail-actions');
   if(actions){const add=document.createElement('button');add.type='button';add.id='afquote-add';add.textContent='＋ Adicionar ao orçamento';actions.appendChild(add);add.addEventListener('click',()=>{
