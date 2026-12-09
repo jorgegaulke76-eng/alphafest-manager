@@ -1,7 +1,7 @@
 {
-  "version": "20.4.9-I8.13.5-HF53.3-HF8-HF65.24.61-HF269",
-  "created_at": "2026-12-09T12:47:59.101Z",
+  "version": "20.4.9-I8.13.5-HF53.3-HF8-HF65.24.61-HF270",
+  "created_at": "2026-12-09T12:51:55.832Z",
   "timezone": "America/Sao_Paulo",
-  "description": "HF269: guia pratico de escolha e montagem de kit festa no site.",
-  "source_commit": "5873547d382142820f5fa49afa910ccf97506d1c"
+  "description": "HF270: medicao assistida da primeira resposta e cobertura de custos.",
+  "source_commit": "9850881213c4387c79becd5c3eca288055291b8d"
 }
