@@ -90,6 +90,27 @@ class TestProductWhatsAppFunnel(unittest.TestCase):
         self.assertEqual(period["whatsapp_sessions"], 1)
         self.assertEqual(period["whatsapp_other_sessions"], 1)
 
+    def test_quote_pages_count_mobile_views_and_only_their_own_form_clicks(self):
+        at = self.end - timedelta(minutes=10)
+        rows = [
+            dict(self.row("a", at, "page_view"), page_path="/baloes-personalizados", device_type="Celular"),
+            dict(self.row("b", at, "page_view"), page_path="/baloes-personalizados/", device_type="Computador"),
+            dict(self.row("c", at, "page_view"), page_path="/empresas/", device_type="Celular"),
+            dict(self.row("d", self.start - timedelta(seconds=1), "page_view"),
+                 page_path="/empresas/", device_type="Celular"),
+            dict(self.row("a", at, "whatsapp_click"), page_path="/baloes-personalizados/", event_context="baloes"),
+            dict(self.row("c", at, "whatsapp_click"), page_path="/empresas/", event_context="site"),
+            dict(self.row("b", at, "whatsapp_click"), page_path="/baloes-personalizados/", event_context="empresas"),
+        ]
+        with patch.object(metrics, "_dashboard_rows", return_value=rows):
+            pilot = metrics.dashboard_summary(self.end)["quote_pilot_30d"]
+        self.assertEqual(pilot, [
+            {"pagina": "Balões personalizados", "visualizacoes": 2,
+             "visualizacoes_celular": 1, "cliques_formulario": 1},
+            {"pagina": "Para Empresas", "visualizacoes": 1,
+             "visualizacoes_celular": 1, "cliques_formulario": 0},
+        ])
+
 
 if __name__ == "__main__":
     unittest.main()

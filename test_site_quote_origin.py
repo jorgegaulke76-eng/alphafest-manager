@@ -43,6 +43,8 @@ class SolicitacaoSiteTest(unittest.TestCase):
                     self.assertEqual(html.count('id="alphafest-quote-origin"'), 1)
                     self.assertIn(f'"pagina": "{pagina}"', html)
                     self.assertIn("window.alphafestQuoteReference?.(config.pagina)", html)
+                    self.assertIn('class="af-orcamento-atalho" href="#af-orcamento"', html)
+                    self.assertEqual(html.count('id="af-orcamento" tabindex="-1"'), 1)
 
     def test_mensagem_importada_mantem_origem_ao_salvar_enviar_e_aprovar(self):
         mensagem = f"1. Caneca\nQuantidade: 2\nPersonalização/observações: Azul\n\n{SITE_END}\n\n{REFERENCIA}"
