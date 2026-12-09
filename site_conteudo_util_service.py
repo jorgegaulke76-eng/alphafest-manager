@@ -44,6 +44,21 @@ PERGUNTAS = (
         "pretendida, a arte da marca e o prazo do evento para avaliar possibilidades.",
     ),
     (
+        "Como escolher um kit festa para o meu espaço?",
+        "Confira a largura da mesa e o local do painel, escolha o tema e informe " 
+        "nome, idade e data. Compare os itens e as medidas do kit antes de encomendar: " 
+        "painel, displays, toppers e bandeirolas podem variar conforme o modelo. " 
+        "A AlphaFest prepara o orçamento de acordo com a composição desejada.",
+    ),
+    (
+        "Como montar um kit festa personalizado?",
+        "Separe as peças e confira a lista do pedido. Posicione primeiro o painel " 
+        "em uma superfície firme; depois organize os displays por tamanho e altura, " 
+        "sem bloquear a circulação. Acrescente bandeirolas e toppers por último " 
+        "e use fixadores adequados ao material. Confira nomes e estabilidade " 
+        "antes de fotografar ou receber os convidados.",
+    ),
+    (
         "Como se preparar para um orçamento de impressão 3D?",
         "Explique a função da peça e, sempre que possível, envie medidas ou um desenho "
         "de referência. Informe se ela será decorativa ou funcional, se precisará "
@@ -73,7 +88,10 @@ def inject_conteudo_util(site_html: str) -> str:
         '<p class="af-guia-intro">Informações para planejar personalizados, decoração, '
         'brindes e peças 3D com mais clareza. Cada projeto é avaliado conforme suas '
         'necessidades, materiais e prazo.</p>'
-        '<div class="af-guia-list">' + itens + '</div></div></section>'
+        '<div class="af-guia-list">' + itens + '</div>'
+        '<p class="af-guia-proximo">Quer um passo a passo completo? '
+        '<a href="/dicas/como-escolher-e-montar-um-kit-festa-personalizado/">'
+        'Veja como escolher e montar seu kit festa</a>.</p></div></section>'
     )
     style = """<style id="af-guia-style">
 .af-guia{padding:48px 18px;background:#f5faff;color:#193c5c}
@@ -86,6 +104,9 @@ def inject_conteudo_util(site_html: str) -> str:
 .af-guia-item summary{cursor:pointer;font-weight:750;padding:14px 0;line-height:1.5}
 .af-guia-item summary:focus-visible{outline:3px solid #1479b8;outline-offset:3px}
 .af-guia-item p{margin:0 0 16px;line-height:1.75;color:#34536b}
+.af-guia-proximo{margin:22px 0 0;line-height:1.6;font-weight:600}
+.af-guia-proximo a{color:#005a9d;text-decoration:underline;text-underline-offset:3px}
+.af-guia-proximo a:focus-visible{outline:3px solid #1479b8;outline-offset:3px}
 @media(max-width:620px){.af-guia{padding:32px 14px}.af-guia-item{padding:3px 12px}}
 </style>"""
     if "</head>" in pagina:
