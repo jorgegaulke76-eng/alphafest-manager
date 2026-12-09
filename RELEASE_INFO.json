@@ -1,7 +1,7 @@
 {
-  "version": "20.4.9-I8.13.5-HF53.3-HF8-HF65.24.61-HF261",
-  "created_at": "2026-12-04T12:16:42Z",
+  "version": "20.4.9-I8.13.5-HF53.3-HF8-HF65.24.61-HF262",
+  "created_at": "2026-12-09T00:08:34Z",
   "timezone": "America/Sao_Paulo",
-  "description": "HF261: diagnóstico somente leitura do executor Linux/WSL para backups privados; não instala nem executa backup real.",
-  "source_commit": "16b1a0028c613a1eca2e6c080aeeb616ab11a07d"
+  "description": "HF262: piloto de orçamentos de Balões e Empresas, publicação da rota de Balões e versão no rodapé do site.",
+  "source_commit": "9567c17128d61806bf353a072df973c36773b672"
 }
