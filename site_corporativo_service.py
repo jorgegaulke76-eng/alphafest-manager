@@ -220,8 +220,11 @@ def balloons_page(telefone: str, shell: str) -> str:
     titulo = "Balões personalizados em Itatiba"
     opcoes = ("Balão Bubble personalizado", "Composição de balões", "Decoração com balões", "Quero ajuda para escolher")
     seletor = ''.join(f'<option>{html.escape(opcao)}</option>' for opcao in opcoes)
-    imagem = _asset_data_uri("baloes_hero.webp")
-    foto = f'<img class="af-baloes-foto" src="{imagem}" alt="Balões decorativos AlphaFest">' if imagem else ""
+    imagem = _asset_data_uri("bubble_personalizado.jpg")
+    foto = (
+        f'<img class="af-baloes-foto" src="{imagem}" width="900" height="1600" '
+        'alt="Balão Bubble transparente personalizado, com base de balões roxos">'
+    ) if imagem else ""
     pagina = f'''<!doctype html>
 <html lang="pt-BR">
 <head>
@@ -238,7 +241,7 @@ def balloons_page(telefone: str, shell: str) -> str:
 .af-baloes h2 {{color:#065ea9;font-size:1.25rem;margin:0 0 10px}}
 .af-baloes-grid {{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:22px;margin-top:24px}}
 .af-baloes-grid section {{min-width:0;border:1px solid #d7e9f6;border-radius:16px;padding:20px;background:#f5fbff}}
-.af-baloes-foto {{display:block;width:100%;aspect-ratio:16/10;object-fit:contain}}
+.af-baloes-foto {{display:block;width:100%;max-width:270px;height:auto;margin-inline:auto}}
 .af-baloes form {{display:grid;gap:8px}}
 .af-baloes label {{font-weight:700;margin-top:8px}}
 .af-baloes select,.af-baloes input,.af-baloes textarea {{width:100%;font:inherit;color:inherit;padding:10px;border:1px solid #91adc6;border-radius:8px;background:#fff}}
