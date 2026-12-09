@@ -4,7 +4,7 @@ from __future__ import annotations
 import copy
 from datetime import datetime, timedelta, timezone
 import unittest
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 import site_metrics_service as metrics
 
@@ -110,6 +110,22 @@ class TestProductWhatsAppFunnel(unittest.TestCase):
             {"pagina": "Para Empresas", "visualizacoes": 1,
              "visualizacoes_celular": 1, "cliques_formulario": 0},
         ])
+
+    def test_dashboard_reads_past_the_data_api_row_limit(self):
+        older = dict(self.row("a", self.start, "page_view"), page_path="/empresas/")
+        recent = dict(self.row("b", self.end, "page_view"), page_path="/baloes-personalizados/", device_type="Celular")
+        responses = [Mock(status_code=200, **{"json.return_value": page}) for page in ([older], [recent], [])]
+        config = {"url": "https://example.com", "key": "test"}
+        with (
+            patch.object(metrics, "server_config", return_value=config),
+            patch.object(metrics.requests, "get", side_effect=responses) as requests_get,
+        ):
+            pilot = metrics.dashboard_summary(self.end)["quote_pilot_30d"]
+
+        offsets = [dict(call.kwargs["params"])["offset"] for call in requests_get.call_args_list]
+        self.assertEqual(offsets, ["0", "1", "2"])
+        self.assertEqual([row["visualizacoes"] for row in pilot], [1, 1])
+        self.assertEqual(pilot[0]["visualizacoes_celular"], 1)
 
 
 if __name__ == "__main__":
