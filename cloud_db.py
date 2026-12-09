@@ -317,11 +317,23 @@ def save_document_cas(document_key: str, expected_value: Any, value: Any, local_
             leitura.raise_for_status()
             rows = leitura.json()
             if not rows:
-                # Documento novo: só cria quando a sessão também partiu de uma
-                # estrutura vazia. O POST usa a regra normal de upsert.
                 if expected_value not in (None, [], {}):
                     return False, "conflito: documento remoto ausente"
-                return (True, "online") if save_document(document_key, value, local_path) else (False, "erro ao criar documento")
+                resposta = _SESSION.post(
+                    f"{url}/rest/v1/app_data",
+                    headers=_headers({"Prefer": "resolution=ignore-duplicates,return=representation"}),
+                    params={"on_conflict": "key", "select": "key"},
+                    json={"key": document_key, "value": value, "updated_at": datetime.now(timezone.utc).isoformat()},
+                    timeout=TIMEOUT,
+                )
+                resposta.raise_for_status()
+                if not resposta.json():
+                    return False, "conflito: documento criado em outra sessão"
+                try:
+                    _write_local(local_path, value)
+                except OSError:
+                    pass
+                return True, "online"
 
             row = rows[0]
             remoto = row.get("value")

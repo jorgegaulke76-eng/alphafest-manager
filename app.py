@@ -215,6 +215,7 @@ from auditoria_operacional_service import (
     linhas_relatorio_sincronizacao as _auditoria_linhas_relatorio_sincronizacao,
 )
 from proposal_persistence_service import atualizar_proposta_fresca as _proposta_persistir_fresca
+import fichas_operacionais as _fichas_operacionais
 from materiais_pedido_service import (
     consumo_ativo_pedido as _materiais_consumo_ativo_pedido,
     proposta_na_fila_liberacao as _materiais_proposta_na_fila_liberacao,
@@ -654,7 +655,7 @@ def save_document(document_key, value, local_path, *, stop_on_error=True):
         "catalogo_db", "clientes_db", "atendimentos_db", "marketing_db", "projetos_db",
         # HF55: a Galeria também recebe proteção CAS porque adicionar/remover fotos
         # altera uma lista compartilhada e não pode sobrescrever outra sessão.
-        "galeria_trabalhos_db", "site_youtube_oauth_db", "das_mei_controle_db",
+        "galeria_trabalhos_db", "site_youtube_oauth_db", "das_mei_controle_db", "estoque_db",
     }
     protected_keys.update(_site_editorial_keys_hf53)
 
@@ -2522,7 +2523,7 @@ def _hf8_render_status_proposta_jorge_inline(num_proposta, prefixo="hf8_orcament
     st.markdown("#### 🚦 Status oficiais do pedido")
     st.caption(
         "Fonte única confirmada no banco. Marque os status desejados e clique em "
-        "Salvar status; a tela só considera a baixa concluída depois da releitura do registro."
+        "Salvar status. O andamento é atualizado após a confirmação do registro."
     )
 
     form_key = f"{prefixo}_form_status_{numero}"
@@ -2612,7 +2613,7 @@ def _hf8_render_status_proposta_jorge_inline(num_proposta, prefixo="hf8_orcament
         else:
             detalhe_hf11 = msg_status_hf11 or "A gravação não foi confirmada pelo banco."
             st.error(
-                f"A baixa não foi confirmada. {detalhe_hf11} "
+                f"A alteração dos status não foi confirmada. {detalhe_hf11} "
                 "Os controles foram restaurados para o último valor realmente salvo."
             )
 
@@ -2623,6 +2624,8 @@ def _hf8_render_status_proposta_jorge_inline(num_proposta, prefixo="hf8_orcament
             carimbos.append(f"{rotulo}: {valor}")
     if carimbos:
         st.caption(" · ".join(carimbos))
+    if MODO_SOB_ENCOMENDA_HF38:
+        _hf277_render_ficha_materiais(proposta, prefixo)
     renderizar_linha_tempo_oficial_proposta(proposta, prefixo=f"{prefixo}_timeline")
 
 
@@ -4656,6 +4659,93 @@ def _hf53_renderizar_edicao_item(itens_key, *, anna=False):
 
 def _hf54_pode_importar_site():
     return usuario_pode_ver_aba("novo_orcamento") and usuario_pode_acao("novo_orcamento", "criar")
+
+
+@st.dialog("Fichas de custo e modelos", width="large")
+def dialog_fichas_custo_piloto():
+    if not _hf54_pode_importar_site():
+        return
+    pilotos = _fichas_operacionais.PILOTOS
+    piloto = st.selectbox("Produto", list(pilotos), format_func=lambda identificador: pilotos[identificador]["titulo"])
+    modelo = pilotos[piloto]
+    produtos = [p for p in carregar_catalogo() if p.get("Nome") == modelo["catalogo"] and p.get("Ativo", True)]
+    produto = produtos[0] if len(produtos) == 1 else {}
+    preco = _i811_preco_catalogo_float(produto)
+    if not 0 < preco < float("inf"):
+        preco = 0.0
+    documento = f"ficha_custo_{piloto}_db"
+    bases = st.session_state.setdefault("_hf277_custos_base", {})
+    try:
+        if documento not in bases:
+            bases[documento] = _cloud_db.load_document_confirmed(documento, {})
+    except (RuntimeError, AttributeError):
+        st.warning("Custos indisponíveis no momento. O modelo de orçamento continua disponível abaixo.")
+
+    if documento in bases:
+        ficha = bases[documento]
+        st.markdown("#### Custo por unidade")
+        with st.form(f"hf277_custo_{piloto}"):
+            campos = {}
+            colunas = st.columns(2)
+            for indice, (campo, titulo) in enumerate(_fichas_operacionais.CUSTOS.items()):
+                campos[campo] = colunas[indice % 2].number_input(
+                    f"{titulo} (R$)", min_value=0.0, max_value=1_000_000.0, value=ficha.get(campo),
+                    format="%.2f", step=0.01, key=f"hf277_{piloto}_{campo}",
+                    help="Informe outros custos da produção, como energia, sem repetir mão de obra." if campo == "producao" else None,
+                )
+            campos["prazo"] = st.text_input("Tempo de produção e prazo previsto", value=ficha.get("prazo", ""),
+                                             max_chars=100, key=f"hf277_{piloto}_prazo")
+            salvou = st.form_submit_button("Salvar ficha de custo")
+        if salvou:
+            ok, motivo = _cloud_db.save_document_cas(documento, ficha, campos, f"{documento}.json")
+            if ok:
+                bases[documento] = ficha = campos
+                st.success("Ficha de custo salva.")
+            elif motivo.startswith("conflito"):
+                st.warning("Outra sessão alterou esta ficha. Feche e reabra para conferir os valores atuais.")
+            else:
+                st.error("O salvamento da ficha de custo ainda não foi confirmado.")
+        custo, margem, percentual = _fichas_operacionais.apurar_custo(ficha, preco)
+        if custo is None:
+            st.caption("Preencha os quatro custos para calcular a margem. Informe zero quando um custo não se aplicar.")
+        else:
+            col_custo, col_margem = st.columns(2)
+            col_custo.metric("Custo unitário", f"R$ {custo:.2f}".replace(".", ","))
+            if margem is not None:
+                col_margem.metric("Margem estimada", f"R$ {margem:.2f} ({percentual:.2f}%)".replace(".", ","))
+
+    st.markdown("#### Modelo de orçamento")
+    if preco > 0:
+        st.caption(f"Preço unitário de referência do catálogo: R$ {preco:.2f}".replace(".", ","))
+    if not produto:
+        st.info("O produto precisa estar ativo e identificado no catálogo para abrir o modelo.")
+    with st.form(f"hf277_modelo_{piloto}"):
+        c1, c2 = st.columns(2)
+        quantidade = c1.number_input("Quantidade", min_value=1, value=1, step=1)
+        entrega = c2.date_input("Data desejada (opcional)", value=None, format="DD/MM/YYYY")
+        detalhes = st.text_area("Personalização", placeholder=modelo["briefing"], max_chars=500)
+        abrir = st.form_submit_button("Abrir rascunho do orçamento", disabled=not produto)
+    if abrir:
+        dados = {"itens": [{"produto": produto["Nome"], "produto_origem": "catalogo",
+                            "produto_catalogo_id": str(produto.get("CatalogoId") or produto.get("id") or ""),
+                            "quantidade": quantidade, "valor_unitario": preco, "especificacoes": detalhes.strip()}]}
+        if entrega:
+            dados["entrega"] = entrega
+        try:
+            _workflow_hf53.solicitar_abertura(st.session_state, "novo_orcamento", dados,
+                                              anna=usuario_em_operacao_protegida(obter_usuario_atual()))
+        except ValueError as erro:
+            st.warning(str(erro))
+        else:
+            st.rerun()
+
+
+def _hf277_botao_fichas_custo(prefixo):
+    if st.button("Fichas de custo e modelos", key=f"hf277_pilotos_{prefixo}"):
+        for chave in list(st.session_state):
+            if chave == "_hf277_custos_base" or chave.startswith(("hf277_bubble_", "hf277_caneca_")):
+                st.session_state.pop(chave, None)
+        dialog_fichas_custo_piloto()
 
 
 def _hf54_carregar_catalogo_importacao():
@@ -6963,11 +7053,107 @@ def _i8124_estornar_consumo(consumo_id, motivo, usuario=None):
     return True, "Liberação de materiais estornada com histórico preservado; reservas foram liberadas e baixas reais ativas foram devolvidas."
 
 
+def _hf277_registrar_baixa(numero, itens_revisados, quantidades):
+    usuario = obter_usuario_atual()
+    if not usuario or not usuario_pode_acao("novo_orcamento", "editar", usuario):
+        raise ValueError("Seu perfil precisa da permissão de editar pedidos para registrar a baixa.")
+    estoque = _cloud_db.load_document_confirmed("estoque_db")
+    consumos = _cloud_db.load_document_confirmed("consumo_pedidos_db", [])
+    historico = _cloud_db.load_document_confirmed("historico_orcamentos", [])
+    proposta = next((p for p in historico if str(p.get("numero_proposta") or "").strip() == numero), None)
+    if proposta is None:
+        raise ValueError("Pedido indisponível no Histórico.")
+    if (proposta.get("itens") or []) != itens_revisados:
+        raise ValueError("Os itens do pedido mudaram. Feche e reabra a ficha para conferir os materiais.")
+    if not isinstance(estoque, dict) or not all(isinstance(estoque.get(campo), list) for campo in I8122_ESTOQUE_PADRAO):
+        raise ValueError("Estoque online indisponível.")
+    consumo = _i8124_consumo_ativo_pedido(numero, consumos)
+    linhas = _fichas_operacionais.planejar_baixa(proposta, estoque, consumos, quantidades, consumo, _i8122_saldo_material)
+    atualizado = copy.deepcopy(estoque)
+    origem_id = str((consumo or {}).get("id") or f"ficha:{numero}")
+    for material, quantidade in linhas:
+        movimento = _i8122_adicionar_movimento(
+            atualizado, material, -quantidade, "Consumo real de produção",
+            observacao=f"Baixa registrada na ficha do pedido {numero}", origem_tipo="Pedido",
+            origem_id=origem_id, usuario=str(usuario.get("nome") or "Sistema"),
+        )
+        movimento.update(numero_proposta=numero, fase_material="baixa_direta_na_ficha")
+    ok, motivo = _cloud_db.save_document_cas("estoque_db", estoque, atualizado, ARQUIVO_ESTOQUE)
+    invalidate_document_cache("estoque_db")
+    if not ok:
+        if motivo.startswith("conflito"):
+            raise ValueError("O estoque mudou em outra sessão. Reabra a ficha e confira o saldo e as baixas registradas.")
+        raise RuntimeError("Gravação de estoque sem confirmação online.")
+
+
+def _hf277_render_ficha_materiais(proposta, prefixo):
+    numero = str(proposta.get("numero_proposta") or "").strip()
+    usuario = obter_usuario_atual()
+    if not numero or not usuario or not usuario_pode_acao("novo_orcamento", "editar", usuario):
+        return
+    estado = _status_resumo(proposta)
+    if estado["encerrada"]:
+        return
+    liberada = _fichas_operacionais.baixa_liberada(proposta)
+    chave = f"hf277_materiais_{prefixo}_{numero}"
+    base = f"{chave}_itens"
+    if not st.toggle("📦 Ficha de materiais do pedido", disabled=not liberada, key=chave,
+                     help="Salve Aprovado e Pago para registrar a baixa na ficha.") or not liberada:
+        st.session_state.pop(base, None)
+        return
+    itens_revisados = st.session_state.setdefault(base, copy.deepcopy(proposta.get("itens") or []))
+    estoque = carregar_estoque()
+    consumos = carregar_consumos_pedidos()
+    registrados = _fichas_operacionais.baixas_do_pedido(numero, consumos, estoque["movimentacoes"])
+    if registrados:
+        st.success("Baixa registrada neste pedido.")
+        for movimento in registrados:
+            st.caption(f"{movimento.get('material_nome', 'Material')} · "
+                       f"{_i8121_quantidade(movimento.get('quantidade', abs(valor_float(movimento.get('delta')))))} "
+                       f"{movimento.get('unidade', '')} · {movimento.get('criado_por', '')}")
+        return
+    previa = _i8124_montar_previa_pedido(proposta, estoque=estoque)
+    consumo = _i8124_consumo_ativo_pedido(numero, consumos)
+    linhas = (consumo or {}).get("necessidades") or previa["necessidades"]
+    sugestoes = {str(linha["material_id"]): linha["necessario"] for linha in linhas}
+    materiais = {str(m["id"]): m for m in estoque["materiais"] if m.get("id") and m.get("nome") and m.get("ativo", True)}
+    if not materiais:
+        st.info("Cadastre um material no estoque para registrar seu consumo.")
+        return
+    if previa["sem_ficha"] or previa["sem_catalogo"]:
+        st.caption("A ficha técnica cobre parte ou nenhum dos itens. Informe os materiais usados neste pedido.")
+    st.caption("Confira os materiais e as quantidades usadas antes de registrar a baixa.")
+    selecionados = st.multiselect("Materiais usados", sorted(materiais, key=lambda mid: materiais[mid]["nome"].casefold()),
+                                  default=[mid for mid in sugestoes if mid in materiais],
+                                  format_func=lambda mid: f"{materiais[mid]['nome']} ({materiais[mid].get('unidade', '')})",
+                                  key=f"{chave}_lista")
+    with st.form(f"{chave}_form"):
+        quantidades = {}
+        for mid in selecionados:
+            material = materiais[mid]
+            quantidade = st.number_input(
+                f"{material['nome']} ({material.get('unidade', '')})", min_value=0.0,
+                value=float(sugestoes.get(mid, 0)), step=0.01, format="%.6g", key=f"{chave}_{mid}",
+            )
+            quantidades[mid] = round(quantidade, 6)
+        registrou = st.form_submit_button("Registrar baixa", disabled=not selecionados)
+    if registrou:
+        try:
+            _hf277_registrar_baixa(numero, itens_revisados, quantidades)
+        except ValueError as erro:
+            st.warning(str(erro))
+        except (RuntimeError, AttributeError):
+            st.error("A baixa ainda não tem confirmação online. Reabra a ficha e confira o registro.")
+        else:
+            st.success("Baixa registrada no estoque.")
+
+
 def _i8124_render_status_pedido(proposta, prefixo="i8124", detalhado=False):
-    """Componente somente leitura reutilizado por Jorge, Anna, Histórico e Fluxo."""
-    if MODO_SOB_ENCOMENDA_HF38:
-        return  # Não carregar estoque nem exibir reserva como pré-requisito.
+    """Materiais do pedido, conforme o modo vigente do Manager."""
     if not isinstance(proposta, dict):
+        return
+    if MODO_SOB_ENCOMENDA_HF38:
+        _hf277_render_ficha_materiais(proposta, prefixo)
         return
     numero = str(proposta.get("numero_proposta") or "").strip()
     if not numero:
@@ -19225,6 +19411,8 @@ def dialog_orcamento_anna(proposta=None):
     proposta = dict(proposta or {})
     numero_original = proposta.get("numero_proposta")
     st.session_state["anna_modal_numero_original"] = str(numero_original or "")
+    if numero_original and MODO_SOB_ENCOMENDA_HF38:
+        _hf277_render_ficha_materiais(proposta, "orcamento_anna")
 
     # Inicializa o formulário somente uma vez por proposta/modal.
     chave_modal = f"anna_modal_iniciado_{numero_original or 'novo'}"
@@ -19912,6 +20100,8 @@ def dialog_fluxo_anna():
                     st.rerun()
                 else:
                     st.error(mensagem)
+            if MODO_SOB_ENCOMENDA_HF38:
+                _hf277_render_ficha_materiais(prop, "andamento")
 
 
 
@@ -25848,6 +26038,7 @@ def renderizar_workspace_anna_isolado():
     if _hf54_pode_importar_site():
         _hf54_renderizar_importacao(st, _hf54_carregar_catalogo_importacao, _hf54_abrir_rascunho_importado, prefixo="hf54_importar_anna")
         _hf57_renderizar_retomada(st, _hf57_abrir_rascunho, prefixo="hf57_retomar_anna")
+        _hf277_botao_fichas_custo("anna")
 
     a1, a2, a3, a4, a5 = st.columns(5)
     if a1.button("💬 Novo atendimento", width="stretch"): dialog_atendimento_anna()
@@ -28413,8 +28604,6 @@ if pagina_atual == "central":
                         st.code(_hf45_texto, language=None)
                     st.caption("Não há envio automático. A confirmação do aviso, quando necessária, permanece na Central de Entregas.")
 
-                _i8124_render_status_pedido(proposta_central_selecionada, prefixo=f"central_estoque_{numero_central_selecionado}", detalhado=True)
-
                 # CAT1-HF9 — mostra a mesma leitura da Central de Reserva dentro
                 # do editor e oferece ida/volta direta para o tratamento do pedido.
                 consumo_editor_hf9 = _i8124_consumo_ativo_pedido(numero_central_selecionado, _consumos_runtime_central_hf36)
@@ -28524,7 +28713,8 @@ if pagina_atual == "central":
                     ):
                         st.session_state.pop(chave_editor, None)
 
-                    st.session_state.alerta_proposta_numero = None
+                    if not (MODO_SOB_ENCOMENDA_HF38 and aprovado_central and pago_central and not cancelado_central):
+                        st.session_state.alerta_proposta_numero = None
                     st.session_state["_central_atualizada_em"] = agora_local().isoformat()
                     st.session_state["_mensagem_sucesso_pendente"] = msg_andamento
 
@@ -28546,6 +28736,7 @@ if pagina_atual == "central":
                 if op3.button("✖ Fechar", key=f"central_fechar_{numero_central_selecionado}", width="stretch"):
                     st.session_state.alerta_proposta_numero = None
                     st.rerun()
+                _i8124_render_status_pedido(proposta_central_selecionada, prefixo=f"central_estoque_{numero_central_selecionado}", detalhado=True)
         else:
             st.session_state.alerta_proposta_numero = None
 
@@ -32448,6 +32639,7 @@ if pagina_atual == "novo_orcamento":
     if _hf54_pode_importar_site():
         _hf54_renderizar_importacao(st, _hf54_carregar_catalogo_importacao, _hf54_abrir_rascunho_importado, prefixo="hf54_importar_jorge")
         _hf57_renderizar_retomada(st, _hf57_abrir_rascunho, prefixo="hf57_retomar_jorge")
+        _hf277_botao_fichas_custo("jorge")
     _hf54_mostrar_origem_orcamento(st.session_state.get("form_observacoes"))
     _hf57_mostrar_referencias()
 
@@ -36658,7 +36850,7 @@ if pagina_atual == "compras_custos":
             m for m in mov_ord_i8122
             if not str(m.get("estorno_de") or "")
             and not _i8122_movimento_estornado(estoque_i8122, m.get("id"))
-            and str(m.get("origem_tipo") or "") != "Pedido"  # consumo físico de pedido é estornado pelo controle I8.13.2
+            and (str(m.get("origem_tipo") or "") != "Pedido" or m.get("fase_material") == "baixa_direta_na_ficha")
         ]
         if reversiveis_i8122:
             with st.expander("↩️ Estornar movimentação incorreta", expanded=False):
