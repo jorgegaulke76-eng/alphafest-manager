@@ -1,7 +1,7 @@
 {
-  "version": "20.4.9-I8.13.5-HF53.3-HF8-HF65.24.61-HF268",
-  "created_at": "2026-12-09T12:31:46Z",
+  "version": "20.4.9-I8.13.5-HF53.3-HF8-HF65.24.61-HF269",
+  "created_at": "2026-12-09T12:47:59.101Z",
   "timezone": "America/Sao_Paulo",
-  "description": "HF268: sincronização automática após merge no GitHub.",
-  "source_commit": "2f445f919725af367fad5234cf634f3e1b003638"
+  "description": "HF269: guia pratico de escolha e montagem de kit festa no site.",
+  "source_commit": "5873547d382142820f5fa49afa910ccf97506d1c"
 }
