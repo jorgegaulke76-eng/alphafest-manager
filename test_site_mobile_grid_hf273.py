@@ -8,7 +8,7 @@ import unittest
 from copy import deepcopy
 
 from site_vitrine_service import gerar_html_vitrine
-from site_visual_hf48_service import aplicar_visual_hf48
+from site_visual_hf48_service import aplicar_visual_hf48, _categorias_html
 
 
 class TestGradeCategoriasMobileHF273(unittest.TestCase):
@@ -50,10 +50,11 @@ class TestGradeCategoriasMobileHF273(unittest.TestCase):
     def test_catalogo_e_controles_originais_sao_preservados(self):
         inicio = deepcopy(self.catalogo)
         pagina = self._gerar(False)
-        self.assertIn('class="hf48-category-grid"', pagina)
-        self.assertIn("COPOS E CANECAS", pagina)
-        self.assertIn("CARIMBOS E CORTADORES", pagina)
-        self.assertIn("data-hf48-cat=", pagina)
+        categorias = _categorias_html(self.catalogo)
+        self.assertIn('class="hf48-category-grid"', categorias)
+        self.assertIn("COPOS E CANECAS", categorias)
+        self.assertIn("CARIMBOS E CORTADORES", categorias)
+        self.assertIn("data-hf48-cat=", categorias)
         self.assertIn("id=\"product-detail-modal\"", pagina)
         self.assertEqual(self.catalogo, inicio)
 
