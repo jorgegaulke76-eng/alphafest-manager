@@ -168,6 +168,18 @@ def render_dashboard(st, pd, summary: dict, friendly_name: Callable[[str], str])
         b.metric('Empresas → WhatsApp', _positive_int(commercial.get('corporate')))
         c.metric('Visitas Para Empresas', _positive_int(pages.get('corporate')))
         d.metric('Visitas Novidades', _positive_int(pages.get('news')))
+        pilot = m.get('quote_pilot_30d') or []
+        if pilot:
+            st.markdown('#### Páginas de orçamento · últimos 30 dias')
+            st.dataframe(pd.DataFrame([
+                {
+                    'Página': row['pagina'],
+                    'Visualizações': row['visualizacoes'],
+                    'Visualizações no celular': row['visualizacoes_celular'],
+                    'Cliques para abrir WhatsApp pelo formulário': row['cliques_formulario'],
+                }
+                for row in pilot
+            ]), hide_index=True, width="stretch")
         st.markdown('#### 💡 O que os dados sugerem')
         for title, detail in decision_notes(m):
             with st.container(border=True):

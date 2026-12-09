@@ -758,6 +758,26 @@ def dashboard_summary(now: datetime | None = None) -> Dict[str, Any]:
     quote_clicks=sum(1 for x in wa_30 if str(x.get('event_context') or '')=='carrinho')
     business_clicks=sum(1 for x in wa_30 if str(x.get('event_context') or '')=='empresas')
     wa_by_path=Counter(_normalized_page_path(x.get('page_path')) for x in wa_30 if not _technical_page_path(x.get('page_path')))
+    mobile_by_path = Counter(
+        _normalized_page_path(row.get('page_path'))
+        for row in page_30 if row.get('device_type') == 'Celular'
+    )
+    whatsapp_by_path_and_context = Counter(
+        (_normalized_page_path(row.get('page_path')), str(row.get('event_context') or ''))
+        for row in wa_30
+    )
+    quote_pilot = [
+        {
+            'pagina': _page_friendly_name(path),
+            'visualizacoes': page_paths[path],
+            'visualizacoes_celular': mobile_by_path[path],
+            'cliques_formulario': whatsapp_by_path_and_context[path, context],
+        }
+        for path, context in (
+            ('/baloes-personalizados/', 'baloes'),
+            ('/empresas/', 'empresas'),
+        )
+    ]
 
     traffic_sources=Counter((str(x.get('traffic_source') or '')).strip() or _traffic_source(str(x.get('referrer') or '')) for x in page_30)
     cities=Counter(str(x.get("city") or "").strip() for x in page_30 if str(x.get("city") or "").strip())
@@ -844,6 +864,7 @@ def dashboard_summary(now: datetime | None = None) -> Dict[str, Any]:
       "top_search_terms":search_terms.most_common(10),"traffic_sources":traffic_sources.most_common(10),"top_cities":cities.most_common(10),"top_regions":regions.most_common(10),
       "devices":devices.most_common(10),"browsers":browsers.most_common(10),"top_campaigns":campaigns.most_common(10),"top_gallery":gallery_items.most_common(8),"top_occasions":occasions.most_common(10),
       "commercial_clicks_30d":{"cart":quote_clicks,"corporate":business_clicks},"commercial_pages_30d":{"corporate":business_page_views,"news":news_page_views,"tips":editorial_page_views},"top_pages_30d":page_paths.most_common(12),"top_whatsapp_pages_30d":wa_by_path.most_common(10),
+      "quote_pilot_30d": quote_pilot,
       "technical_pageviews_30d":sum(technical_pages.values()),"commercial_pageviews_30d":sum(page_paths.values()),"top_technical_pages_30d":technical_pages.most_common(8),
       "commercial_sessions_30d":len(commercial_sessions),"commercial_visitors_30d":len(commercial_visitors),
       "audience_profile_30d":{"session_count":len(profile_rows),"known_city_sessions":known_city_sessions,

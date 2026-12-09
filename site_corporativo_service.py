@@ -11,6 +11,21 @@ from site_quote_forms import quote_form_script
 from site_visual_hf48_service import _asset_data_uri
 
 
+_ATALHO_ORCAMENTO = '<a class="af-orcamento-atalho" href="#af-orcamento">Ir para o orçamento</a>'
+_CSS_ATALHO_ORCAMENTO = """
+main a.af-orcamento-atalho { display:none; }
+@media(max-width:760px) {
+    main a.af-orcamento-atalho {
+        display:inline-flex;align-items:center;min-height:44px;padding:8px 16px;
+        border-radius:9px;background:#075a9c;color:#fff;font-weight:700;text-decoration:none;
+    }
+    main a.af-orcamento-atalho:focus-visible { outline:3px solid #053f7a;outline-offset:3px; }
+    main a.af-orcamento-atalho + .layout { margin-top:14px; }
+    #af-orcamento { scroll-margin-top:9rem; }
+}
+"""
+
+
 def _numero(empresa):
     n = re.sub(r'\D', '', str((empresa or {}).get('whatsapp_catalogo') or (empresa or {}).get('celular') or ''))
     return ('55' + n if n and not n.startswith('55') else n)
@@ -121,6 +136,9 @@ def corporate_page(empresa: dict, *, produtos=None, imagem_resolver=None, logo_s
                  '<img class="corp-logo" src="'+html.escape(logo_src,quote=True)+'" alt="AlphaFest Personalizados e Balões"></a>') if logo_src.startswith(('data:image/', 'https://')) else ''
     pagina = pagina.replace('<header class="corp-hero"><a href="/">← Voltar ao site AlphaFest</a>',
                             '<header class="corp-hero"><div class="corp-head">'+logo_html+'<a class="corp-back" href="/">← Voltar ao site AlphaFest</a></div>', 1)
+    pagina = pagina.replace('<main><div class="layout">', f'<main>{_ATALHO_ORCAMENTO}<div class="layout">', 1)
+    pagina = pagina.replace('<h2>Solicitar orçamento</h2>',
+                            '<h2 id="af-orcamento" tabindex="-1">Solicitar orçamento</h2>', 1)
     galeria = _galeria_produtos_corporativos(produtos, imagem_resolver=imagem_resolver)
     kits = ('''<div class="corp-kits" aria-label="Sugestões de kits corporativos"><h3>Sugestões de kits</h3>
     <p class="note">Composições ilustrativas, montadas conforme necessidade, quantidade e disponibilidade. Não são pacotes fechados.</p>
@@ -144,7 +162,7 @@ def corporate_page(empresa: dict, *, produtos=None, imagem_resolver=None, logo_s
     .corp-kit-cta{display:inline-block;margin:10px 0;color:#006cb8;font-weight:700}
     @media(max-width:380px){.corp-photo-grid{grid-template-columns:1fr}}
     '''
-    pagina = pagina.replace('</style>',extra+'</style>',1)
+    pagina = pagina.replace('</style>',extra+_CSS_ATALHO_ORCAMENTO+'</style>',1)
     if site_shell_html:
         pagina = _usar_cabecalho_rodape_da_home(pagina, site_shell_html)
     # Identificação de serviço local para resultados de busca; não inventar endereço nem avaliações.
@@ -253,6 +271,7 @@ object-fit:cover;object-position:50% 46%;border-radius:11px}}
 .af-baloes button {{background:#076638;color:#fff;border:0;border-radius:9px;padding:12px;font:inherit;font-weight:700;cursor:pointer;margin-top:10px}}
 .af-baloes a {{color:#075a9c;text-decoration:underline}}
 @media(max-width:680px) {{.af-baloes-grid {{grid-template-columns:1fr}}}}
+{_CSS_ATALHO_ORCAMENTO}
 </style>
 </head>
 <body>
@@ -261,6 +280,7 @@ object-fit:cover;object-position:50% 46%;border-radius:11px}}
 <a href="/">Voltar ao site AlphaFest</a>
 <h1>{titulo}</h1>
 <p>Conte o que você está comemorando. A AlphaFest ajuda a escolher o modelo e confirma as opções e o prazo pelo WhatsApp.</p>
+{_ATALHO_ORCAMENTO}
 <div class="af-baloes-grid">
 <section aria-labelledby="baloes-opcoes">
 <h2 id="baloes-opcoes">Opções para seu presente ou evento</h2>
@@ -268,8 +288,8 @@ object-fit:cover;object-position:50% 46%;border-radius:11px}}
 <ul><li>Balão Bubble com personalização.</li><li>Composições de balões nas cores da ocasião.</li><li>Decoração com balões para festas e eventos.</li></ul>
 <p><a href="/#galeria">Ver trabalhos da AlphaFest</a></p>
 </section>
-<section aria-labelledby="baloes-orcamento">
-<h2 id="baloes-orcamento">Pedir orçamento de balões</h2>
+<section aria-labelledby="af-orcamento">
+<h2 id="af-orcamento" tabindex="-1">Pedir orçamento de balões</h2>
 <form id="corp-form">
 <label for="corp-item">Tipo de balão ou decoração</label>
 <select id="corp-item" required><option value="">Selecione uma opção</option>{seletor}</select>
