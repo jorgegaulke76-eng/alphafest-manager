@@ -13,6 +13,9 @@ from proposal_status_service import snapshot_status
 PILOTOS = {
     "baloes": ("Balões", "af-baloes"),
     "empresas": ("Empresas", "af-empresas"),
+    "topos-de-bolo": ("Topos de bolo", "af-topos-de-bolo"),
+    "papel-de-arroz": ("Papel de arroz", "af-papel-de-arroz"),
+    "impressao-3d": ("Impressão 3D", "af-impressao-3d"),
 }
 CANAIS = {
     "google-perfil": "Perfil da Empresa no Google",
@@ -25,7 +28,7 @@ CANAIS = {
     "direto": "Direto",
     "outro": "Outro / sem origem",
 }
-MARCADOR = re.compile(r"Código do site: (AF-[A-F0-9]{16}) \| ([a-z]+) \| ([a-z-]+) \| ([a-z-]+)")
+MARCADOR = re.compile(r"Código do site: (AF-[A-F0-9]{16}) \| ([a-z0-9-]+) \| ([a-z-]+) \| ([a-z0-9-]+)")
 
 
 def ler_origem(texto):

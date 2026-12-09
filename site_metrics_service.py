@@ -580,6 +580,10 @@ def _page_friendly_name(path: str) -> str:
     p = _normalized_page_path(path)
     known = {'/': 'Página inicial', '/contato/': 'Contato', '/empresas/': 'Para Empresas',
              '/baloes-personalizados/': 'Balões personalizados',
+             '/topos-de-bolo/': 'Topos de bolo',
+             '/papel-de-arroz/': 'Papel de arroz',
+             '/impressao-3d/': 'Impressão 3D',
+             '/grafica-rapida/': 'Gráfica rápida',
              '/novidades/': 'Novidades & Ofertas', '/dicas/': 'Dicas & Inspirações',
              '/produtos/': 'Produtos', '/galeria/': 'Galeria', '/quem-somos/': 'Quem Somos',
              '/servicos/': 'Serviços', '/categorias/': 'Categorias'}
@@ -775,6 +779,9 @@ def dashboard_summary(now: datetime | None = None) -> Dict[str, Any]:
         for path, context in (
             ('/baloes-personalizados/', 'baloes'),
             ('/empresas/', 'empresas'),
+            ('/topos-de-bolo/', 'topos-de-bolo'),
+            ('/papel-de-arroz/', 'papel-de-arroz'),
+            ('/impressao-3d/', 'impressao-3d'),
         )
     ]
 

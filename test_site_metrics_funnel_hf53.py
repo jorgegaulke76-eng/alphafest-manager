@@ -109,6 +109,12 @@ class TestProductWhatsAppFunnel(unittest.TestCase):
              "visualizacoes_celular": 1, "cliques_formulario": 1},
             {"pagina": "Para Empresas", "visualizacoes": 1,
              "visualizacoes_celular": 1, "cliques_formulario": 0},
+            {"pagina": "Topos de bolo", "visualizacoes": 0,
+             "visualizacoes_celular": 0, "cliques_formulario": 0},
+            {"pagina": "Papel de arroz", "visualizacoes": 0,
+             "visualizacoes_celular": 0, "cliques_formulario": 0},
+            {"pagina": "Impressão 3D", "visualizacoes": 0,
+             "visualizacoes_celular": 0, "cliques_formulario": 0},
         ])
 
     def test_dashboard_reads_past_the_data_api_row_limit(self):
@@ -124,7 +130,7 @@ class TestProductWhatsAppFunnel(unittest.TestCase):
 
         offsets = [dict(call.kwargs["params"])["offset"] for call in requests_get.call_args_list]
         self.assertEqual(offsets, ["0", "1", "2"])
-        self.assertEqual([row["visualizacoes"] for row in pilot], [1, 1])
+        self.assertEqual([row["visualizacoes"] for row in pilot], [1, 1, 0, 0, 0])
         self.assertEqual(pilot[0]["visualizacoes_celular"], 1)
 
 
