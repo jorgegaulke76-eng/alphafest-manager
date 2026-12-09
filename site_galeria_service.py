@@ -93,6 +93,12 @@ def selecionar_trabalhos_site(galeria: Iterable[Dict[str, Any]]) -> List[Dict[st
             continue
         if not bool(item.get("selecionado_site")):
             continue
+        # Um lote importado sem classificacao nao deve ir para a vitrine,
+        # mesmo que tenha sido marcado como autorizado por engano.
+        # Mantemos o registro e as fotos intactos na Fonte Unica.
+        categoria = _texto(item.get("categoria"))
+        if not categoria or categoria.casefold() in {"a classificar", "sem categoria"}:
+            continue
         fotos = [_texto(x) for x in (item.get("fotos") or []) if _texto(x)]
         if not fotos:
             continue
