@@ -4,6 +4,8 @@ on:
     branches: [main]
     paths:
       - site_vitrine_service.py
+      - site_visual_hf48_service.py
+      - test_site_mobile_grid_hf273.py
       - test_site_acessibilidade_mobile_hf218.py
       - test_site_search_hf53.py
       - test_site_vitrine_hf52.py
@@ -34,6 +36,6 @@ jobs:
       - name: Runtime de verificacao de busca e orcamento
         run: node --version
       - name: Sintaxe
-        run: python -m py_compile site_vitrine_service.py test_site_acessibilidade_mobile_hf218.py
+        run: python -m py_compile site_vitrine_service.py site_visual_hf48_service.py test_site_acessibilidade_mobile_hf218.py test_site_mobile_grid_hf273.py
       - name: Regressao offline de busca, ficha e WhatsApp
-        run: python -m unittest -v test_site_acessibilidade_mobile_hf218 test_site_search_hf53 test_site_vitrine_hf52 test_site_cart_hf53
+        run: python -m unittest -v test_site_acessibilidade_mobile_hf218 test_site_search_hf53 test_site_vitrine_hf52 test_site_cart_hf53 test_site_mobile_grid_hf273
