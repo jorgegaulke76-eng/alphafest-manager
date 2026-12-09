@@ -17,7 +17,7 @@ import re
 from typing import Any, Callable, Dict, Iterable, Optional
 from urllib.parse import quote
 
-from site_dicas_multicanal_service import inserir_chamada_dicas
+from site_dicas_multicanal_service import inserir_chamada_dicas, dicas_publicadas
 from site_conteudo_util_service import inject_conteudo_util
 from site_institucional_adsense_service import inserir_links_institucionais
 from site_posts_service import inject_home as inject_posts_home
@@ -78,7 +78,7 @@ def _wa(numero: str, mensagem: str) -> str:
     return f"https://wa.me/{numero}?text={quote(mensagem)}" if numero else "#"
 
 
-def _bloco_servicos() -> str:
+def _bloco_servicos(*, guia_kit_publicado: bool = False) -> str:
     cards = []
     for icone_arquivo, titulo, texto in SERVICOS_PADRAO:
         src = _service_icon_src(icone_arquivo)
@@ -87,6 +87,8 @@ def _bloco_servicos() -> str:
             if src else ""
         )
         destino, rotulo = _ATALHOS_SERVICOS_HF276.get(icone_arquivo, ("", ""))
+        if icone_arquivo == "kits_festa.webp" and not guia_kit_publicado:
+            destino, rotulo = "", ""
         atalho = (
             f'<a class="service-action" href="{html.escape(destino, quote=True)}">'
             f'{html.escape(rotulo)}</a>'
@@ -142,6 +144,11 @@ def gerar_html_site_completo(
     """
     catalogo_lista = list(catalogo or [])
     galeria_lista = list(galeria_trabalhos or [])
+    dicas_lista = list(dicas_content or [])
+    guia_kit_publicado = any(
+        p["slug"] == "como-escolher-e-montar-um-kit-festa-personalizado"
+        for p in dicas_publicadas(dicas_lista)
+    )
     produtos_com_galeria = []
     if incluir_galeria:
         produtos_com_galeria = [str(x.get("produto") or "").strip() for x in selecionar_trabalhos_site(galeria_lista) if str(x.get("produto") or "").strip()]
@@ -241,7 +248,7 @@ def gerar_html_site_completo(
     servicos = f'''<section class="site-section pink" id="servicos"><div class="site-wrap"><div class="section-kicker">Serviços</div>
       <h2 class="section-title">Do detalhe da festa à presença da sua marca.</h2>
       <p class="section-copy">O novo site reúne os principais tipos de trabalho da AlphaFest em uma navegação simples. A vitrine mostra exemplos; para medidas, materiais, quantidades e personalizações, o orçamento continua sendo feito sob medida.</p>
-      <div class="services-grid">{_bloco_servicos()}</div></div></section>'''
+      <div class="services-grid">{_bloco_servicos(guia_kit_publicado=guia_kit_publicado)}</div></div></section>'''
 
     contact_parts = []
     if celular:
@@ -396,7 +403,7 @@ def gerar_html_site_completo(
     )
 
     # HF52.1: somente a versão pública coleta métricas. Prévia interna não conta acesso.
-    pagina = inserir_chamada_dicas(pagina, list(dicas_content or []), modo_preview=bool(modo_preview))
+    pagina = inserir_chamada_dicas(pagina, dicas_lista, modo_preview=bool(modo_preview))
     pagina = inject_posts_home(pagina, list(posts_content or []), numero, preview=bool(modo_preview))
 
     # HF65.24.8 — links no menu superior para as seções multimídia e editorial.
