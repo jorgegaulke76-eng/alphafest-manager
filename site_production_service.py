@@ -17,6 +17,7 @@ from site_adsense_service import inserir_meta_adsense, gerar_ads_txt, normalizar
 from site_dicas_multicanal_service import paginas_dicas
 from site_posts_service import archive_pages
 from site_corporativo_service import balloons_page, corporate_page
+from site_grafica_hf278_service import grafica_page
 from site_quote_origin import inject_quote_origin
 from site_favicon_service import favicon_assets, with_favicon
 from site_pwa_service import inject_pwa, pwa_assets
@@ -246,6 +247,11 @@ def gerar_pacote_producao(
     paginas["empresas/index.html"] = _rastreador_pagina_interna(corporate_page({"whatsapp_catalogo": dicas_whatsapp}, produtos=corporate_products, imagem_resolver=corporate_image_resolver, logo_src=corporate_logo_src, site_shell_html=html_publico), html_publico)
     paginas["baloes-personalizados/index.html"] = _rastreador_pagina_interna(
         balloons_page(dicas_whatsapp, html_publico), html_publico,
+    )
+    # HF278: landing comercial de grafica rapida com a fonte unica do Catalogo.
+    paginas["grafica-rapida/index.html"] = _rastreador_pagina_interna(
+        grafica_page(dicas_whatsapp, html_publico, produtos=corporate_products,
+                     imagem_resolver=corporate_image_resolver), html_publico,
     )
     guias_baloes = (
         "dicas/baloes-bubble-conheca-os-modelos-e-descubra-qual-escolher/index.html",

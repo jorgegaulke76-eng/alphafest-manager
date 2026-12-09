@@ -58,28 +58,30 @@ class TestLinksServicosHF276(unittest.TestCase):
             {
                 "/baloes-personalizados/",
                 "/empresas/",
+                "/grafica-rapida/",
                 "/dicas/como-escolher-e-montar-um-kit-festa-personalizado/",
             },
         )
-        self.assertEqual(sum(len(c["hrefs"]) for c in cards), 3)
+        self.assertEqual(sum(len(c["hrefs"]) for c in cards), 4)
         self.assertIn('class="service-action"', html)
         self.assertIn('Conhecer balões personalizados', html)
         self.assertIn('Ver brindes para empresas', html)
+        self.assertIn('Ver gráfica rápida em Itatiba', html)
         self.assertIn('Como escolher seu kit festa', html)
 
     def test_guia_kit_nao_publicado_nao_cria_link_quebrado(self):
         cards, html = self._cards(False)
         hrefs = [link for c in cards for link in c["hrefs"]]
-        self.assertEqual(len(hrefs), 2)
+        self.assertEqual(len(hrefs), 3)
         self.assertNotIn(
             "/dicas/como-escolher-e-montar-um-kit-festa-personalizado/",
             hrefs,
         )
-        self.assertEqual(sum(len(c["hrefs"]) for c in cards), 2)
+        self.assertEqual(sum(len(c["hrefs"]) for c in cards), 3)
         self.assertEqual(len(cards), len(SERVICOS_PADRAO))
         self.assertIn('Kits &amp; composição de festa', html)
         self.assertEqual({k for k in _ATALHOS_SERVICOS_HF276}, {
-            "baloes_decoracao.webp", "brindes_personalizados.webp", "kits_festa.webp"
+            "baloes_decoracao.webp", "brindes_personalizados.webp", "kits_festa.webp", "grafica_rapida.webp"
         })
 
     def test_gerador_usa_versao_publicada_e_mantem_css_acessivel(self):
