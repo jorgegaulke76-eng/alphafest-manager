@@ -4694,7 +4694,11 @@ def _hf54_pode_importar_site():
 
 
 def _renderizar_orcamentos_site(historico, *, prefixo, abrir):
-    if not _pode_usar_ficha_operacional("novo_orcamento", "editar"):
+    pode_editar = _pode_usar_ficha_operacional("novo_orcamento", "editar")
+    # O administrador também usa o editor existente quando o perfil antigo
+    # lista apenas criação na aba de Orçamentos.
+    administrador = str(obter_usuario_atual().get("nome") or "").strip().casefold() == "jorge"
+    if not (pode_editar or (administrador and _pode_usar_ficha_operacional("novo_orcamento", "criar"))):
         return
     pendentes = {
         p["numero_proposta"]: p
