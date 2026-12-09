@@ -23,6 +23,16 @@ PILOTOS = {
 CUSTOS = {"materiais": "Materiais", "embalagem": "Embalagem", "mao_obra": "Mão de obra", "producao": "Produção"}
 
 
+def acao_na_ficha(perfil, nome, aba, acao):
+    """Segue o acesso operacional antigo quando a aba não tem ações configuradas."""
+    if aba not in (perfil.get("abas") or []):
+        return False
+    acoes = (perfil.get("acoes") or {}).get(aba)
+    if acoes is not None:
+        return acao in acoes
+    return str(nome or "").strip().casefold() in {"anna", "jorge"}
+
+
 def apurar_custo(ficha, preco):
     preco = _decimal(preco)
     valores = [_decimal(ficha.get(campo)) for campo in CUSTOS]
