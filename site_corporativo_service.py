@@ -83,20 +83,31 @@ def _galeria_produtos_corporativos(produtos, imagem_resolver=None):
         return ''
     grupos = (
         ('Canecas e copos', ('caneca', 'copo', 'taça', 'squeeze', 'garrafa')),
-        ('Brindes e chaveiros', ('chaveiro', 'brinde', '3d', 'troféu')),
+        ('Brindes e chaveiros', ('chaveiro', 'brinde', 'troféu')),
         ('Papelaria e etiquetas', ('etiqueta', 'adesivo', 'papelaria', 'tag', 'cartão')),
         ('Eventos e equipes', ('crachá', 'cordão', 'ecobag', 'camiseta', 'sacola')),
+    )
+    # HF282: grupos técnicos amplos como "Impressão 3D" também contêm
+    # itens festivos (ex.: topos de bolo), que não representam brindes B2B.
+    # Prefira títulos de produtos claramente aplicáveis a empresas, sem
+    # inventar produtos e preservando a ordem original nos empates.
+    prioridades = ('personaliz', 'corporativ', 'empresa', 'brinde', 'promocion', 'logomarca', 'logo')
+    ordenados = sorted(
+        selecionados,
+        key=lambda item: -sum(termo in str(item.get('nome') or '').casefold() for termo in prioridades),
     )
     cards = []
     usados = set()
     for rotulo, termos in grupos:
-        for item in selecionados:
+        for item in ordenados:
             nome = str(item.get('nome') or '').strip()
             src = str(item.get('imagem_principal') or '').strip()
             chave = (nome.casefold(), src)
             if not nome or not src or chave in usados:
                 continue
-            corpus = ' '.join([nome, str(item.get('categoria') or ''), str(item.get('subcategoria') or '')]).casefold()
+            # O nome/subcategoria devem sustentar a indicação comercial.
+            # Categoria técnica isolada nunca determina a foto na página corporativa.
+            corpus = ' '.join([nome, str(item.get('subcategoria') or '')]).casefold()
             if not any(t in corpus for t in termos):
                 continue
             if imagem_resolver:
