@@ -53,6 +53,7 @@ SERVICOS_PADRAO = (
 _ATALHOS_SERVICOS_HF276 = {
     "baloes_decoracao.webp": ("/baloes-personalizados/", "Conhecer balões personalizados"),
     "brindes_personalizados.webp": ("/empresas/", "Ver brindes para empresas"),
+    "grafica_rapida.webp": ("/grafica-rapida/", "Ver gráfica rápida em Itatiba"),
     "kits_festa.webp": ("/dicas/como-escolher-e-montar-um-kit-festa-personalizado/", "Como escolher seu kit festa"),
 }
 
