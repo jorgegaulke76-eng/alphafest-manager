@@ -9,6 +9,8 @@ on:
       - site_campaign_service.py
       - conferencia_pedidos_hf189.py
       - central_oportunidades.py
+      - qualidade_comercial_hf270.py
+      - test_qualidade_comercial_hf270.py
       - test_site_depoimentos_hf75.py
       - test_site_mobile_hf81.py
       - test_conferencia_pedidos_hf189.py
@@ -39,6 +41,6 @@ jobs:
       - name: Dependencias minimas para fixtures mobile
         run: python -m pip install 'pillow>=10,<13' 'requests>=2.31,<3'
       - name: Sintaxe dos modulos operacionais
-        run: python -m py_compile site_home_content_service.py site_mobile_imagens_hf81.py conferencia_pedidos_hf189.py central_oportunidades.py
+        run: python -m py_compile site_home_content_service.py site_mobile_imagens_hf81.py conferencia_pedidos_hf189.py central_oportunidades.py qualidade_comercial_hf270.py
       - name: Testes sinteticos de depoimentos, mobile e pedidos
-        run: python -m unittest -v test_site_depoimentos_hf75 test_site_mobile_hf81 test_conferencia_pedidos_hf189
+        run: python -m unittest -v test_site_depoimentos_hf75 test_site_mobile_hf81 test_conferencia_pedidos_hf189 test_qualidade_comercial_hf270
