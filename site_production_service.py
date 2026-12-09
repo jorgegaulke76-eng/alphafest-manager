@@ -28,6 +28,7 @@ from site_imagens_remotas_hf79 import otimizar_imagens_remotas_hf79
 from site_mobile_imagens_hf81 import otimizar_imagens_mobile_hf81
 from relatorio_peso_zip_hf172 import relatorio_entradas_hf172
 from zip_assets_hf175 import escrever_asset_zip_hf175
+from site_redirects_hf274 import gravar_redirecionamentos_hf274
 
 def _rastreador_pagina_interna(pagina: str, home: str) -> str:
     """Injeta o rastreador; se os Secrets não estiverem visíveis nessa etapa,
@@ -350,6 +351,8 @@ O rollback do DNS anterior continua documentado no kit HF41.
         if adsense_id:
             zf.writestr("ads.txt", gerar_ads_txt(adsense_id))
         zf.writestr("_headers", headers)
+        # HF274: SEO local, URLs antigas com redirect 301 no snapshot oficial.
+        gravar_redirecionamentos_hf274(zf)
         zf.writestr("README-PRODUCAO.txt", readme)
         # HF172: fotografia de tamanho antes do STATUS (que inclui o relatório).
         # Não mede rede/CDN nem altera o conteúdo publicado.
