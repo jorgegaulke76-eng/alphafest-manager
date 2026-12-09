@@ -7,6 +7,8 @@ on:
       - VERSAO.txt
       - RELEASE_INFO.json
       - config.py
+      - app.py
+      - test_release_live_hf272.py
       - scripts/hf84_preflight_seguranca.py
       - scripts/sincronizar_release_rodape.py
       - test_hf84_preflight.py
@@ -33,8 +35,8 @@ jobs:
         with:
           python-version: '3.12'
       - name: Sintaxe
-        run: python -m py_compile scripts/hf84_preflight_seguranca.py scripts/sincronizar_release_rodape.py config.py test_hf84_preflight.py test_sincronizar_release_rodape.py
+        run: python -m py_compile scripts/hf84_preflight_seguranca.py scripts/sincronizar_release_rodape.py config.py app.py test_hf84_preflight.py test_sincronizar_release_rodape.py test_release_live_hf272.py
       - name: Preflight de versao e integridade
         run: python scripts/hf84_preflight_seguranca.py --min-hf 83
       - name: Testes de nao regressao do rodape
-        run: python -m unittest -v test_hf142_backup_status test_hf84_preflight test_sincronizar_release_rodape
+        run: python -m unittest -v test_hf142_backup_status test_hf84_preflight test_sincronizar_release_rodape test_release_live_hf272
