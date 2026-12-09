@@ -28,6 +28,7 @@ ARQUIVOS_PUBLICOS_PERMITIDOS = {
     "robots.txt",
     "sitemap.xml",
     "ads.txt",
+    "baloes-personalizados/index.html",
     "favicon.ico",
     "manifest.webmanifest",
     "sw.js",
