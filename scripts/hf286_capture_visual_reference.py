@@ -77,6 +77,10 @@ with sync_playwright() as p:
 
     page=browser.new_page(viewport={"width":1365,"height":900},device_scale_factor=1)
     apply_to_live(page)
+    assert page.locator('#historia').count() == 1
+    assert page.locator('.ac-story-card').count() == 3
+    assert page.locator('.ac-story-mascots img').count() == 1
+    assert page.get_by_role('link',name='Conheça nossa história').count() == 1
     inspect(page,"criae","preview-from-live-shell",None)
     # Copia da prévia para conferência estética online, com links e imagens
     # rebaseados para o endereço público; as solicitações ainda não são enviadas.
@@ -87,6 +91,8 @@ with sync_playwright() as p:
     mobile=browser.new_page(viewport={"width":390,"height":844},device_scale_factor=1,
                             is_mobile=True,has_touch=True)
     apply_to_live(mobile)
+    assert mobile.locator('#historia').count() == 1
+    assert mobile.locator('.ac-story-card').count() == 3
     overflow=mobile.evaluate("document.documentElement.scrollWidth-document.documentElement.clientWidth")
     assert overflow <= 4, f"Criaê com overflow mobile: {overflow}"
     mobile.screenshot(path=str(OUT/"criae-mobile.png"),full_page=True,animations="disabled")
