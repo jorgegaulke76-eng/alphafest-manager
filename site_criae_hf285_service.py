@@ -29,17 +29,17 @@ def inject_criae_home(page: str) -> str:
     """Apresenta a novidade e põe o Criaê no menu, sem links duplicados."""
     if 'id="criae-alphafest"' in page:
         return page
-    bloco = """<style id="hf285-criae-home">
-#criae-alphafest{padding:34px 20px;background:linear-gradient(115deg,#ebf9ff,#f5f3ff 60%,#fff4f8);color:#153b66}
-#criae-alphafest .ac-in{max-width:1160px;margin:auto;display:flex;align-items:center;justify-content:space-between;gap:24px;flex-wrap:wrap}
-#criae-alphafest strong{font-size:12px;color:#075ab6;letter-spacing:.06em}
-#criae-alphafest h2{font-size:clamp(24px,3vw,34px);margin:8px 0;color:#075bb7}
-#criae-alphafest p{max-width:700px;line-height:1.6;color:#45627f;margin:0}
-#criae-alphafest a{display:inline-flex;align-items:center;min-height:48px;padding:12px 18px;background:#0765be;color:white;text-decoration:none;border-radius:12px;font-weight:800}
-#criae-alphafest a:focus-visible{outline:3px solid #ffcf3b;outline-offset:3px}
+    bloco = """<style id="hf286-criae-home">
+#criae-alphafest{background:linear-gradient(120deg,#eef8ff,#fff);padding:36px 20px;color:#163759}
+#criae-alphafest .ac-in{max-width:1120px;margin:auto;display:flex;align-items:center;justify-content:space-between;gap:24px;flex-wrap:wrap}
+#criae-alphafest strong{font-size:12px;color:#1166a8;letter-spacing:.06em;font-weight:800}
+#criae-alphafest h2{font-size:clamp(23px,3vw,32px);margin:6px 0 10px;color:#075a9c;line-height:1.25}
+#criae-alphafest p{max-width:650px;margin:0;color:#42617a;line-height:1.55}
+#criae-alphafest a{display:inline-flex;align-items:center;min-height:46px;padding:13px 21px;border-radius:12px;background:#0b79cf;color:#fff;text-decoration:none;font-weight:700}
+#criae-alphafest a:focus-visible{outline:3px solid #075a9c;outline-offset:3px}
 </style><section id="criae-alphafest" aria-labelledby="ac-home-title"><div class="ac-in">
-<div><strong>OFICINAS E EXPERIÊNCIAS PARA EVENTOS</strong><h2 id="ac-home-title">CRIAÊ! Você imagina. Você cria. Você leva!</h2>
-<p>Uma atração para aniversários, casamentos, escolas, feiras e empresas. Os convidados montam suas estampas com personagens, pets, cenários e acessórios.</p></div>
+<div><strong>ALPHAFEST · OFICINAS PARA EVENTOS</strong><h2 id="ac-home-title">Criaê: cada convidado cria a própria lembrança</h2>
+<p>Personalização ao vivo para aniversários, casamentos, escolas, feiras e empresas, com personagens, cenários e peças escolhidas pelos convidados.</p></div>
 <a href="/criae/">Conhecer o Criaê</a></div></section>"""
     pos = page.find('<main class="main" id="produtos">')
     if pos < 0:
@@ -67,9 +67,10 @@ def criae_page(telefone: str, shell: str) -> str:
     mascote_html = ('<img class="ac-mascote" src="' + html.escape(mascotes, quote=True)
                     + '" alt="Thu e Fox, mascotes oficiais AlphaFest" width="460" height="484" loading="lazy">') if mascotes else ''
     cards_pacotes = "".join(
-        '<article class="ac-pacote"><span style="background:' + cor + '">CRIAÊ ' + nome +
-        '</span><strong>' + str(qtd) + '</strong><small>participantes</small><p>Valor sob consulta</p></article>'
-        for nome,qtd,cor in PACOTES
+        '<article class="ac-pacote"><h3>Criaê ' + nome.title() + '</h3>'
+        '<p><strong>' + str(qtd) + ' participantes</strong></p>'
+        '<p>Valor sob consulta</p></article>'
+        for nome, qtd, _ in PACOTES
     )
     dados = {"@context":"https://schema.org","@graph":[
         {"@type":"Service","name":"Criaê - Oficinas e Experiências Personalizadas",
