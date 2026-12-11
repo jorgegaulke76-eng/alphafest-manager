@@ -4,11 +4,16 @@ from __future__ import annotations
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 from site_criae_hf285_service import criae_page
+from site_completo_service import gerar_html_site_completo
 
 OUTPUT = Path("hf285-criae-preview")
 OUTPUT.mkdir(exist_ok=True)
 HTML = OUTPUT / "index.html"
-HTML.write_text(criae_page("11972949533", ""), encoding="utf-8")
+empresa = {"nome": "AlphaFest", "subtitulo": "Personalizados & Balões",
+           "celular": "(11) 97294-9533", "whatsapp_catalogo": "11972949533",
+           "cidade": "Itatiba", "uf": "SP"}
+home = gerar_html_site_completo([], empresa, modo_preview=True)
+HTML.write_text(criae_page("11972949533", home), encoding="utf-8")
 
 
 def exercise(page, *, mobile: bool):
