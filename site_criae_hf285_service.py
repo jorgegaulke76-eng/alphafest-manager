@@ -10,6 +10,7 @@ from pathlib import Path
 from urllib.parse import quote
 from site_corporativo_service import _numero, _usar_cabecalho_rodape_da_home
 from site_quote_forms import quote_form_script
+from site_criae_3d_icons import icone_3d
 
 CRIAE_URL = "https://alphafest.com.br/criae/"
 PACOTES = (("MINI", 30, "#ffdc4e"), ("FUN", 50, "#37bbe9"),
@@ -119,6 +120,11 @@ def criae_page(telefone: str, shell: str) -> str:
 .ac .ac-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
 .ac .ac-card{background:#f6fbff;border:1px solid #dceaf7;border-radius:15px;padding:19px;min-width:0;box-shadow:none}
 .ac .ac-card p{font-size:15px;margin:0}
+.ac .ac-3d-visual{display:flex;align-items:center;justify-content:flex-start;height:76px;max-width:92px;margin:0 0 10px;background:transparent}
+.ac .ac-3d-icon{display:block;flex-shrink:0;max-width:100%;height:auto;filter:drop-shadow(0 2px 3px #114b7812)}
+.ac .ac-3d-step{height:68px;margin-bottom:7px}
+@media (prefers-reduced-motion: no-preference){.ac .ac-card:hover .ac-3d-icon,.ac .ac-step:hover .ac-3d-icon{transform:translateY(-2px);transition:transform .2s ease}}
+
 .ac .ac-number{display:block;font-size:11px;font-weight:800;color:#39749f;letter-spacing:.08em;margin-bottom:10px}
 .ac .ac-steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
 .ac .ac-step{background:#f6fbff;border:1px solid #dceaf7;border-radius:15px;padding:18px;min-width:0}
@@ -163,16 +169,16 @@ def criae_page(telefone: str, shell: str) -> str:
 <section class="ac-section white" id="modalidades"><div class="wrap">
 <h2>Três maneiras de criar</h2><p class="ac-intro">As coleções e os elementos são combinados com quem contrata. Cada convidado escolhe onde posicionar os desenhos.</p>
 <div class="ac-grid">
-<article class="ac-card"><span class="ac-number">01 · CRIAÇÃO LIVRE</span><h3>Peça em branco</h3><p>Uma base livre para escolher pets, personagens, objetos e acessórios e montar do zero.</p></article>
-<article class="ac-card"><span class="ac-number">02 · CONTORNO PRONTO</span><h3>Silhueta pré-estampada</h3><p>O contorno já aparece na peça e o participante preenche ou complementa a cena.</p></article>
-<article class="ac-card"><span class="ac-number">03 · CENÁRIO PRONTO</span><h3>Cenário pré-estampado</h3><p>Casa, quarto, floresta ou paisagem recebem personagens e elementos escolhidos na hora.</p></article>
+<article class="ac-card"><div class="ac-3d-visual">__ICON_LIVRE__</div><span class="ac-number">01 · CRIAÇÃO LIVRE</span><h3>Peça em branco</h3><p>Uma base livre para escolher pets, personagens, objetos e acessórios e montar do zero.</p></article>
+<article class="ac-card"><div class="ac-3d-visual">__ICON_CONTORNO__</div><span class="ac-number">02 · CONTORNO PRONTO</span><h3>Silhueta pré-estampada</h3><p>O contorno já aparece na peça e o participante preenche ou complementa a cena.</p></article>
+<article class="ac-card"><div class="ac-3d-visual">__ICON_CENARIO__</div><span class="ac-number">03 · CENÁRIO PRONTO</span><h3>Cenário pré-estampado</h3><p>Casa, quarto, floresta ou paisagem recebem personagens e elementos escolhidos na hora.</p></article>
 </div></div></section>
 <section class="ac-section" id="como-funciona"><div class="wrap"><h2>Você imagina. Você cria. Você leva!</h2>
 <div class="ac-steps">
-<div class="ac-step"><b>01</b><h3>Escolha</h3><p>Camiseta, ecobag ou outro item compatível com o evento.</p></div>
-<div class="ac-step"><b>02</b><h3>Monte</h3><p>Organize os desenhos da forma que preferir.</p></div>
-<div class="ac-step"><b>03</b><h3>Personalize</h3><p>A equipe confere e faz a aplicação em área reservada.</p></div>
-<div class="ac-step"><b>04</b><h3>Leve</h3><p>Uma lembrança personalizada da sua criação.</p></div></div></div></section>
+<div class="ac-step"><div class="ac-3d-visual ac-3d-step">__ICON_ESCOLHA__</div><b>01</b><h3>Escolha</h3><p>Camiseta, ecobag ou outro item compatível com o evento.</p></div>
+<div class="ac-step"><div class="ac-3d-visual ac-3d-step">__ICON_MONTE__</div><b>02</b><h3>Monte</h3><p>Organize os desenhos da forma que preferir.</p></div>
+<div class="ac-step"><div class="ac-3d-visual ac-3d-step">__ICON_PERSONALIZE__</div><b>03</b><h3>Personalize</h3><p>A equipe confere e faz a aplicação em área reservada.</p></div>
+<div class="ac-step"><div class="ac-3d-visual ac-3d-step">__ICON_LEVE__</div><b>04</b><h3>Leve</h3><p>Uma lembrança personalizada da sua criação.</p></div></div></div></section>
 <section class="ac-section white"><div class="wrap ac-show"><div><h2>Seu pequeno mundo, do seu jeito</h2>
 <p class="ac-intro">Pets, personagens originais, paisagens, quartos, jardins, brinquedos e muito mais. As coleções são definidas conforme o tema da festa.</p>
 <div class="ac-pills"><span class="ac-pill">Pets</span><span class="ac-pill">Casa e móveis</span><span class="ac-pill">Paisagens</span><span class="ac-pill">Personagens</span><span class="ac-pill">Acessórios</span></div></div>
@@ -203,6 +209,13 @@ def criae_page(telefone: str, shell: str) -> str:
 __SCRIPT__</body></html>"""
     page = (pagina.replace("__JSON__", structured)
                   .replace("__LOGO__", logo_html)
+                  .replace("__ICON_LIVRE__", icone_3d("livre", tamanho=72))
+                  .replace("__ICON_CONTORNO__", icone_3d("contorno", tamanho=72))
+                  .replace("__ICON_CENARIO__", icone_3d("cenario", tamanho=72))
+                  .replace("__ICON_ESCOLHA__", icone_3d("escolha", tamanho=64))
+                  .replace("__ICON_MONTE__", icone_3d("monte", tamanho=64))
+                  .replace("__ICON_PERSONALIZE__", icone_3d("personalize", tamanho=64))
+                  .replace("__ICON_LEVE__", icone_3d("leve", tamanho=64))
                   .replace("__MASCOTES__", mascote_html)
                   .replace("__PACOTES__", cards_pacotes)
                   .replace("__WA__", html.escape(wa, quote=True))
