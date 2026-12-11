@@ -71,6 +71,17 @@ class TestCriaeHF285(unittest.TestCase):
         for emoji in ('✏️', '🖼️', '🏡', '🐶', '🌸'):
             self.assertNotIn(emoji, page)
 
+    def test_origem_criae_reconhecida_sem_perder_compatibilidade(self):
+        from site_quote_origin import PILOTOS, ler_origem
+        from pathlib import Path
+        self.assertEqual(PILOTOS['criae'], ('Criaê', 'af-criae'))
+        marcador = 'Código do site: AF-A1B2C3D4E5F60708 | criae | direto | af-criae'
+        self.assertEqual(ler_origem(marcador)['pagina'], 'criae')
+        errado = marcador.replace('af-criae', 'af-baloes')
+        self.assertEqual(ler_origem(errado), {})
+        edge = (Path(__file__).resolve().parent / 'supabase/functions/solicitacao-site/index.ts').read_text()
+        self.assertIn('["criae", "af-criae"]', edge)
+
     def test_criae_no_zip_sitemap_e_manifesto(self):
         home = '<!doctype html><html lang="pt-BR"><head><title>AlphaFest</title></head><body><main><h1>AlphaFest</h1></main></body></html>'
         pack = gerar_pacote_producao(home, total_produtos=0, dicas_content=[],
