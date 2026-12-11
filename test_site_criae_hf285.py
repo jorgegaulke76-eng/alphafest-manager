@@ -47,6 +47,57 @@ class TestCriaeHF285(unittest.TestCase):
         self.assertIsNotNone(match, 'A pagina precisa exibir a arte original, nao um titulo alternativo')
         self.assertEqual(base64.b64decode(match.group(1)), logo_path.read_bytes())
 
+    def test_pagina_herda_css_cabecalho_menu_e_rodape_da_home(self):
+        shell = ('<html><head><style>.header{background:#0796e8}</style></head><body>'
+                 '<header class="header"><img alt="Logo oficial AlphaFest"></header>'
+                 '<nav class="site-nav"><div class="site-nav-in"><a href="#produtos">Produtos</a></div></nav>'
+                 '<footer class="footer">Rodapé oficial</footer></body></html>')
+        page = criae_page('11972949533', shell)
+        self.assertIn('.header{background:#0796e8}', page)
+        self.assertIn('<header class="header">', page)
+        self.assertIn('alt="Logo oficial AlphaFest"', page)
+        self.assertIn('href="/#produtos"', page)
+        self.assertIn('<footer class="footer">Rodapé oficial</footer>', page)
+        self.assertIn('max-width:1100px', page)
+
+    def test_componentes_seguem_especialidades_alfafest(self):
+        page = criae_page('11972949533', '<html></html>')
+        self.assertIn('Criaê: personalização ao vivo para eventos', page)
+        self.assertIn('background:#f6fbff', page)
+        self.assertIn('color:#075a9c', page)
+        self.assertIn('Criaê Experience', page)
+        self.assertIn('100 participantes', page)
+        self.assertNotIn('linear-gradient(118deg,#0658ad,#03acd9)', page)
+        for emoji in ('✏️', '🖼️', '🏡', '🐶', '🌸'):
+            self.assertNotIn(emoji, page)
+
+    def test_icones_3d_sem_cdn_e_sem_alterar_logos(self):
+        from site_criae_3d_icons import icone_3d
+        from site_criae_3d_icons import _ICONS
+        self.assertEqual(len(_ICONS), 7)
+        page = criae_page('11972949533', '<html></html>')
+        self.assertEqual(page.count('class="ac-3d-icon"'), 7)
+        self.assertEqual(page.count('aria-hidden="true" focusable="false"'), 7)
+        for icon in ("livre", "contorno", "cenario", "escolha",
+                     "monte", "personalize", "leve"):
+            self.assertIn('ac3d-' + icon, page)
+            self.assertIn('<svg', icone_3d(icon))
+        self.assertNotIn('__ICON_', page)
+        self.assertNotIn('https://fonts.googleapis.com', page)
+        self.assertNotIn('images.unsplash.com', page)
+        self.assertIn('alt="Logotipo oficial Criaê', page)
+
+    def test_origem_criae_reconhecida_sem_perder_compatibilidade(self):
+        from site_quote_origin import PILOTOS, ler_origem
+        from pathlib import Path
+        self.assertEqual(PILOTOS['criae'], ('Criaê', 'af-criae'))
+        marcador = 'Código do site: AF-A1B2C3D4E5F60708 | criae | direto | af-criae'
+        self.assertEqual(ler_origem(marcador)['pagina'], 'criae')
+        errado = marcador.replace('af-criae', 'af-baloes')
+        self.assertEqual(ler_origem(errado), {})
+        edge = (Path(__file__).resolve().parent / 'supabase/functions/solicitacao-site/index.ts').read_text()
+        self.assertIn('["criae", "af-criae"]', edge)
+
     def test_criae_no_zip_sitemap_e_manifesto(self):
         home = '<!doctype html><html lang="pt-BR"><head><title>AlphaFest</title></head><body><main><h1>AlphaFest</h1></main></body></html>'
         pack = gerar_pacote_producao(home, total_produtos=0, dicas_content=[],

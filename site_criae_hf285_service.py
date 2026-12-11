@@ -10,6 +10,7 @@ from pathlib import Path
 from urllib.parse import quote
 from site_corporativo_service import _numero, _usar_cabecalho_rodape_da_home
 from site_quote_forms import quote_form_script
+from site_criae_3d_icons import icone_3d
 
 CRIAE_URL = "https://alphafest.com.br/criae/"
 PACOTES = (("MINI", 30, "#ffdc4e"), ("FUN", 50, "#37bbe9"),
@@ -29,17 +30,17 @@ def inject_criae_home(page: str) -> str:
     """Apresenta a novidade e põe o Criaê no menu, sem links duplicados."""
     if 'id="criae-alphafest"' in page:
         return page
-    bloco = """<style id="hf285-criae-home">
-#criae-alphafest{padding:34px 20px;background:linear-gradient(115deg,#ebf9ff,#f5f3ff 60%,#fff4f8);color:#153b66}
-#criae-alphafest .ac-in{max-width:1160px;margin:auto;display:flex;align-items:center;justify-content:space-between;gap:24px;flex-wrap:wrap}
-#criae-alphafest strong{font-size:12px;color:#075ab6;letter-spacing:.06em}
-#criae-alphafest h2{font-size:clamp(24px,3vw,34px);margin:8px 0;color:#075bb7}
-#criae-alphafest p{max-width:700px;line-height:1.6;color:#45627f;margin:0}
-#criae-alphafest a{display:inline-flex;align-items:center;min-height:48px;padding:12px 18px;background:#0765be;color:white;text-decoration:none;border-radius:12px;font-weight:800}
-#criae-alphafest a:focus-visible{outline:3px solid #ffcf3b;outline-offset:3px}
+    bloco = """<style id="hf286-criae-home">
+#criae-alphafest{background:linear-gradient(120deg,#eef8ff,#fff);padding:36px 20px;color:#163759}
+#criae-alphafest .ac-in{max-width:1120px;margin:auto;display:flex;align-items:center;justify-content:space-between;gap:24px;flex-wrap:wrap}
+#criae-alphafest strong{font-size:12px;color:#1166a8;letter-spacing:.06em;font-weight:800}
+#criae-alphafest h2{font-size:clamp(23px,3vw,32px);margin:6px 0 10px;color:#075a9c;line-height:1.25}
+#criae-alphafest p{max-width:650px;margin:0;color:#42617a;line-height:1.55}
+#criae-alphafest a{display:inline-flex;align-items:center;min-height:46px;padding:13px 21px;border-radius:12px;background:#0b79cf;color:#fff;text-decoration:none;font-weight:700}
+#criae-alphafest a:focus-visible{outline:3px solid #075a9c;outline-offset:3px}
 </style><section id="criae-alphafest" aria-labelledby="ac-home-title"><div class="ac-in">
-<div><strong>OFICINAS E EXPERIÊNCIAS PARA EVENTOS</strong><h2 id="ac-home-title">CRIAÊ! Você imagina. Você cria. Você leva!</h2>
-<p>Uma atração para aniversários, casamentos, escolas, feiras e empresas. Os convidados montam suas estampas com personagens, pets, cenários e acessórios.</p></div>
+<div><strong>ALPHAFEST · OFICINAS PARA EVENTOS</strong><h2 id="ac-home-title">Criaê: cada convidado cria a própria lembrança</h2>
+<p>Personalização ao vivo para aniversários, casamentos, escolas, feiras e empresas, com personagens, cenários e peças escolhidas pelos convidados.</p></div>
 <a href="/criae/">Conhecer o Criaê</a></div></section>"""
     pos = page.find('<main class="main" id="produtos">')
     if pos < 0:
@@ -67,9 +68,10 @@ def criae_page(telefone: str, shell: str) -> str:
     mascote_html = ('<img class="ac-mascote" src="' + html.escape(mascotes, quote=True)
                     + '" alt="Thu e Fox, mascotes oficiais AlphaFest" width="460" height="484" loading="lazy">') if mascotes else ''
     cards_pacotes = "".join(
-        '<article class="ac-pacote"><span style="background:' + cor + '">CRIAÊ ' + nome +
-        '</span><strong>' + str(qtd) + '</strong><small>participantes</small><p>Valor sob consulta</p></article>'
-        for nome,qtd,cor in PACOTES
+        '<article class="ac-pacote"><h3>Criaê ' + nome.title() + '</h3>'
+        '<p><strong>' + str(qtd) + ' participantes</strong></p>'
+        '<p>Valor sob consulta</p></article>'
+        for nome, qtd, _ in PACOTES
     )
     dados = {"@context":"https://schema.org","@graph":[
         {"@type":"Service","name":"Criaê - Oficinas e Experiências Personalizadas",
@@ -93,71 +95,100 @@ def criae_page(telefone: str, shell: str) -> str:
 <meta property="og:url" content="https://alphafest.com.br/criae/">
 <script type="application/ld+json">__JSON__</script>
 <style>
-.ac,.ac *{box-sizing:border-box}.ac{font-family:inherit;line-height:1.56;color:#153a62;background:#f4faff}
-.ac .wrap{max-width:1120px;margin:auto;padding:0 20px}.ac h1,.ac h2,.ac h3{line-height:1.15}
-.ac h2{font-size:clamp(24px,3.3vw,34px);color:#075b9f;margin:0 0 16px}
-.ac h3{font-size:18px;color:#075b9f;margin:0 0 8px}.ac p{line-height:1.62}
-.ac .ac-hero{background:linear-gradient(118deg,#0658ad,#03acd9);color:#fff;padding:38px 0 48px}
-.ac .ac-hero .wrap{display:grid;grid-template-columns:1fr 270px;gap:25px;align-items:center}
-.ac .ac-hero h1{color:white;font-size:clamp(31px,5vw,52px);margin:10px 0 18px}
-.ac .ac-hero p{color:#ecfaff;font-size:18px;max-width:700px}
-.ac .ac-kicker{font-weight:900;color:#ffe364;letter-spacing:.065em;font-size:13px}
-.ac .ac-logo{width:100%;height:auto;filter:drop-shadow(0 10px 17px #003c7970)}
-.ac .ac-title-logo{font-weight:1000;font-size:46px;color:white;text-shadow:0 5px 0 #053d7e;text-align:center}
-.ac .ac-title-logo span{display:block;font-size:15px;text-shadow:none;margin-top:8px}
-.ac .btn{display:inline-flex;align-items:center;justify-content:center;min-height:46px;border-radius:11px;background:#ffdc4f;color:#143c71!important;padding:11px 19px;font-weight:900;text-decoration:none!important}
-.ac .btn.white{background:#fff;color:#075ca6!important}.ac a:focus-visible,.ac button:focus-visible{outline:3px solid #f5c72d;outline-offset:3px}
-.ac .ac-section{padding:53px 0}.ac .ac-section.white{background:#fff}.ac .ac-intro{font-size:16px;color:#496987;max-width:830px;margin:0 0 23px}
-.ac .ac-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
-.ac .ac-card{background:white;border:1px solid #d9e7f6;border-radius:16px;padding:22px;min-width:0;box-shadow:0 9px 22px #1355910c}
-.ac .ac-icon{font-size:31px;margin:0 0 12px}.ac .ac-card p{font-size:15px;margin:0;color:#496782}
-.ac .ac-steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:13px}
-.ac .ac-step{background:#eaf7ff;border-radius:14px;padding:18px}.ac .ac-step b{color:#0756af;font-size:23px}
-.ac .ac-step p{margin:0;font-size:14px;color:#4a6680}
-.ac .ac-pills{display:flex;flex-wrap:wrap;gap:10px}.ac .ac-pill{border-radius:30px;background:#e7f5ff;padding:10px 16px;color:#0754a4;font-weight:800}
+/* HF286: Criae visual alinhado ao site */
+/* A página usa o mesmo padrão tipográfico e de cards das especialidades AlphaFest. */
+.ac,.ac *{box-sizing:border-box}
+.ac{max-width:1100px;min-width:0;margin:0 auto;padding:34px 20px 60px;color:#173759;line-height:1.6;background:transparent;font-family:inherit}
+.ac .wrap{max-width:none;margin:0;padding:0}
+.ac h1{color:#075a9c;font-size:clamp(29px,5vw,44px);line-height:1.18;margin:0 0 16px}
+.ac h2{color:#075a9c;font-size:clamp(19px,3vw,25px);line-height:1.3;margin:0 0 12px}
+.ac h3{color:#075a9c;font-size:18px;line-height:1.3;margin:0 0 10px}
+.ac p{color:#456179;line-height:1.6;margin:0 0 14px}
+.ac .ac-hero{padding:0 0 28px;background:transparent;color:#173759}
+.ac .ac-hero .wrap{display:grid;grid-template-columns:minmax(0,1fr) 255px;gap:30px;align-items:center}
+.ac .ac-hero h1{color:#075a9c}
+.ac .ac-hero p{color:#456179;font-size:16px;max-width:760px}
+.ac .ac-kicker{display:block;font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#075a9c;margin-bottom:12px}
+.ac .ac-logo{display:block;width:100%;max-width:255px;height:auto;margin:0 auto}
+.ac .ac-title-logo{font-weight:800;font-size:36px;color:#075a9c;text-align:center}
+.ac .ac-title-logo span{display:block;font-size:15px;margin-top:6px}
+.ac .btn{display:inline-flex;align-items:center;justify-content:center;min-height:46px;border-radius:11px;background:#075a9c;color:#fff!important;padding:12px 19px;font-size:15px;font-weight:800;text-decoration:none!important;margin:4px 0}
+.ac .btn.white{background:#075a9c;color:#fff!important}
+.ac a{color:#075a9c}.ac a:focus-visible,.ac button:focus-visible{outline:3px solid #075a9c;outline-offset:4px}
+.ac .ac-section{padding:24px 0 26px;border-top:1px solid #dceaf7;background:transparent}
+.ac .ac-intro{font-size:16px;max-width:850px;margin-bottom:19px;color:#456179}
+.ac .ac-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.ac .ac-card{background:#f6fbff;border:1px solid #dceaf7;border-radius:15px;padding:19px;min-width:0;box-shadow:none}
+.ac .ac-card p{font-size:15px;margin:0}
+.ac .ac-3d-visual{display:flex;align-items:center;justify-content:flex-start;height:96px;max-width:104px;margin:0 0 10px;background:transparent}
+.ac .ac-3d-icon{display:block;flex-shrink:0;max-width:100%;height:auto;filter:drop-shadow(0 3px 4px #114b7830)}
+.ac .ac-3d-step{height:88px;margin-bottom:7px}
+@media (prefers-reduced-motion: no-preference){.ac .ac-card:hover .ac-3d-icon,.ac .ac-step:hover .ac-3d-icon{transform:translateY(-2px);transition:transform .2s ease}}
+
+.ac .ac-number{display:block;font-size:11px;font-weight:800;color:#39749f;letter-spacing:.08em;margin-bottom:10px}
+.ac .ac-steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+.ac .ac-step{background:#f6fbff;border:1px solid #dceaf7;border-radius:15px;padding:18px;min-width:0}
+.ac .ac-step b{display:block;color:#075a9c;font-size:18px;margin-bottom:8px}
+.ac .ac-step p{font-size:14px;margin:0}
+.ac .ac-pills{display:flex;flex-wrap:wrap;gap:9px}
+.ac .ac-pill{border-radius:9px;border:1px solid #dceaf7;background:#f6fbff;padding:8px 12px;color:#365d7d;font-weight:600;font-size:14px}
 .ac .ac-packages{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
-.ac .ac-pacote{display:flex;flex-direction:column;align-items:center;background:white;border:1px solid #d8e8fa;border-radius:15px;padding:20px;text-align:center}
-.ac .ac-pacote span{color:#19395f;font-size:13px;font-weight:900;padding:9px 12px;border-radius:9px}
-.ac .ac-pacote strong{color:#075ab2;font-size:46px;margin:12px 0 2px}.ac .ac-pacote small{color:#4e6985}.ac .ac-pacote p{color:#4b6782;font-size:13px}
-.ac .ac-show{display:grid;grid-template-columns:1fr 290px;gap:20px;align-items:center}.ac .ac-mascote{display:block;width:100%;height:auto}
-.ac .ac-note{color:#56728d;font-size:13px;margin-top:20px}.ac .ac-quote{background:linear-gradient(120deg,#e8f6ff,#fff1fa)}
-.ac .ac-quote-grid{display:grid;grid-template-columns:1fr 1fr;gap:26px;align-items:start}
-.ac .ac-form{display:grid;gap:9px;background:white;border:1px solid #d5e8f7;border-radius:18px;padding:24px}
-.ac .ac-form label{color:#0b568f;font-weight:800;font-size:14px;margin-top:7px}
-.ac .ac-form select,.ac .ac-form input,.ac .ac-form textarea{width:100%;min-height:44px;border:1px solid #acc7de;border-radius:10px;padding:11px;font:inherit;background:#fff;color:#15385d}
-.ac .ac-form button{background:#0866b7;color:#fff;border:0;padding:13px;border-radius:11px;font-weight:900;cursor:pointer;margin-top:8px}
-@media(max-width:850px){.ac .ac-hero .wrap,.ac .ac-show,.ac .ac-quote-grid{grid-template-columns:1fr}.ac .ac-logo{max-width:230px}.ac .ac-grid{grid-template-columns:repeat(2,1fr)}.ac .ac-steps,.ac .ac-packages{grid-template-columns:repeat(2,1fr)}}
-@media(max-width:520px){.ac .ac-grid,.ac .ac-steps,.ac .ac-packages{grid-template-columns:1fr}.ac .ac-section{padding:35px 0}.ac .ac-hero p{font-size:16px}}
+.ac .ac-pacote{background:#f6fbff;border:1px solid #dceaf7;border-radius:15px;padding:19px;min-width:0}
+.ac .ac-pacote h3{font-size:18px}.ac .ac-pacote strong{font-size:24px;color:#075a9c}.ac .ac-pacote p{font-size:14px;margin:8px 0 0}
+.ac .ac-show{display:grid;grid-template-columns:minmax(0,1fr) 245px;gap:24px;align-items:center}
+.ac .ac-mascote{display:block;width:100%;max-width:245px;height:auto;margin:0 auto}
+.ac .ac-note{color:#526e84;font-size:13px;margin:13px 0 0}
+.ac .ac-quote{padding:24px;background:#f3f9ff;border:1px solid #d6e8f6;border-radius:17px;margin-top:23px}
+.ac .ac-quote-grid{display:block}
+.ac .ac-form{display:grid;gap:9px;max-width:650px;background:transparent;border:0;padding:8px 0 0}
+.ac .ac-form label{display:block;color:#173759;font-weight:700;font-size:15px;margin-top:8px}
+.ac .ac-form select,.ac .ac-form input,.ac .ac-form textarea{width:100%;min-height:44px;border:1px solid #9db9d2;border-radius:9px;padding:11px;font:inherit;background:#fff;color:#163759}
+.ac .ac-form button{background:#075a9c;color:#fff;border:0;border-radius:11px;min-height:48px;padding:12px 16px;font-size:15px;font-weight:800;cursor:pointer;margin-top:8px}
+.ac .ac-form .ac-note{font-size:13px}
+@media(max-width:780px){
+  .ac{padding:25px 16px 45px}
+  .ac .ac-hero .wrap,.ac .ac-show{grid-template-columns:1fr}
+  .ac .ac-logo{max-width:220px;margin:10px 0 0}
+  .ac .ac-mascote{max-width:215px;margin:10px 0}
+  .ac .ac-grid{grid-template-columns:1fr}
+  .ac .ac-steps,.ac .ac-packages{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .ac .ac-quote{padding:18px}
+}
+@media(max-width:520px){
+  .ac .ac-steps,.ac .ac-packages{grid-template-columns:1fr}
+  .ac .ac-pills{gap:7px}
+  .ac .ac-pill{font-size:13px}
+}
 </style></head><body><header class="corp-hero"></header><main class="ac">
 <section class="ac-hero"><div class="wrap">
-<div><div class="ac-kicker">OFICINAS & EXPERIÊNCIAS PERSONALIZADAS · ALPHAFEST</div>
-<h1>CRIAÊ! A personalização vira atração da festa.</h1>
+<div><div class="ac-kicker">ALPHAFEST · ITATIBA/SP · OFICINAS PARA EVENTOS</div>
+<h1>Criaê: personalização ao vivo para eventos</h1>
 <p>Em aniversários, casamentos, feiras, escolas e eventos corporativos, cada convidado escolhe desenhos, monta a composição e leva uma lembrança exclusiva.</p>
 <a class="btn" href="#orcamento">Levar o Criaê para meu evento</a></div>
 <div>__LOGO__</div></div></section>
 <section class="ac-section white" id="modalidades"><div class="wrap">
 <h2>Três maneiras de criar</h2><p class="ac-intro">As coleções e os elementos são combinados com quem contrata. Cada convidado escolhe onde posicionar os desenhos.</p>
 <div class="ac-grid">
-<article class="ac-card"><div class="ac-icon" aria-hidden="true">✏️</div><h3>Peça em branco</h3><p>Uma base livre para escolher pets, personagens, objetos e acessórios e montar do zero.</p></article>
-<article class="ac-card"><div class="ac-icon" aria-hidden="true">🖼️</div><h3>Silhueta pré-estampada</h3><p>O contorno já aparece na peça e o participante preenche ou complementa a cena.</p></article>
-<article class="ac-card"><div class="ac-icon" aria-hidden="true">🏡</div><h3>Cenário pré-estampado</h3><p>Casa, quarto, floresta ou paisagem recebem personagens e elementos escolhidos na hora.</p></article>
+<article class="ac-card"><div class="ac-3d-visual">__ICON_LIVRE__</div><span class="ac-number">01 · CRIAÇÃO LIVRE</span><h3>Peça em branco</h3><p>Uma base livre para escolher pets, personagens, objetos e acessórios e montar do zero.</p></article>
+<article class="ac-card"><div class="ac-3d-visual">__ICON_CONTORNO__</div><span class="ac-number">02 · CONTORNO PRONTO</span><h3>Silhueta pré-estampada</h3><p>O contorno já aparece na peça e o participante preenche ou complementa a cena.</p></article>
+<article class="ac-card"><div class="ac-3d-visual">__ICON_CENARIO__</div><span class="ac-number">03 · CENÁRIO PRONTO</span><h3>Cenário pré-estampado</h3><p>Casa, quarto, floresta ou paisagem recebem personagens e elementos escolhidos na hora.</p></article>
 </div></div></section>
 <section class="ac-section" id="como-funciona"><div class="wrap"><h2>Você imagina. Você cria. Você leva!</h2>
 <div class="ac-steps">
-<div class="ac-step"><b>01</b><h3>Escolha</h3><p>Camiseta, ecobag ou outro item compatível com o evento.</p></div>
-<div class="ac-step"><b>02</b><h3>Monte</h3><p>Organize os desenhos da forma que preferir.</p></div>
-<div class="ac-step"><b>03</b><h3>Personalize</h3><p>A equipe confere e faz a aplicação em área reservada.</p></div>
-<div class="ac-step"><b>04</b><h3>Leve</h3><p>Uma lembrança personalizada da sua criação.</p></div></div></div></section>
+<div class="ac-step"><div class="ac-3d-visual ac-3d-step">__ICON_ESCOLHA__</div><b>01</b><h3>Escolha</h3><p>Camiseta, ecobag ou outro item compatível com o evento.</p></div>
+<div class="ac-step"><div class="ac-3d-visual ac-3d-step">__ICON_MONTE__</div><b>02</b><h3>Monte</h3><p>Organize os desenhos da forma que preferir.</p></div>
+<div class="ac-step"><div class="ac-3d-visual ac-3d-step">__ICON_PERSONALIZE__</div><b>03</b><h3>Personalize</h3><p>A equipe confere e faz a aplicação em área reservada.</p></div>
+<div class="ac-step"><div class="ac-3d-visual ac-3d-step">__ICON_LEVE__</div><b>04</b><h3>Leve</h3><p>Uma lembrança personalizada da sua criação.</p></div></div></div></section>
 <section class="ac-section white"><div class="wrap ac-show"><div><h2>Seu pequeno mundo, do seu jeito</h2>
 <p class="ac-intro">Pets, personagens originais, paisagens, quartos, jardins, brinquedos e muito mais. As coleções são definidas conforme o tema da festa.</p>
-<div class="ac-pills"><span class="ac-pill">🐶 Pets</span><span class="ac-pill">🏡 Casa e móveis</span><span class="ac-pill">🌳 Paisagens</span><span class="ac-pill">🧒 Personagens</span><span class="ac-pill">🌸 Acessórios</span></div></div>
+<div class="ac-pills"><span class="ac-pill">Pets</span><span class="ac-pill">Casa e móveis</span><span class="ac-pill">Paisagens</span><span class="ac-pill">Personagens</span><span class="ac-pill">Acessórios</span></div></div>
 <div>__MASCOTES__</div></div></section>
 <section class="ac-section"><div class="wrap"><h2>Para qual ocasião?</h2>
 <div class="ac-pills"><span class="ac-pill">Aniversários</span><span class="ac-pill">Casamentos</span><span class="ac-pill">Feiras</span><span class="ac-pill">Escolas</span><span class="ac-pill">Corporativo</span><span class="ac-pill">Confraternizações</span></div>
 <p class="ac-note">A estação é acompanhada pela equipe. Crianças não operam a prensa térmica.</p></div></section>
 <section class="ac-section white" id="pacotes"><div class="wrap"><h2>Pacotes Criaê</h2>
 <p class="ac-intro">Quatro portes de experiência. Peças, duração, equipe e deslocamento são definidos conforme a proposta do evento.</p>
-<div class="ac-packages">__PACOTES__</div><p class="ac-note">Valores, disponibilidade e possibilidades de personalização são confirmados no orçamento. Os preços de planejamento não estão publicados nesta página.</p></div></section>
+<div class="ac-packages">__PACOTES__</div><p class="ac-note">Valores e disponibilidade são confirmados pela equipe no orçamento, conforme local, duração, materiais e quantidade.</p></div></section>
 <section class="ac-section ac-quote" id="orcamento"><div class="wrap ac-quote-grid"><div>
 <h2>Leve o Criaê para seu evento!</h2><p class="ac-intro">Conte para a AlphaFest a ocasião, a quantidade de convidados e o que gostaria de criar. Nossa equipe orienta o melhor formato.</p>
 <a class="btn white" href="__WA__" target="_blank" rel="noopener noreferrer">Conversar pelo WhatsApp</a>
@@ -178,6 +209,13 @@ def criae_page(telefone: str, shell: str) -> str:
 __SCRIPT__</body></html>"""
     page = (pagina.replace("__JSON__", structured)
                   .replace("__LOGO__", logo_html)
+                  .replace("__ICON_LIVRE__", icone_3d("livre", tamanho=92))
+                  .replace("__ICON_CONTORNO__", icone_3d("contorno", tamanho=92))
+                  .replace("__ICON_CENARIO__", icone_3d("cenario", tamanho=92))
+                  .replace("__ICON_ESCOLHA__", icone_3d("escolha", tamanho=84))
+                  .replace("__ICON_MONTE__", icone_3d("monte", tamanho=84))
+                  .replace("__ICON_PERSONALIZE__", icone_3d("personalize", tamanho=84))
+                  .replace("__ICON_LEVE__", icone_3d("leve", tamanho=84))
                   .replace("__MASCOTES__", mascote_html)
                   .replace("__PACOTES__", cards_pacotes)
                   .replace("__WA__", html.escape(wa, quote=True))

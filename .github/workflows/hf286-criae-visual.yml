@@ -1,0 +1,54 @@
+name: HF286 - Comparação visual AlphaFest x Criae
+on:
+  push:
+    branches: [hf286-criae-padrao-site]
+    paths:
+      - 'scripts/hf286_capture_visual_reference.py'
+      - 'site_criae_hf285_service.py'
+      - 'site_criae_3d_icons.py'
+      - 'test_site_criae_hf285.py'
+      - 'scripts/hf285_criae_browser_preview.py'
+      - '.github/workflows/hf286-criae-visual.yml'
+permissions:
+  contents: read
+jobs:
+  comparar-estilo:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Instalar Playwright e dependências de leitura
+        run: |
+          python -m pip install playwright==1.56.0 requests pillow
+          python -m playwright install chromium
+      - name: Capturar páginas públicas e a prévia Criaê
+        run: python -m scripts.hf286_capture_visual_reference
+      - name: Guardar screenshots e CSS medido para revisão
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: hf286-site-original-vs-criae
+          path: hf286-design-reference/
+          retention-days: 7
+          if-no-files-found: warn
+
+  validar-padrao:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install pillow requests
+      - name: Sintaxe e regressão de layout/funcionalidade
+        run: |
+          python -m py_compile site_criae_hf285_service.py test_site_criae_hf285.py
+          python -m unittest -v test_site_criae_hf285 test_site_especialidades_hf283

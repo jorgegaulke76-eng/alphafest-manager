@@ -3,6 +3,7 @@ import { withSupabase } from "npm:@supabase/server@1.10.0";
 const origens = new Set(["https://alphafest.com.br", "https://www.alphafest.com.br"]);
 const campanhas = new Map([
   ["baloes", "af-baloes"], ["empresas", "af-empresas"],
+  ["criae", "af-criae"],
   ["topos-de-bolo", "af-topos-de-bolo"], ["papel-de-arroz", "af-papel-de-arroz"],
   ["impressao-3d", "af-impressao-3d"], ["catalogo", ""],
 ]);
