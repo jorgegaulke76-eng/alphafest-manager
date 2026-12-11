@@ -120,9 +120,9 @@ def criae_page(telefone: str, shell: str) -> str:
 .ac .ac-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
 .ac .ac-card{background:#f6fbff;border:1px solid #dceaf7;border-radius:15px;padding:19px;min-width:0;box-shadow:none}
 .ac .ac-card p{font-size:15px;margin:0}
-.ac .ac-3d-visual{display:flex;align-items:center;justify-content:flex-start;height:76px;max-width:92px;margin:0 0 10px;background:transparent}
-.ac .ac-3d-icon{display:block;flex-shrink:0;max-width:100%;height:auto;filter:drop-shadow(0 2px 3px #114b7812)}
-.ac .ac-3d-step{height:68px;margin-bottom:7px}
+.ac .ac-3d-visual{display:flex;align-items:center;justify-content:flex-start;height:96px;max-width:104px;margin:0 0 10px;background:transparent}
+.ac .ac-3d-icon{display:block;flex-shrink:0;max-width:100%;height:auto;filter:drop-shadow(0 3px 4px #114b7830)}
+.ac .ac-3d-step{height:88px;margin-bottom:7px}
 @media (prefers-reduced-motion: no-preference){.ac .ac-card:hover .ac-3d-icon,.ac .ac-step:hover .ac-3d-icon{transform:translateY(-2px);transition:transform .2s ease}}
 
 .ac .ac-number{display:block;font-size:11px;font-weight:800;color:#39749f;letter-spacing:.08em;margin-bottom:10px}
@@ -209,13 +209,13 @@ def criae_page(telefone: str, shell: str) -> str:
 __SCRIPT__</body></html>"""
     page = (pagina.replace("__JSON__", structured)
                   .replace("__LOGO__", logo_html)
-                  .replace("__ICON_LIVRE__", icone_3d("livre", tamanho=72))
-                  .replace("__ICON_CONTORNO__", icone_3d("contorno", tamanho=72))
-                  .replace("__ICON_CENARIO__", icone_3d("cenario", tamanho=72))
-                  .replace("__ICON_ESCOLHA__", icone_3d("escolha", tamanho=64))
-                  .replace("__ICON_MONTE__", icone_3d("monte", tamanho=64))
-                  .replace("__ICON_PERSONALIZE__", icone_3d("personalize", tamanho=64))
-                  .replace("__ICON_LEVE__", icone_3d("leve", tamanho=64))
+                  .replace("__ICON_LIVRE__", icone_3d("livre", tamanho=92))
+                  .replace("__ICON_CONTORNO__", icone_3d("contorno", tamanho=92))
+                  .replace("__ICON_CENARIO__", icone_3d("cenario", tamanho=92))
+                  .replace("__ICON_ESCOLHA__", icone_3d("escolha", tamanho=84))
+                  .replace("__ICON_MONTE__", icone_3d("monte", tamanho=84))
+                  .replace("__ICON_PERSONALIZE__", icone_3d("personalize", tamanho=84))
+                  .replace("__ICON_LEVE__", icone_3d("leve", tamanho=84))
                   .replace("__MASCOTES__", mascote_html)
                   .replace("__PACOTES__", cards_pacotes)
                   .replace("__WA__", html.escape(wa, quote=True))
