@@ -30576,6 +30576,7 @@ if pagina_atual == "site":
                 _cf_resumo_criae_hf288 = _site_validar_pacote_criae_hf288(
                     pacote_producao_hf59,
                     total_produtos=_site_payload_hf53["total"],
+                    minimo_produtos=80,
                     exigir_galeria=bool(_site_payload_hf53["galeria"]),
                 )
                 st.caption(
@@ -30718,6 +30719,7 @@ if pagina_atual == "site":
                     _site_validar_pacote_criae_hf288(
                         pacote_producao_hf59,
                         total_produtos=_site_payload_fresco_hf53["total"],
+                        minimo_produtos=80,
                         exigir_galeria=bool(_site_payload_fresco_hf53["galeria"]),
                     )
                     with st.spinner("Enviando a nova versão do site…"):
