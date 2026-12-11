@@ -71,6 +71,22 @@ class TestCriaeHF285(unittest.TestCase):
         for emoji in ('✏️', '🖼️', '🏡', '🐶', '🌸'):
             self.assertNotIn(emoji, page)
 
+    def test_icones_3d_sem_cdn_e_sem_alterar_logos(self):
+        from site_criae_3d_icons import icone_3d
+        from site_criae_3d_icons import _ICONS
+        self.assertEqual(len(_ICONS), 7)
+        page = criae_page('11972949533', '<html></html>')
+        self.assertEqual(page.count('class="ac-3d-icon"'), 7)
+        self.assertEqual(page.count('aria-hidden="true" focusable="false"'), 7)
+        for icon in ("livre", "contorno", "cenario", "escolha",
+                     "monte", "personalize", "leve"):
+            self.assertIn('ac3d-' + icon, page)
+            self.assertIn('<svg', icone_3d(icon))
+        self.assertNotIn('__ICON_', page)
+        self.assertNotIn('https://fonts.googleapis.com', page)
+        self.assertNotIn('images.unsplash.com', page)
+        self.assertIn('alt="Logotipo oficial Criaê', page)
+
     def test_origem_criae_reconhecida_sem_perder_compatibilidade(self):
         from site_quote_origin import PILOTOS, ler_origem
         from pathlib import Path
