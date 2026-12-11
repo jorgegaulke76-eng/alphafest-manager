@@ -40,7 +40,7 @@ with sync_playwright() as p:
               }
               return {title:document.title,styles:result,bodyFont:document.fonts?.status,horizontalOverflow:document.documentElement.scrollWidth-document.documentElement.clientWidth}
             }""")
-            styles[key]={"url":url,"status":response.status if response else None,...data}
+            styles[key]={"url":url,"status":response.status if response else None,**data}
         except Exception as e:
             styles[key]={"url":url,"error":str(e)}
         finally:
