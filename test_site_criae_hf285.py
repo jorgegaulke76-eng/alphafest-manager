@@ -4,7 +4,10 @@ from __future__ import annotations
 import re
 import io
 import zipfile
+import base64
 import unittest
+from pathlib import Path
+from PIL import Image
 from site_criae_hf285_service import criae_page, inject_criae_home
 from site_production_service import gerar_pacote_producao
 from site_cloudflare_publish_service import extrair_pacote_publico, criar_manifesto
@@ -30,6 +33,19 @@ class TestCriaeHF285(unittest.TestCase):
         self.assertNotIn('href="javascript:', page)
         self.assertIn('https://wa.me/5511972949533', page)
         self.assertIn('type="application/ld+json"', page)
+
+    def test_logo_original_criae_incorporado_com_transparencia(self):
+        logo_path = Path(__file__).resolve().parent / 'assets' / 'criae' / 'criae_logo_oficial.webp'
+        self.assertTrue(logo_path.is_file(), 'Logotipo original Criae ausente')
+        with Image.open(logo_path) as logo:
+            self.assertEqual(logo.format, 'WEBP')
+            self.assertGreaterEqual(logo.size[0], 600)
+            self.assertEqual(logo.size[0], logo.size[1])
+            self.assertEqual(logo.convert('RGBA').getpixel((0, 0))[3], 0)
+        page = criae_page('11972949533', '<html></html>')
+        match = re.search(r'class="ac-logo" src="data:image/webp;base64,([^"]+)"', page)
+        self.assertIsNotNone(match, 'A pagina precisa exibir a arte original, nao um titulo alternativo')
+        self.assertEqual(base64.b64decode(match.group(1)), logo_path.read_bytes())
 
     def test_criae_no_zip_sitemap_e_manifesto(self):
         home = '<!doctype html><html lang="pt-BR"><head><title>AlphaFest</title></head><body><main><h1>AlphaFest</h1></main></body></html>'
