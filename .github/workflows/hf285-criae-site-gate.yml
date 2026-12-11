@@ -4,6 +4,7 @@ on:
     branches: [hf285-site-criae-eventos]
     paths:
       - 'site_criae_hf285_service.py'
+      - 'assets/criae/**'
       - 'site_completo_service.py'
       - 'site_production_service.py'
       - 'site_cloudflare_publish_service.py'
@@ -15,6 +16,7 @@ on:
     branches: [main]
     paths:
       - 'site_criae_hf285_service.py'
+      - 'assets/criae/**'
       - 'site_completo_service.py'
       - 'site_production_service.py'
       - 'site_cloudflare_publish_service.py'
