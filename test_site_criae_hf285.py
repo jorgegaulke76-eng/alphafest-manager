@@ -2,8 +2,13 @@
 from __future__ import annotations
 
 import re
+import io
+import zipfile
 import unittest
 from site_criae_hf285_service import criae_page, inject_criae_home
+from site_production_service import gerar_pacote_producao
+from site_cloudflare_publish_service import extrair_pacote_publico, criar_manifesto
+from site_quote_forms import quote_form_script
 
 
 class TestCriaeHF285(unittest.TestCase):
@@ -25,6 +30,31 @@ class TestCriaeHF285(unittest.TestCase):
         self.assertNotIn('href="javascript:', page)
         self.assertIn('https://wa.me/5511972949533', page)
         self.assertIn('type="application/ld+json"', page)
+
+    def test_criae_no_zip_sitemap_e_manifesto(self):
+        home = '<!doctype html><html lang="pt-BR"><head><title>AlphaFest</title></head><body><main><h1>AlphaFest</h1></main></body></html>'
+        pack = gerar_pacote_producao(home, total_produtos=0, dicas_content=[],
+                                    posts_content=[], dicas_whatsapp='11972949533',
+                                    corporate_products=[])
+        with zipfile.ZipFile(io.BytesIO(pack)) as zf:
+            self.assertIn('criae/index.html', zf.namelist())
+            self.assertIn('https://alphafest.com.br/criae/',
+                          zf.read('sitemap.xml').decode('utf-8'))
+            page = zf.read('criae/index.html').decode('utf-8')
+            self.assertIn('class="ac-hero"', page)
+            self.assertIn('name="description"', page)
+            self.assertIn('Criaê Experience - 100', page)
+        assets, _ = extrair_pacote_publico(pack)
+        manifest, _ = criar_manifesto(assets)
+        self.assertIn('/criae/index.html', assets)
+        self.assertIn('/criae/index.html', manifest)
+
+    def test_script_orcamento_preserva_dados_evento(self):
+        script = quote_form_script('5511972949533', 'criae')
+        self.assertIn('Criaê - Oficina em eventos', script)
+        for campo in ('criae-evento', 'criae-peca', 'criae-modalidade', 'criae-cidade'):
+            self.assertIn(campo, script)
+        self.assertIn('context: config.pagina', script)
 
     def test_nao_substitui_mascote_por_inventado(self):
         page = criae_page('11972949533', '<html></html>')
