@@ -13,6 +13,7 @@ from proposal_status_service import snapshot_status
 PILOTOS = {
     "baloes": ("Balões", "af-baloes"),
     "empresas": ("Empresas", "af-empresas"),
+    "criae": ("Criaê", "af-criae"),
     "topos-de-bolo": ("Topos de bolo", "af-topos-de-bolo"),
     "papel-de-arroz": ("Papel de arroz", "af-papel-de-arroz"),
     "impressao-3d": ("Impressão 3D", "af-impressao-3d"),
