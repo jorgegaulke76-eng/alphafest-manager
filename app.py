@@ -70,6 +70,8 @@ from site_staging_service import gerar_pacote_staging as _site_gerar_pacote_stag
 from site_cutover_service import gerar_kit_pre_virada as _site_gerar_kit_pre_virada, resumo_pre_virada as _site_resumo_pre_virada
 from site_production_service import gerar_pacote_producao as _site_gerar_pacote_producao, resumo_producao as _site_resumo_producao
 from site_preview_hf280_service import gerar_preview_grafica_hf280 as _site_preview_grafica_hf280, gerar_preview_especialidade_hf283 as _site_preview_especialidade_hf283
+from site_preview_hf280_service import gerar_preview_criae_hf288 as _site_preview_criae_hf288
+from site_criae_publish_gate_hf288 import validar_pacote_criae_hf288 as _site_validar_pacote_criae_hf288
 from site_adsense_service import DEFAULT_ADSENSE_CONFIG as _site_adsense_default, normalize_adsense_config as _site_adsense_normalize, normalizar_publisher_id as _site_adsense_normalizar_id
 from site_dicas_multicanal_service import DEFAULT_DICAS as _site_dicas_default, normalize_dicas as _site_dicas_normalize, youtube_export_text as _site_youtube_export_text
 from site_posts_service import normalize as _site_posts_normalize
@@ -30477,11 +30479,15 @@ if pagina_atual == "site":
     if html_preview_hf59:
         _pagina_em_preview_hf280 = st.radio(
             "Página para conferir",
-            ["🏠 Página inicial", "🖨️ Gráfica rápida", "🎂 Topos de bolo", "🍰 Papel de arroz", "🧩 Impressão 3D"],
+            ["🏠 Página inicial", "🎨 Criaê", "🖨️ Gráfica rápida", "🎂 Topos de bolo", "🍰 Papel de arroz", "🧩 Impressão 3D"],
             horizontal=True,
             key="site_hf280_pagina_preview",
         )
-        if _pagina_em_preview_hf280 == "🖨️ Gráfica rápida":
+        if _pagina_em_preview_hf280 == "🎨 Criaê":
+            _html_exibicao_hf280 = _site_preview_criae_hf288(
+                html_preview_hf59, _site_payload_hf53["empresa"],
+            )
+        elif _pagina_em_preview_hf280 == "🖨️ Gráfica rápida":
             _html_exibicao_hf280 = _site_preview_grafica_hf280(
                 html_preview_hf59, _site_payload_hf53["catalogo"],
                 _site_payload_hf53["empresa"],
@@ -30562,6 +30568,25 @@ if pagina_atual == "site":
                 ttl_seconds=180,
                 max_entries=6,
             )
+
+            # HF288: conferir a presença do Criaê e a integridade do pacote
+            # completo ANTES de liberar o botão de publicação na Cloudflare.
+            _cf_erro_criae_hf288 = ""
+            try:
+                _cf_resumo_criae_hf288 = _site_validar_pacote_criae_hf288(
+                    pacote_producao_hf59,
+                    total_produtos=_site_payload_hf53["total"],
+                    minimo_produtos=80,
+                    exigir_galeria=bool(_site_payload_hf53["galeria"]),
+                )
+                st.caption(
+                    f"✅ HF288 · Criaê e catálogo conferidos no ZIP: "
+                    f"{_cf_resumo_criae_hf288['produtos_snapshot']} produto(s), "
+                    f"{_cf_resumo_criae_hf288['arquivos_gerados']} arquivos."
+                )
+            except ValueError as _cf_erro_preparar_hf288:
+                _cf_erro_criae_hf288 = str(_cf_erro_preparar_hf288)
+                st.error(_cf_erro_criae_hf288)
 
             _cf_env_hf59 = _site_cf_credenciais_ambiente() if callable(_site_cf_credenciais_ambiente) else {}
             _cf_secret_account_hf59 = ""
@@ -30660,7 +30685,7 @@ if pagina_atual == "site":
                 st.info("✅ Este mesmo conteúdo já foi publicado nesta sessão. Uma nova alteração no Catálogo, Galeria ou Campanha Destaque gerará outra versão.")
 
             _cf_confirmar_hf59 = st.checkbox(
-                f"Conferi a Home, a Gráfica Rápida e as especialidades (Topos, Papel de arroz e Impressão 3D) e quero publicar agora {_site_payload_hf53.get('total', 0)} produto(s) + a Galeria selecionada.",
+                f"Conferi o Criaê, sua historinha, a Home, a Gráfica Rápida e as especialidades (Topos, Papel de arroz e Impressão 3D) e quero publicar agora {_site_payload_hf53.get('total', 0)} produto(s) + a Galeria selecionada.",
                 key="site_hf59_confirmar_publicacao",
             )
             _cf_pode_publicar_hf59 = bool(
@@ -30669,6 +30694,7 @@ if pagina_atual == "site":
                 and _cf_account_hf60
                 and _cf_token_hf60
                 and _cf_confirmar_hf59
+                and not _cf_erro_criae_hf288
                 and _site_preview_matches_hf53(st.session_state, APP_VERSION, _site_payload_hf53)
                 and (_cf_fingerprint_hf59 != _cf_ultimo_hf59 or not _cf_fingerprint_hf59)
             )
@@ -30688,6 +30714,14 @@ if pagina_atual == "site":
                         # limpa pelo guard no próximo, antes de recriar o widget.
                         st.session_state.pop("site_hf53_preview_signature", None)
                         raise ValueError("O conteúdo salvo mudou depois da conferência. Prepare uma nova prévia e confira novamente.")
+                    # HF288: revalidar também contra o snapshot LIDO DE NOVO
+                    # no clique; não enviar ZIP incompleto nem dados desatualizados.
+                    _site_validar_pacote_criae_hf288(
+                        pacote_producao_hf59,
+                        total_produtos=_site_payload_fresco_hf53["total"],
+                        minimo_produtos=80,
+                        exigir_galeria=bool(_site_payload_fresco_hf53["galeria"]),
+                    )
                     with st.spinner("Enviando a nova versão do site…"):
                         _cf_resultado_hf59 = _site_cf_publicar_pacote(
                             pacote_producao_hf59,
