@@ -11,8 +11,9 @@ from urllib.parse import quote
 from site_corporativo_service import _numero, _usar_cabecalho_rodape_da_home
 from site_quote_forms import quote_form_script
 from site_criae_3d_icons import icone_3d
+from site_criae_brand_service import CRIAE_BRAND, criae_historia_html
 
-CRIAE_URL = "https://alphafest.com.br/criae/"
+CRIAE_URL = CRIAE_BRAND.url_atual
 PACOTES = (("MINI", 30, "#ffdc4e"), ("FUN", 50, "#37bbe9"),
            ("PLUS", 70, "#a176e3"), ("EXPERIENCE", 100, "#ff9b54"))
 
@@ -88,11 +89,11 @@ def criae_page(telefone: str, shell: str) -> str:
 <title>Criaê: Oficina de Personalização em Eventos em Itatiba | AlphaFest</title>
 <meta name="description" content="Criaê AlphaFest: oficinas de personalização ao vivo para aniversários, casamentos, feiras, escolas e eventos corporativos. Cada convidado monta a própria estampa.">
 <meta name="robots" content="index,follow,max-image-preview:large">
-<link rel="canonical" href="https://alphafest.com.br/criae/">
+<link rel="canonical" href="__CRIAE_CANONICAL__">
 <meta name="theme-color" content="#0760b9">
 <meta property="og:type" content="website"><meta property="og:locale" content="pt_BR">
 <meta property="og:title" content="Criaê - Uma Experiência AlphaFest">
-<meta property="og:url" content="https://alphafest.com.br/criae/">
+<meta property="og:url" content="__CRIAE_CANONICAL__">
 <script type="application/ld+json">__JSON__</script>
 <style>
 /* HF286: Criae visual alinhado ao site */
@@ -138,6 +139,29 @@ def criae_page(telefone: str, shell: str) -> str:
 .ac .ac-show{display:grid;grid-template-columns:minmax(0,1fr) 245px;gap:24px;align-items:center}
 .ac .ac-mascote{display:block;width:100%;max-width:245px;height:auto;margin:0 auto}
 .ac .ac-note{color:#526e84;font-size:13px;margin:13px 0 0}
+/* História e mascotes: mesma largura, cards e azul das especialidades AlphaFest. */
+.ac #historia{scroll-margin-top:105px}
+.ac .ac-story-link{display:inline-flex;align-items:center;margin:8px 0 4px 14px;min-height:40px;font-weight:700;text-underline-offset:3px}
+.ac .ac-story-layout{display:grid;grid-template-columns:minmax(0,1fr) 260px;gap:22px;align-items:center}
+.ac .ac-story-copy>p{max-width:710px}
+.ac .ac-story-question{font-size:18px;font-weight:750;color:#075a9c;margin:9px 0 17px;line-height:1.5}
+.ac .ac-story-quote{border-left:4px solid #075a9c;background:#f3f9ff;border-radius:0 9px 9px 0;padding:14px 17px;margin:19px 0;color:#17466f;font-weight:750;font-size:17px}
+.ac .ac-story-signature{font-size:14px;color:#075a9c;font-weight:800}
+.ac .ac-story-visual{background:#f6fbff;border:1px solid #dceaf7;border-radius:16px;min-height:300px;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:16px 12px;overflow:hidden;position:relative}
+.ac .ac-story-visual::before,.ac .ac-story-visual::after{content:"";position:absolute;z-index:0;border-radius:100%;pointer-events:none}
+.ac .ac-story-visual::before{width:58px;height:58px;background:#e3f4ff;left:8px;top:20px}
+.ac .ac-story-visual::after{width:29px;height:29px;background:#fdf0d1;right:20px;top:35px}
+.ac .ac-story-mascots{position:relative;z-index:1}
+.ac .ac-story-mascots .ac-mascote{width:100%;height:auto;max-width:230px;transform:rotate(-2deg);transform-origin:50% 100%}
+.ac .ac-story-visual-caption{font-size:12px;text-align:center;color:#476985;position:relative;z-index:1;margin-top:5px;max-width:210px}
+.ac .ac-story-cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:22px}
+.ac .ac-story-card{background:#f6fbff;border:1px solid #dceaf7;border-radius:15px;padding:18px}
+.ac .ac-story-card h3{margin:5px 0 7px;font-size:17px}
+.ac .ac-story-card p{font-size:14px;margin:0}
+.ac .ac-story-icon{height:74px;display:flex;align-items:center}
+.ac .ac-show .ac-mascote{transform:rotate(2deg);transform-origin:50% 100%}
+@media (prefers-reduced-motion:no-preference){.ac .ac-story-visual:hover .ac-mascote{transform:rotate(0deg) translateY(-3px);transition:transform .25s ease}}
+
 .ac .ac-quote{padding:24px;background:#f3f9ff;border:1px solid #d6e8f6;border-radius:17px;margin-top:23px}
 .ac .ac-quote-grid{display:block}
 .ac .ac-form{display:grid;gap:9px;max-width:650px;background:transparent;border:0;padding:8px 0 0}
@@ -148,6 +172,11 @@ def criae_page(telefone: str, shell: str) -> str:
 @media(max-width:780px){
   .ac{padding:25px 16px 45px}
   .ac .ac-hero .wrap,.ac .ac-show{grid-template-columns:1fr}
+  .ac .ac-story-layout{grid-template-columns:1fr}
+  .ac .ac-story-visual{min-height:250px;max-width:340px}
+  .ac .ac-story-mascots .ac-mascote{max-width:200px}
+  .ac .ac-story-cards{grid-template-columns:1fr}
+  .ac .ac-story-link{display:inline-flex;margin-left:0}
   .ac .ac-logo{max-width:220px;margin:10px 0 0}
   .ac .ac-mascote{max-width:215px;margin:10px 0}
   .ac .ac-grid{grid-template-columns:1fr}
@@ -164,8 +193,9 @@ def criae_page(telefone: str, shell: str) -> str:
 <div><div class="ac-kicker">ALPHAFEST · ITATIBA/SP · OFICINAS PARA EVENTOS</div>
 <h1>Criaê: personalização ao vivo para eventos</h1>
 <p>Em aniversários, casamentos, feiras, escolas e eventos corporativos, cada convidado escolhe desenhos, monta a composição e leva uma lembrança exclusiva.</p>
-<a class="btn" href="#orcamento">Levar o Criaê para meu evento</a></div>
+<a class="btn" href="#orcamento">Levar o Criaê para meu evento</a><a class="ac-story-link" href="#historia">Conheça nossa história</a></div>
 <div>__LOGO__</div></div></section>
+__HISTORIA__
 <section class="ac-section white" id="modalidades"><div class="wrap">
 <h2>Três maneiras de criar</h2><p class="ac-intro">As coleções e os elementos são combinados com quem contrata. Cada convidado escolhe onde posicionar os desenhos.</p>
 <div class="ac-grid">
@@ -209,6 +239,8 @@ def criae_page(telefone: str, shell: str) -> str:
 __SCRIPT__</body></html>"""
     page = (pagina.replace("__JSON__", structured)
                   .replace("__LOGO__", logo_html)
+                  .replace("__HISTORIA__", criae_historia_html(mascote_html))
+                  .replace("__CRIAE_CANONICAL__", html.escape(CRIAE_URL, quote=True))
                   .replace("__ICON_LIVRE__", icone_3d("livre", tamanho=92))
                   .replace("__ICON_CONTORNO__", icone_3d("contorno", tamanho=92))
                   .replace("__ICON_CENARIO__", icone_3d("cenario", tamanho=92))
