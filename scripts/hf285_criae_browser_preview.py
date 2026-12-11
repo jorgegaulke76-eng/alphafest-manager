@@ -1,0 +1,52 @@
+"""HF285: test render and quote intent in desktop/mobile Chromium; no production deploy."""
+from __future__ import annotations
+
+from pathlib import Path
+from playwright.sync_api import sync_playwright
+from site_criae_hf285_service import criae_page
+
+OUTPUT = Path("hf285-criae-preview")
+OUTPUT.mkdir(exist_ok=True)
+HTML = OUTPUT / "index.html"
+HTML.write_text(criae_page("11972949533", ""), encoding="utf-8")
+
+
+def exercise(page, *, mobile: bool):
+    page.goto(HTML.resolve().as_uri(), wait_until="domcontentloaded")
+    page.get_by_role("heading", name="CRIAÊ! A personalização vira atração da festa.").wait_for()
+    assert page.locator(".ac-pacote").count() == 4
+    assert page.locator('link[rel="canonical"]').get_attribute("href") == "https://alphafest.com.br/criae/"
+    page.locator("#criae-evento").select_option(label="Aniversário")
+    page.locator("#corp-item").select_option(label="Criaê Fun - 50 participantes")
+    page.locator("#corp-qtd").fill("50")
+    page.locator("#criae-peca").select_option(label="Camiseta")
+    page.locator("#criae-modalidade").select_option(label="Cenário pré-estampado")
+    page.locator("#criae-cidade").fill("Itatiba/SP")
+    page.locator("#corp-detalhes").fill("Tema floresta e pets")
+    page.evaluate("window._criaeWhatsApp = null; window.open=(url) => { window._criaeWhatsApp=url; }")
+    page.locator("#corp-form button[type='submit']").click()
+    dest = page.evaluate("window._criaeWhatsApp")
+    assert dest and "wa.me/5511972949533" in dest, dest
+    from urllib.parse import unquote
+    msg = unquote(dest)
+    for label in ("Criaê Fun - 50", "Aniversário", "Cenário pré-estampado", "Itatiba", "floresta"):
+        assert label in msg, label
+    overflow = page.evaluate("document.documentElement.scrollWidth - document.documentElement.clientWidth")
+    assert overflow <= 4, f"{'mobile' if mobile else 'desktop'} horizontal overflow: {overflow}px"
+    page.locator("#corp-form").scroll_into_view_if_needed()
+    page.screenshot(path=str(OUTPUT / ("mobile.png" if mobile else "desktop.png")),
+                    full_page=True, animations="disabled")
+    return dest
+
+
+with sync_playwright() as p:
+    browser = p.chromium.launch(headless=True, args=["--no-sandbox"])
+    desktop = browser.new_page(viewport={"width": 1365, "height": 900},
+                               device_scale_factor=1)
+    exercise(desktop, mobile=False)
+    mobile = browser.new_page(viewport={"width": 390, "height": 844},
+                              device_scale_factor=1, is_mobile=True,
+                              has_touch=True, user_agent="Mozilla/5.0 (Mobile)")
+    exercise(mobile, mobile=True)
+    browser.close()
+print("HF285: Chromium desktop e mobile, pacote, CTA e WhatsApp aprovados.")
