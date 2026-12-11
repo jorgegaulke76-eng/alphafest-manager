@@ -21,6 +21,12 @@ def exercise(page, *, mobile: bool):
     page.get_by_role("heading", name="CRIAÊ! A personalização vira atração da festa.").wait_for()
     assert page.locator(".ac-pacote").count() == 4
     assert page.locator('link[rel="canonical"]').get_attribute("href") == "https://alphafest.com.br/criae/"
+    # Capturas visuais antes do preenchimento. Cabeçalho fixo só vira estático
+    # no navegador de teste para evitar o deslocamento do screenshot full-page.
+    page.add_style_tag(content=".header,.site-nav{position:static!important;top:auto!important}")
+    page.evaluate("window.scrollTo(0, 0)")
+    page.screenshot(path=str(OUTPUT / ("mobile.png" if mobile else "desktop.png")),
+                    full_page=True, animations="disabled")
     page.locator("#criae-evento").select_option(label="Aniversário")
     page.locator("#corp-item").select_option(label="Criaê Fun - 50 participantes")
     page.locator("#corp-qtd").fill("50")
@@ -38,10 +44,6 @@ def exercise(page, *, mobile: bool):
         assert label in msg, label
     overflow = page.evaluate("document.documentElement.scrollWidth - document.documentElement.clientWidth")
     assert overflow <= 4, f"{'mobile' if mobile else 'desktop'} horizontal overflow: {overflow}px"
-    page.evaluate("window.scrollTo(0, 0)")
-    page.wait_for_timeout(150)
-    page.screenshot(path=str(OUTPUT / ("mobile.png" if mobile else "desktop.png")),
-                    full_page=True, animations="disabled")
     return dest
 
 
