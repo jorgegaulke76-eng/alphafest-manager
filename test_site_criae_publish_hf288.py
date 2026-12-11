@@ -52,6 +52,15 @@ class TestCriaeGateHF288(unittest.TestCase):
             with self.subTest(total=total), self.assertRaises(ValueError):
                 validar_pacote_criae_hf288(self.original, total_produtos=total)
 
+    def test_piso_de_catalogo_bloqueia_reducao_acidental(self):
+        with self.assertRaisesRegex(ValueError, "piso de segurança"):
+            validar_pacote_criae_hf288(
+                self.original, total_produtos=1, minimo_produtos=80,
+            )
+        self.assertTrue(validar_pacote_criae_hf288(
+            self.original, total_produtos=1, minimo_produtos=1,
+        )["ok"])
+
     def test_zip_invalido_bloqueado(self):
         with self.assertRaises(ValueError):
             validar_pacote_criae_hf288(b"nao-zip" * 20, total_produtos=1)
@@ -110,6 +119,7 @@ class TestCriaeGateHF288(unittest.TestCase):
         self.assertIn("_site_preview_criae_hf288(", app)
         self.assertIn("and not _cf_erro_criae_hf288", app)
         self.assertIn("total_produtos=_site_payload_fresco_hf53", app)
+        self.assertGreaterEqual(app.count("minimo_produtos=80"), 2)
         self.assertIn("_site_validar_pacote_criae_hf288(", app)
 
 
