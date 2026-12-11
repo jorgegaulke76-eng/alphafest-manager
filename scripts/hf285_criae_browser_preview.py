@@ -18,7 +18,7 @@ HTML.write_text(criae_page("11972949533", home), encoding="utf-8")
 
 def exercise(page, *, mobile: bool):
     page.goto(HTML.resolve().as_uri(), wait_until="domcontentloaded")
-    page.get_by_role("heading", name="CRIAÊ! A personalização vira atração da festa.").wait_for()
+    page.get_by_role("heading", name="Criaê: personalização ao vivo para eventos").wait_for()
     assert page.locator(".ac-pacote").count() == 4
     assert page.locator('link[rel="canonical"]').get_attribute("href") == "https://alphafest.com.br/criae/"
     # Capturas visuais antes do preenchimento. Cabeçalho fixo só vira estático
