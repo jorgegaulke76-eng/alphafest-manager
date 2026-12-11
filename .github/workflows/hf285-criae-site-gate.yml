@@ -10,6 +10,7 @@ on:
       - 'site_quote_forms.py'
       - 'test_site_criae_hf285.py'
       - '.github/workflows/hf285-criae-site-gate.yml'
+      - 'scripts/hf285_criae_browser_preview.py'
   pull_request:
     branches: [main]
     paths:
@@ -47,3 +48,30 @@ jobs:
           python -m py_compile site_criae_hf285_service.py site_completo_service.py site_production_service.py site_quote_forms.py site_cloudflare_publish_service.py test_site_criae_hf285.py
       - name: Testar rota, layout, SEO, ZIP, Cloudflare e formulario
         run: python -m unittest -v test_site_criae_hf285 test_site_especialidades_hf283
+
+  navegador-criae:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Instalar navegador para prévia
+        run: |
+          python -m pip install playwright==1.56.0 requests
+          python -m playwright install chromium
+      - name: Conferir desktop e celular e fluxo do WhatsApp
+        run: python -m scripts.hf285_criae_browser_preview
+      - name: Guardar prévia e capturas para revisão
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: hf285-criae-preview-desktop-mobile
+          path: hf285-criae-preview/
+          if-no-files-found: warn
+          retention-days: 7
