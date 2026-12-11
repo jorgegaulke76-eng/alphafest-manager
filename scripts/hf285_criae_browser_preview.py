@@ -38,7 +38,8 @@ def exercise(page, *, mobile: bool):
         assert label in msg, label
     overflow = page.evaluate("document.documentElement.scrollWidth - document.documentElement.clientWidth")
     assert overflow <= 4, f"{'mobile' if mobile else 'desktop'} horizontal overflow: {overflow}px"
-    page.locator("#corp-form").scroll_into_view_if_needed()
+    page.evaluate("window.scrollTo(0, 0)")
+    page.wait_for_timeout(150)
     page.screenshot(path=str(OUTPUT / ("mobile.png" if mobile else "desktop.png")),
                     full_page=True, animations="disabled")
     return dest
