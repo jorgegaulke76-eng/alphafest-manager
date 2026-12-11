@@ -1,0 +1,49 @@
+name: HF285 - Criae no site AlphaFest
+on:
+  push:
+    branches: [hf285-site-criae-eventos]
+    paths:
+      - 'site_criae_hf285_service.py'
+      - 'site_completo_service.py'
+      - 'site_production_service.py'
+      - 'site_cloudflare_publish_service.py'
+      - 'site_quote_forms.py'
+      - 'test_site_criae_hf285.py'
+      - '.github/workflows/hf285-criae-site-gate.yml'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'site_criae_hf285_service.py'
+      - 'site_completo_service.py'
+      - 'site_production_service.py'
+      - 'site_cloudflare_publish_service.py'
+      - 'site_quote_forms.py'
+      - 'test_site_criae_hf285.py'
+      - '.github/workflows/hf285-criae-site-gate.yml'
+permissions:
+  contents: read
+jobs:
+  validar-criae:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      SUPABASE_URL: ''
+      SUPABASE_KEY: ''
+      CLOUDFLARE_API_TOKEN: ''
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - name: Checkout somente leitura
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Configurar Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Dependencias dos testes
+        run: python -m pip install requests pytest pillow
+      - name: Validar sintaxe de todos os modulos afetados
+        run: |
+          python -m py_compile site_criae_hf285_service.py site_completo_service.py site_production_service.py site_quote_forms.py site_cloudflare_publish_service.py test_site_criae_hf285.py
+      - name: Testar rota, layout, SEO, ZIP, Cloudflare e formulario
+        run: python -m unittest -v test_site_criae_hf285 test_site_especialidades_hf283
