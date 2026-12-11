@@ -9,6 +9,7 @@ from typing import Any, Callable
 
 from site_grafica_hf278_service import grafica_page
 from site_especialidades_hf283_service import ESPECIALIDADES_HF283, especialidade_page
+from site_criae_hf285_service import criae_page
 
 
 def gerar_preview_grafica_hf280(
@@ -59,3 +60,22 @@ def gerar_preview_especialidade_hf283(
         + ' · NÃO PUBLICADA</div>'
     )
     return page.replace("<body>", "<body>" + aviso, 1)
+
+
+def gerar_preview_criae_hf288(html_home: str, empresa: Any) -> str:
+    """A mesma página Criaê do pacote público, com aviso de prévia visível.
+
+    Reutiliza cabeçalho, menu, logos e rodapé originais da AlphaFest.
+    """
+    if not isinstance(html_home, str) or not html_home.strip():
+        return ""
+    dados = empresa if isinstance(empresa, dict) else {}
+    telefone = str(dados.get("whatsapp_catalogo") or dados.get("celular") or "").strip()
+    pagina = criae_page(telefone, html_home)
+    aviso = (
+        '<div role="status" class="ac-preview-only" '
+        'style="position:relative;z-index:1000;padding:10px 18px;'
+        'background:#075a9c;color:#fff;text-align:center;font-weight:700">'
+        'PRÉVIA INTERNA · CRIAÊ · NÃO PUBLICADA</div>'
+    )
+    return pagina.replace("<body>", "<body>" + aviso, 1)
