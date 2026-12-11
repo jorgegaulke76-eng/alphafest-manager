@@ -93,7 +93,8 @@ def criae_page(telefone: str, shell: str) -> str:
 <meta property="og:title" content="Criaê - Uma Experiência AlphaFest">
 <meta property="og:url" content="https://alphafest.com.br/criae/">
 <script type="application/ld+json">__JSON__</script>
-<style id="hf286-criae-visual-alphafest">
+<style>
+/* HF286: Criae visual alinhado ao site */
 /* A página usa o mesmo padrão tipográfico e de cards das especialidades AlphaFest. */
 .ac,.ac *{box-sizing:border-box}
 .ac{max-width:1100px;min-width:0;margin:0 auto;padding:34px 20px 60px;color:#173759;line-height:1.6;background:transparent;font-family:inherit}
