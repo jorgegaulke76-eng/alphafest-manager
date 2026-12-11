@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import re
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 from site_criae_hf285_service import criae_page, inject_criae_home
@@ -55,18 +56,37 @@ with sync_playwright() as p:
 
     if not live_home:
         raise RuntimeError("Não foi possível capturar o cabeçalho oficial AlphaFest.")
+    # Para aferir o padrão visual, renderizar o main Criaê *dentro* da página
+    # de Topos (capturada ao vivo), preservando o CSS, a marca e o header reais.
     preview=criae_page("11972949533",inject_criae_home(live_home))
-    (OUT/"criae-local.html").write_text(preview,encoding="utf-8")
-    url=(OUT/"criae-local.html").resolve().as_uri()
+    main_match=re.search(r'<main class="ac">.*?</main>', preview, flags=re.S)
+    style_match=re.search(r'<style id="hf286-criae-visual-alphafest">.*?</style>', preview, flags=re.S)
+    assert main_match and style_match, "Marcações da prévia Criaê não encontradas."
+    main_html=main_match.group(0)
+    criae_css=style_match.group(0)
+    def apply_to_live(page):
+        page.goto("https://alphafest.com.br/topos-de-bolo/",wait_until="domcontentloaded",timeout=30000)
+        page.evaluate("""({markup,style}) => {
+            document.querySelector('main').outerHTML=markup;
+            document.head.insertAdjacentHTML('beforeend',style);
+            document.title='Criaê - Uma Experiência AlphaFest | Prévia visual';
+            const nav=document.querySelector('.site-nav-in');
+            if(nav && !nav.querySelector('a[href="/criae/"]'))nav.insertAdjacentHTML('beforeend','<a href="/criae/">Criaê · Eventos</a>');
+        }""", {"markup":main_html,"style":criae_css})
+        page.wait_for_timeout(300)
+
     page=browser.new_page(viewport={"width":1365,"height":900},device_scale_factor=1)
-    response=page.goto(url,wait_until="domcontentloaded",timeout=30000)
-    inspect(page,"criae",url,response)
+    apply_to_live(page)
+    inspect(page,"criae","preview-from-live-shell",None)
+    # Copia da prévia para conferência estética online, com links e imagens
+    # rebaseados para o endereço público; as solicitações ainda não são enviadas.
+    html_preview=page.content().replace("<head>","<head><base href='https://alphafest.com.br/'>",1)
+    (OUT/"criae-visual.html").write_text(html_preview,encoding="utf-8")
     page.close()
 
     mobile=browser.new_page(viewport={"width":390,"height":844},device_scale_factor=1,
                             is_mobile=True,has_touch=True)
-    mobile.goto(url,wait_until="domcontentloaded")
-    mobile.wait_for_timeout(500)
+    apply_to_live(mobile)
     overflow=mobile.evaluate("document.documentElement.scrollWidth-document.documentElement.clientWidth")
     assert overflow <= 4, f"Criaê com overflow mobile: {overflow}"
     mobile.screenshot(path=str(OUT/"criae-mobile.png"),full_page=True,animations="disabled")
