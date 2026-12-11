@@ -48,6 +48,7 @@ def validar_pacote_criae_hf288(
     *,
     total_produtos: int,
     exigir_galeria: bool = True,
+    minimo_produtos: int = 1,
 ) -> dict[str, Any]:
     """Rejeita pacote incompleto antes da publicação do site real."""
     if not isinstance(pacote_zip, bytes) or len(pacote_zip) < 100:
@@ -60,6 +61,15 @@ def validar_pacote_criae_hf288(
         raise ValueError(
             "Publicação bloqueada: o Catálogo retornou zero produtos. "
             "Atualize os dados e prepare novamente a prévia."
+        )
+    # Limite configurado pela operação, não inferido dos dados do ZIP.
+    # Em 11/12/2026 a publicação continha 109 produtos; o Manager exige
+    # mínimo de 80 para bloquear snapshots acidentalmente incompletos.
+    if catalogo < max(1, int(minimo_produtos)):
+        raise ValueError(
+            f"Publicação bloqueada: Catálogo com {catalogo} produto(s), "
+            f"abaixo do piso de segurança de {minimo_produtos}. "
+            "Revise o carregamento e a seleção dos produtos."
         )
 
     try:
