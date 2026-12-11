@@ -47,6 +47,30 @@ class TestCriaeHF285(unittest.TestCase):
         self.assertIsNotNone(match, 'A pagina precisa exibir a arte original, nao um titulo alternativo')
         self.assertEqual(base64.b64decode(match.group(1)), logo_path.read_bytes())
 
+    def test_pagina_herda_css_cabecalho_menu_e_rodape_da_home(self):
+        shell = ('<html><head><style>.header{background:#0796e8}</style></head><body>'
+                 '<header class="header"><img alt="Logo oficial AlphaFest"></header>'
+                 '<nav class="site-nav"><div class="site-nav-in"><a href="#produtos">Produtos</a></div></nav>'
+                 '<footer class="footer">Rodapé oficial</footer></body></html>')
+        page = criae_page('11972949533', shell)
+        self.assertIn('.header{background:#0796e8}', page)
+        self.assertIn('<header class="header">', page)
+        self.assertIn('alt="Logo oficial AlphaFest"', page)
+        self.assertIn('href="/#produtos"', page)
+        self.assertIn('<footer class="footer">Rodapé oficial</footer>', page)
+        self.assertIn('max-width:1100px', page)
+
+    def test_componentes_seguem_especialidades_alfafest(self):
+        page = criae_page('11972949533', '<html></html>')
+        self.assertIn('Criaê: personalização ao vivo para eventos', page)
+        self.assertIn('background:#f6fbff', page)
+        self.assertIn('color:#075a9c', page)
+        self.assertIn('Criaê Experience', page)
+        self.assertIn('100 participantes', page)
+        self.assertNotIn('linear-gradient(118deg,#0658ad,#03acd9)', page)
+        for emoji in ('✏️', '🖼️', '🏡', '🐶', '🌸'):
+            self.assertNotIn(emoji, page)
+
     def test_criae_no_zip_sitemap_e_manifesto(self):
         home = '<!doctype html><html lang="pt-BR"><head><title>AlphaFest</title></head><body><main><h1>AlphaFest</h1></main></body></html>'
         pack = gerar_pacote_producao(home, total_produtos=0, dicas_content=[],
