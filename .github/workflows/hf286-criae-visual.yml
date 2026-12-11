@@ -5,6 +5,7 @@ on:
     paths:
       - 'scripts/hf286_capture_visual_reference.py'
       - 'site_criae_hf285_service.py'
+      - 'site_criae_3d_icons.py'
       - 'test_site_criae_hf285.py'
       - 'scripts/hf285_criae_browser_preview.py'
       - '.github/workflows/hf286-criae-visual.yml'
