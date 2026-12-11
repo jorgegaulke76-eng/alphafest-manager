@@ -14,6 +14,7 @@ def quote_form_script(telefone: str, pagina: str) -> str:
   const form = document.getElementById('corp-form');
   const tipo = ({
     empresas: {intro: 'Olá, AlphaFest! Gostaria de um orçamento empresarial.', produto: 'Orçamento corporativo'},
+    criae: {intro: 'Olá, AlphaFest! Gostaria de contratar o Criaê para um evento.', produto: 'Criaê - Oficina em eventos'},
     baloes: {intro: 'Olá, AlphaFest! Gostaria de um orçamento de balões personalizados.', produto: 'Orçamento de balões'},
     'topos-de-bolo': {intro: 'Olá, AlphaFest! Gostaria de um orçamento de topo de bolo personalizado.', produto: 'Orçamento de topo de bolo'},
     'papel-de-arroz': {intro: 'Olá, AlphaFest! Gostaria de um orçamento de papel de arroz para bolo.', produto: 'Orçamento de papel de arroz'},
@@ -26,7 +27,17 @@ def quote_form_script(telefone: str, pagina: str) -> str:
     const detalhes = valor('corp-detalhes').replace(/\s+/g, ' ');
     const data = valor('corp-data');
     const faixa = document.getElementById('corp-faixa')?.value;
+    const extraCriae = (config.pagina === 'criae') ? [
+      ['Evento', 'criae-evento'],
+      ['Peça desejada', 'criae-peca'],
+      ['Tipo de criação', 'criae-modalidade'],
+      ['Cidade do evento', 'criae-cidade'],
+    ].map(([rotulo, id]) => {
+      const texto = document.getElementById(id)?.value?.trim() || '';
+      return texto ? rotulo + ': ' + texto : '';
+    }).filter(Boolean) : [];
     const notas = [
+      ...extraCriae,
       data ? 'Data desejada: ' + data.split('-').reverse().join('/') : '',
       faixa ? 'Orçamento pretendido: ' + faixa : '',
       detalhes,
