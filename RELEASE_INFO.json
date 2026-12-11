@@ -1,7 +1,7 @@
 {
-  "version": "20.4.9-I8.13.5-HF53.3-HF8-HF65.24.61-HF287",
-  "created_at": "2026-12-11T14:47:35Z",
+  "version": "20.4.9-I8.13.5-HF53.3-HF8-HF65.24.61-HF288",
+  "created_at": "2026-12-11T16:02:06Z",
   "timezone": "America/Sao_Paulo",
-  "description": "HF287: sincronização automática após merge no GitHub.",
-  "source_commit": "088026740b1019179732bb9b197341627a410cbd"
+  "description": "HF288: sincronização automática após merge no GitHub.",
+  "source_commit": "0c8d303fbda7b73f119c7899d8309cc0a3195cd8"
 }
