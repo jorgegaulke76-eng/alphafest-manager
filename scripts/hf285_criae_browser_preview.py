@@ -20,7 +20,7 @@ def exercise(page, *, mobile: bool):
     page.goto(HTML.resolve().as_uri(), wait_until="domcontentloaded")
     page.get_by_role("heading", name="Criaê: personalização ao vivo para eventos").wait_for()
     assert page.locator(".ac-pacote").count() == 4
-    assert page.locator(".ac-3d-icon").count() == 7
+    assert page.locator(".ac-3d-icon").count() == 10
     assert page.locator(".ac-card .ac-3d-icon").count() == 3
     assert page.locator(".ac-step .ac-3d-icon").count() == 4
     assert page.locator('link[rel="canonical"]').get_attribute("href") == "https://alphafest.com.br/criae/"
