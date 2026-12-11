@@ -28,6 +28,7 @@ ARQUIVOS_PUBLICOS_PERMITIDOS = {
     "robots.txt",
     "sitemap.xml",
     "ads.txt",
+    "criae/index.html",
     "baloes-personalizados/index.html",
     "grafica-rapida/index.html",
     "topos-de-bolo/index.html",

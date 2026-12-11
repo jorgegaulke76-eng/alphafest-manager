@@ -19,6 +19,7 @@ from site_posts_service import archive_pages
 from site_corporativo_service import balloons_page, corporate_page
 from site_grafica_hf278_service import grafica_page
 from site_especialidades_hf283_service import ESPECIALIDADES_HF283, especialidade_page
+from site_criae_hf285_service import criae_page
 from site_quote_origin import inject_quote_origin
 from site_quote_intake import inject_quote_intake
 from site_favicon_service import favicon_assets, with_favicon
@@ -247,6 +248,9 @@ def gerar_pacote_producao(
     paginas = paginas_dicas(dicas_content or [], whatsapp=dicas_whatsapp)
     paginas.update(paginas_institucionais())
     paginas.update(archive_pages(posts_content or [], number=dicas_whatsapp))
+    paginas["criae/index.html"] = _rastreador_pagina_interna(
+        criae_page(dicas_whatsapp, html_publico), html_publico,
+    )
     paginas["empresas/index.html"] = _rastreador_pagina_interna(corporate_page({"whatsapp_catalogo": dicas_whatsapp}, produtos=corporate_products, imagem_resolver=corporate_image_resolver, logo_src=corporate_logo_src, site_shell_html=html_publico), html_publico)
     paginas["baloes-personalizados/index.html"] = _rastreador_pagina_interna(
         balloons_page(dicas_whatsapp, html_publico), html_publico,
