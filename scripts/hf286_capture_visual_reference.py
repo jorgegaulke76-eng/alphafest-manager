@@ -60,7 +60,7 @@ with sync_playwright() as p:
     # de Topos (capturada ao vivo), preservando o CSS, a marca e o header reais.
     preview=criae_page("11972949533",inject_criae_home(live_home))
     main_match=re.search(r'<main class="ac">.*?</main>', preview, flags=re.S)
-    style_match=re.search(r'<style id="hf286-criae-visual-alphafest">.*?</style>', preview, flags=re.S)
+    style_match=re.search(r'<style>\s*/\* HF286: Criae visual alinhado ao site \*/.*?</style>', preview, flags=re.S)
     assert main_match and style_match, "Marcações da prévia Criaê não encontradas."
     main_html=main_match.group(0)
     criae_css=style_match.group(0)
