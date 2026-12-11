@@ -4,6 +4,7 @@ SVGs leves, decorativos e responsivos: sem dependência de CDN, sem fontes
 especiais e sem recriar logotipo ou mascotes oficiais da AlphaFest.
 """
 from __future__ import annotations
+import re
 
 from html import escape
 
@@ -75,12 +76,14 @@ _ICONS = {
 }
 
 
-def icone_3d(chave: str, *, tamanho: int = 72) -> str:
-    """SVG decorativo com volume leve, sem quebrar layout ou acessibilidade."""
+def icone_3d(chave: str, *, tamanho: int = 72, instancia: str = "") -> str:
+    """SVG decorativo com IDs únicos quando a mesma figura é reutilizada."""
     if chave not in _ICONS:
         raise KeyError(f"Ícone Criaê desconhecido: {chave}")
+    if instancia and not re.fullmatch(r"[a-z0-9-]{1,40}", instancia):
+        raise ValueError("Identificador de instância de ícone inválido")
     tamanho = min(96, max(40, int(tamanho)))
-    ident = "ac3d-" + chave
+    ident = "ac3d-" + chave + ("-" + instancia if instancia else "")
     shapes = _ICONS[chave].replace("url(#", f"url(#{ident}-")
     return f'''<svg class="ac-3d-icon" width="{tamanho}" height="{tamanho}"
       viewBox="0 0 96 96" xmlns="http://www.w3.org/2000/svg"

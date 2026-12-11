@@ -76,8 +76,8 @@ class TestCriaeHF285(unittest.TestCase):
         from site_criae_3d_icons import _ICONS
         self.assertEqual(len(_ICONS), 7)
         page = criae_page('11972949533', '<html></html>')
-        self.assertEqual(page.count('class="ac-3d-icon"'), 7)
-        self.assertEqual(page.count('aria-hidden="true" focusable="false"'), 7)
+        self.assertEqual(page.count('class="ac-3d-icon"'), 10)
+        self.assertEqual(page.count('aria-hidden="true" focusable="false"'), 10)
         for icon in ("livre", "contorno", "cenario", "escolha",
                      "monte", "personalize", "leve"):
             self.assertIn('ac3d-' + icon, page)
