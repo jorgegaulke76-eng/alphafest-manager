@@ -14,7 +14,7 @@ from site_criae_3d_icons import icone_3d
 
 @dataclass(frozen=True)
 class CriaeBrand:
-    nome: str = "Criaê"
+    nome: str = "CRIAÊ Oficinas Personalizadas"
     assinatura: str = "Uma Experiência AlphaFest"
     slogan: str = "Você imagina. Você cria. Você leva!"
     origem_atual: str = "https://alphafest.com.br"
