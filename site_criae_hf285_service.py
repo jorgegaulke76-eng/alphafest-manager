@@ -193,7 +193,7 @@ def criae_page(telefone: str, shell: str) -> str:
 <div><div class="ac-kicker">ALPHAFEST · ITATIBA/SP · OFICINAS PARA EVENTOS</div>
 <h1>CRIAÊ Oficinas Personalizadas</h1>
 <p>Em aniversários, casamentos, feiras, escolas e eventos corporativos, cada convidado escolhe desenhos, monta a composição e leva uma lembrança exclusiva.</p>
-<a class="btn" href="#orcamento">Levar o Criaê para meu evento</a><a class="ac-story-link" href="#historia">Conheça nossa história</a></div>
+<a class="btn" href="#orcamento">Levar o Criaê para meu evento</a><a class="ac-story-link" href="https://www.instagram.com/criaeoficinaspersonalizadas/" target="_blank" rel="noopener noreferrer" aria-label="Instagram oficial do CRIAÊ Oficinas Personalizadas">Instagram do CRIAÊ</a><a class="ac-story-link" href="#historia">Conheça nossa história</a></div>
 <div>__LOGO__</div></div></section>
 __HISTORIA__
 <section class="ac-section white" id="modalidades"><div class="wrap">
