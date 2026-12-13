@@ -40,9 +40,9 @@ def inject_criae_home(page: str) -> str:
 #criae-alphafest a{display:inline-flex;align-items:center;min-height:46px;padding:13px 21px;border-radius:12px;background:#0b79cf;color:#fff;text-decoration:none;font-weight:700}
 #criae-alphafest a:focus-visible{outline:3px solid #075a9c;outline-offset:3px}
 </style><section id="criae-alphafest" aria-labelledby="ac-home-title"><div class="ac-in">
-<div><strong>ALPHAFEST · OFICINAS PARA EVENTOS</strong><h2 id="ac-home-title">Criaê: cada convidado cria a própria lembrança</h2>
+<div><strong>ALPHAFEST · OFICINAS PARA EVENTOS</strong><h2 id="ac-home-title">CRIAÊ Oficinas Personalizadas: cada convidado cria a própria lembrança</h2>
 <p>Personalização ao vivo para aniversários, casamentos, escolas, feiras e empresas, com personagens, cenários e peças escolhidas pelos convidados.</p></div>
-<a href="/criae/">Conhecer o Criaê</a></div></section>"""
+<a href="/criae/">Conhecer o CRIAÊ Oficinas Personalizadas</a></div></section>"""
     pos = page.find('<main class="main" id="produtos">')
     if pos < 0:
         pos = page.find('</main>')
@@ -52,7 +52,7 @@ def inject_criae_home(page: str) -> str:
         page = page[:pos] + bloco + page[pos:]
     m = re.search(r'(<nav class="site-nav"[^>]*>\s*<div class="site-nav-in"[^>]*>)(.*?)(</div>\s*</nav>)', page, re.S)
     if m and 'href="/criae/"' not in m.group(2):
-        page = page[:m.start(3)] + '<a href="/criae/">Criaê · Eventos</a>' + page[m.start(3):]
+        page = page[:m.start(3)] + '<a href="/criae/">CRIAÊ Oficinas Personalizadas</a>' + page[m.start(3):]
     return page
 
 
@@ -65,7 +65,7 @@ def criae_page(telefone: str, shell: str) -> str:
     mascotes = _imagem_oficial("assets/mascotes/thu_fox_hero.webp")
     # A falta do asset novo não autoriza recompor a marca: título textual apenas.
     logo_html = ('<img class="ac-logo" src="' + html.escape(logo, quote=True)
-                 + '" alt="Logotipo oficial Criaê - Uma Experiência AlphaFest" width="230" height="230">') if logo else '<div class="ac-title-logo">CRIAÊ<span>Uma Experiência AlphaFest</span></div>'
+                 + '" alt="Logotipo oficial Criaê - Uma Experiência AlphaFest" width="230" height="230">') if logo else '<div class="ac-title-logo">CRIAÊ<span>Oficinas Personalizadas</span></div>'
     mascote_html = ('<img class="ac-mascote" src="' + html.escape(mascotes, quote=True)
                     + '" alt="Thu e Fox, mascotes oficiais AlphaFest" width="460" height="484" loading="lazy">') if mascotes else ''
     cards_pacotes = "".join(
@@ -75,24 +75,24 @@ def criae_page(telefone: str, shell: str) -> str:
         for nome, qtd, _ in PACOTES
     )
     dados = {"@context":"https://schema.org","@graph":[
-        {"@type":"Service","name":"Criaê - Oficinas e Experiências Personalizadas",
+        {"@type":"Service","name":"CRIAÊ Oficinas Personalizadas",
          "serviceType":"Oficina de personalização ao vivo em eventos",
          "provider":{"@type":"Organization","name":"AlphaFest","url":"https://alphafest.com.br/"},
          "areaServed":{"@type":"City","name":"Itatiba"},"url":CRIAE_URL},
         {"@type":"BreadcrumbList","itemListElement":[
             {"@type":"ListItem","position":1,"name":"AlphaFest","item":"https://alphafest.com.br/"},
-            {"@type":"ListItem","position":2,"name":"Criaê","item":CRIAE_URL}]}
+            {"@type":"ListItem","position":2,"name":"CRIAÊ Oficinas Personalizadas","item":CRIAE_URL}]}
     ]}
     structured = json.dumps(dados, ensure_ascii=False, separators=(",",":")).replace("<","\\u003c")
     pagina = """<!doctype html><html lang="pt-BR"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Criaê: Oficina de Personalização em Eventos em Itatiba | AlphaFest</title>
-<meta name="description" content="Criaê AlphaFest: oficinas de personalização ao vivo para aniversários, casamentos, feiras, escolas e eventos corporativos. Cada convidado monta a própria estampa.">
+<title>CRIAÊ Oficinas Personalizadas em Itatiba | AlphaFest</title>
+<meta name="description" content="CRIAÊ Oficinas Personalizadas da AlphaFest: personalização ao vivo para aniversários, casamentos, feiras, escolas e eventos corporativos. Cada convidado monta a própria estampa.">
 <meta name="robots" content="index,follow,max-image-preview:large">
 <link rel="canonical" href="__CRIAE_CANONICAL__">
 <meta name="theme-color" content="#0760b9">
 <meta property="og:type" content="website"><meta property="og:locale" content="pt_BR">
-<meta property="og:title" content="Criaê - Uma Experiência AlphaFest">
+<meta property="og:title" content="CRIAÊ Oficinas Personalizadas | AlphaFest">
 <meta property="og:url" content="__CRIAE_CANONICAL__">
 <script type="application/ld+json">__JSON__</script>
 <style>
@@ -191,7 +191,7 @@ def criae_page(telefone: str, shell: str) -> str:
 </style></head><body><header class="corp-hero"></header><main class="ac">
 <section class="ac-hero"><div class="wrap">
 <div><div class="ac-kicker">ALPHAFEST · ITATIBA/SP · OFICINAS PARA EVENTOS</div>
-<h1>Criaê: personalização ao vivo para eventos</h1>
+<h1>CRIAÊ Oficinas Personalizadas</h1>
 <p>Em aniversários, casamentos, feiras, escolas e eventos corporativos, cada convidado escolhe desenhos, monta a composição e leva uma lembrança exclusiva.</p>
 <a class="btn" href="#orcamento">Levar o Criaê para meu evento</a><a class="ac-story-link" href="#historia">Conheça nossa história</a></div>
 <div>__LOGO__</div></div></section>
@@ -216,7 +216,7 @@ __HISTORIA__
 <section class="ac-section"><div class="wrap"><h2>Para qual ocasião?</h2>
 <div class="ac-pills"><span class="ac-pill">Aniversários</span><span class="ac-pill">Casamentos</span><span class="ac-pill">Feiras</span><span class="ac-pill">Escolas</span><span class="ac-pill">Corporativo</span><span class="ac-pill">Confraternizações</span></div>
 <p class="ac-note">A estação é acompanhada pela equipe. Crianças não operam a prensa térmica.</p></div></section>
-<section class="ac-section white" id="pacotes"><div class="wrap"><h2>Pacotes Criaê</h2>
+<section class="ac-section white" id="pacotes"><div class="wrap"><h2>Pacotes CRIAÊ Oficinas Personalizadas</h2>
 <p class="ac-intro">Quatro portes de experiência. Peças, duração, equipe e deslocamento são definidos conforme a proposta do evento.</p>
 <div class="ac-packages">__PACOTES__</div><p class="ac-note">Valores e disponibilidade são confirmados pela equipe no orçamento, conforme local, duração, materiais e quantidade.</p></div></section>
 <section class="ac-section ac-quote" id="orcamento"><div class="wrap ac-quote-grid"><div>
