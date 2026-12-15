@@ -18,7 +18,7 @@ export const generators = {
       form: 'flor', size: 75, reference: 'longest', wallHeight: 13,
       wall: 0.85, tip: 0.45, chamfer: 2.2, grip: 3.5, gripHeight: 3,
       clearance: 0.85, stampBase: 4.5, relief: 3.2, inset: 5,
-      mirror: true, recessed: false, stroke: 0, smoothing: 0.07,
+      mirror: true, recessed: false, stampBorder: false, stroke: 0, smoothing: 0.07,
       pullHandle: false,
       pullHandleDiameter: pullHandleDimensions.pullHandleDiameter.initial,
       pullHandleHeight: pullHandleDimensions.pullHandleHeight.initial,

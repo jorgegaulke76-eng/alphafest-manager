@@ -107,6 +107,7 @@ p,h1,h2,h3,h4{margin:0;}
 .shape-grid button.selected{border-color:#a68be7;background:#f3edff;color:#623dc1;}
 .shape-grid button:hover{border-color:#a68be7;}
 .field-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px 10px;align-items:end;}
+.margin-fields{align-items:start;}
 .field,.range-field{display:grid;gap:5px;min-width:0;}
 .field input,.field select{height:34px;background:#fff;border:1px solid #e8e3f0;color:#2d273c;border-radius:7px;width:100%;min-width:0;padding:0 9px;font-size:12px;font-weight:700;}
 .number-input,.select-input{position:relative;display:block;}
@@ -123,6 +124,7 @@ p,h1,h2,h3,h4{margin:0;}
 .range-field>span{display:flex;justify-content:space-between;}
 .range-field input{accent-color:#744dd4;width:100%;}
 .field-hint{color:var(--sub);font-size:12px;line-height:1.55;}
+.field .field-hint{font-size:10px;font-weight:650;}
 .field-hint svg{vertical-align:middle;margin-right:4px;}
 .form-error{color:#a1264e;padding:8px 10px;border-radius:7px;background:#fff1f5;line-height:1.4;font-size:12px;font-weight:740;}
 .art-section .form-error,.settings-error{margin-top:8px;}

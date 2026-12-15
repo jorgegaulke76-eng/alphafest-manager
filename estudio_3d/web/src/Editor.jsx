@@ -10,7 +10,7 @@ import { exampleArt, readArt, thumbFromPaths, traceArt } from './art.js';
 import { Viewport } from './Viewport.jsx';
 import { pullHandleDimensions, rectangleDimensions } from './generators.js';
 
-export function NumberField({label,unit='mm',value,min,max,step=0.1,onChange}){
+export function NumberField({label,unit='mm',value,min,max,step=0.1,onChange,help}){
   return <label className="field">
     <span>{label}</span>
     <span className="number-input">
@@ -18,6 +18,7 @@ export function NumberField({label,unit='mm',value,min,max,step=0.1,onChange}){
         onChange={e=>onChange(e.target.value===''?'':Number(e.target.value))}/>
       <span aria-hidden="true">{unit}</span>
     </span>
+    {help&&<small className="field-hint">{help}</small>}
   </label>;
 }
 
@@ -144,8 +145,8 @@ export function Editor({generator, art, setArt, settings, setSettings, result, p
     window.addEventListener('keydown',close);
     return ()=>window.removeEventListener('keydown',close);
   },[expanded,downloads]);
-  const number=(key,label,min,max,step)=>(
-    <NumberField label={label} value={settings[key]} min={min} max={max} step={step} onChange={edit(key)}/>
+  const number=(key,label,min,max,step,help)=>(
+    <NumberField label={label} value={settings[key]} min={min} max={max} step={step} onChange={edit(key)} help={help}/>
   );
   const sizedField=(key,label,dimensions)=>number(key,label,dimensions[key].min,dimensions[key].max,0.1);
 
@@ -226,14 +227,17 @@ export function Editor({generator, art, setArt, settings, setSettings, result, p
               {number('wall','Espessura da lâmina',0.5,3,0.05)}
               {number('tip','Ponta da lâmina',0.25,1.2,0.05)}
               {number('chamfer','Altura do chanfro',0,5,0.1)}
-              {number('grip','Largura da alça',0,8,0.1)}
-              {number('gripHeight','Altura da alça',0.6,8,0.1)}
+            </div>
+            <div className="field-grid margin-fields">
+              {number('grip','Largura da aba externa',0,8,0.1,'Use 0 mm para remover a aba.')}
+              {settings.grip>0&&number('gripHeight','Altura da aba externa',0.6,8,0.1)}
             </div>
             <h4>Carimbo</h4>
-            <div className="field-grid">
+            <div className="field-grid margin-fields">
               {number('stampBase','Altura da base',1.2,12,0.1)}
-              {number('inset','Margem da estampa',0.8,20,0.1)}
+              {number('inset','Largura da margem do carimbo',0.8,20,0.1,settings.stampBorder?'Do desenho à parte interna da borda.':'Do desenho à borda externa da base.')}
             </div>
+            <Toggle label="Adicionar borda ao carimbo" help="Inclui o contorno na marca do carimbo." enabled={settings.stampBorder} onChange={edit('stampBorder')}/>
             <Toggle label="Estampa cavada" help="O desenho fica em relevo no doce." enabled={settings.recessed} onChange={edit('recessed')}/>
             <h4>Nome AlphaFest</h4>
             <Toggle label="Gravar na aba do cortador" help="Na face oposta à lâmina." enabled={settings.brandCutter} onChange={edit('brandCutter')}/>

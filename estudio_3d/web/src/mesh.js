@@ -158,13 +158,15 @@ export function createCutterKit({CrossSection,Manifold}, {settings:s,paths,examp
     if (stampProfile.isEmpty()) throw new Error('A folga é grande demais para este tamanho.');
 
     const thickRing=subtract(offset(opening,s.wall),opening);
-    const rimRing=subtract(offset(opening,s.wall+s.grip),opening);
     const chamfer=limit(s.chamfer,0,s.wallHeight-0.8);
     const pieces=[extrude(thickRing,s.wallHeight-chamfer)];
     const wordmark=s.brandCutter || s.brandStamp
       ? center(section(alphaFestWordmark.map(path=>path.map(([x,y])=>[1-x,1-y]))))
       : null;
-    if (s.grip>0) pieces.push(extrude(rimRing,Math.min(s.gripHeight,s.wallHeight-chamfer)));
+    if (s.grip>0) {
+      const rimRing=subtract(offset(opening,s.wall+s.grip),opening);
+      pieces.push(extrude(rimRing,Math.min(s.gripHeight,s.wallHeight-chamfer)));
+    }
     if (chamfer>0) {
       const steps=limit(Math.ceil(chamfer/0.18),3,20);
       const layerHeight=chamfer/steps;
@@ -180,7 +182,7 @@ export function createCutterKit({CrossSection,Manifold}, {settings:s,paths,examp
     if (s.brandCutter) {
       const fullWidth=s.wall+s.grip;
       const letterHeight=Math.min(4.5,fullWidth-0.8);
-      if (!s.grip || letterHeight<1.5) throw new Error('Aumente a largura da alça para gravar AlphaFest na aba.');
+      if (!s.grip || letterHeight<1.5) throw new Error('Para gravar AlphaFest, aumente a largura da aba ou desative a gravação do cortador.');
       const spine=offset(opening,fullWidth/2).toPolygons().find(path=>area(path)>0);
       if (!spine) throw new Error('O contorno da aba não comportou a gravação.');
       const rim=rimPath(spine);
@@ -203,12 +205,18 @@ export function createCutterKit({CrossSection,Manifold}, {settings:s,paths,examp
       cutter=subtract(cutter,extrude(engraving,cutterEngravingDepth+0.02,-0.02));
       smallCutterName=(nameBounds.max[0]-nameBounds.min[0])*scaleFactor<16;
     }
-    const available=simplify(offset(stampProfile,-s.inset),0.008);
+    const borderSetback=0.35, borderWidth=1.2;
+    const innerBorder=s.stampBorder?offset(stampProfile,-(borderSetback+borderWidth)):stampProfile;
+    const available=simplify(offset(innerBorder,-s.inset),0.008);
     if (available.isEmpty()) throw new Error('A margem da estampa é grande demais. Reduza a margem ou aumente a peça.');
     let relief=adjustSection(drawing,available).shape;
     if(s.stroke!==0) relief=own(offset(relief,s.stroke).intersect(available));
     relief=simplify(relief,Math.max(0.006,s.smoothing));
     if(relief.isEmpty() || relief.area()<0.05) throw new Error('A estampa ficou pequena demais. Aumente a peça ou reduza o afinamento.');
+    if(s.stampBorder) {
+      const border=subtract(offset(stampProfile,-borderSetback),innerBorder);
+      relief=own(relief.add(border));
+    }
 
     let stamp;
     if(s.recessed) {
