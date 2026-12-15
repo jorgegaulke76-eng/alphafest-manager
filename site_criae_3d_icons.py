@@ -73,6 +73,57 @@ _ICONS = {
       <path d="M70 33q5-10 10-5 7 6 0 12-5 3-10-7Z" fill="url(#yellow)" stroke="#d6a13b" stroke-width="1.4"/>
       <path d="M70 33q-8-10-13-5-7 6 0 12 5 3 13-7Z" fill="url(#yellow)" stroke="#d6a13b" stroke-width="1.4"/>
     """,
+
+    "bone": """
+      <path d="M18 61Q17 34 43 27q23-5 35 22l-5 12Z" fill="url(#blue)" stroke="#1464a4" stroke-width="2.5"/>
+      <path d="M37 33q12-7 25 4" fill="none" stroke="#d4f4ff" stroke-width="3" stroke-linecap="round"/>
+      <path d="M17 60Q51 52 88 63q-16 17-63 10Z" fill="url(#silver)" stroke="#498fbe" stroke-width="2.6"/>
+      <circle cx="50" cy="42" r="7" fill="url(#yellow)"/>
+    """,
+    "necessaire": """
+      <rect x="17" y="36" width="63" height="42" rx="9" fill="url(#silver)" stroke="#508fbf" stroke-width="2.5"/>
+      <path d="M18 44h61" stroke="#2376b4" stroke-width="4"/><path d="M52 40v12" stroke="#edaf3e" stroke-width="5" stroke-linecap="round"/>
+      <path d="M45 54l4 7 8 1-6 6 2 8-8-4-8 4 2-8-6-6 8-1Z" fill="url(#pink)" stroke="#cc448f" stroke-width="1.8"/>
+    """,
+    "caneca-porcelana": """
+      <path d="M22 30h49v48q-2 9-24 9T22 78Z" fill="url(#silver)" stroke="#498eba" stroke-width="2.6"/>
+      <path d="M69 41q22-3 22 14 0 18-22 14" fill="none" stroke="#498eba" stroke-width="8"/>
+      <path d="M69 42q17-2 17 13 0 13-17 11" fill="none" stroke="#e8f8ff" stroke-width="3"/>
+      <path d="M42 47 46 57l11 1-8 7 3 11-10-6-10 6 3-11-8-7 11-1Z" fill="url(#blue)" stroke="#237db3" stroke-width="1.5"/>
+      <path d="M23 35h46" stroke="#fff" stroke-width="4" opacity=".8"/>
+    """,
+    "caneca-polimero": """
+      <path d="M23 28h45v50q-2 9-23 9T23 78Z" fill="url(#blue)" stroke="#126b9d" stroke-width="2.5"/>
+      <path d="M67 40q20-2 20 15 0 16-20 13" fill="none" stroke="#2676aa" stroke-width="8"/>
+      <path d="M67 42q16-2 16 13 0 12-16 10" fill="none" stroke="#a5e6ff" stroke-width="3"/>
+      <path d="M43 48q11-9 18 1 7 11-18 25-25-14-18-25 8-10 18-1Z" fill="url(#pink)" stroke="#d43e91" stroke-width="2"/>
+      <path d="M25 33h40" stroke="#dff8ff" stroke-width="3" opacity=".7"/>
+    """,
+    "chaveiro": """
+      <circle cx="48" cy="20" r="10" fill="none" stroke="#9dbacf" stroke-width="5"/>
+      <path d="M48 30v7" stroke="#8daec5" stroke-width="4"/>
+      <rect x="20" y="40" width="56" height="41" rx="10" fill="url(#blue)" stroke="#1267a2" stroke-width="2.8"/>
+      <rect x="26" y="46" width="16" height="28" rx="5" fill="url(#yellow)" stroke="#d29b2e"/>
+      <rect x="44" y="46" width="25" height="28" rx="5" fill="url(#pink)" stroke="#c7448e"/>
+      <path d="M32 52v16m-4-8h9M52 67V53h9M52 60h8" stroke="#fff" stroke-width="3" stroke-linecap="round"/>
+    """,
+    "blocos-3d": """
+      <path d="M22 31 37 22l18 8-16 10Z" fill="url(#yellow)" stroke="#ca9130" stroke-width="2"/>
+      <path d="M22 31v24l17 10V40Z" fill="url(#blue)" stroke="#1e75af" stroke-width="2"/>
+      <path d="M39 40v25l16-11V30Z" fill="url(#pink)" stroke="#c84a93" stroke-width="2"/>
+      <path d="M49 53 64 44l18 8-17 10Z" fill="url(#yellow)" stroke="#ca9130" stroke-width="2"/>
+      <path d="M49 53v23l16 9V62Z" fill="url(#blue)" stroke="#1e75af" stroke-width="2"/>
+      <path d="M65 62v23l17-11V52Z" fill="url(#pink)" stroke="#c84a93" stroke-width="2"/>
+      <path d="M30 43v10m-3-5h7M59 65v12m-3-6h6" stroke="#fff" stroke-width="3" stroke-linecap="round"/>
+    """,
+    "cordao": """
+      <path d="M34 27q-17 4-16 25 0 21 28 24 25 3 27-17 2-18-14-23" fill="none" stroke="url(#blue)" stroke-width="9" stroke-linecap="round"/>
+      <path d="M58 36q17-4 21 13" stroke="url(#pink)" stroke-width="7" fill="none" stroke-linecap="round"/>
+      <circle cx="52" cy="29" r="12" fill="none" stroke="#97b3c9" stroke-width="5"/>
+      <path d="M51 41v8" stroke="#97b3c9" stroke-width="4"/>
+      <rect x="42" y="48" width="23" height="28" rx="6" fill="url(#yellow)" stroke="#d09a28" stroke-width="2"/>
+      <path d="M47 55h13l-10 12h10" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"/>
+    """,
 }
 
 
