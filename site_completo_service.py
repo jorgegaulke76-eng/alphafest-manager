@@ -25,7 +25,7 @@ from site_carrinho_orcamento_service import inject_cart
 from site_vitrine_service import gerar_html_vitrine
 from site_corporativo_service import inject_corporate_home
 from site_criae_hf285_service import inject_criae_home
-from site_estudio_3d_service import STUDIO_URL, inject_estudio_navigation
+from site_estudio_3d_service import inject_estudio_navigation
 from site_entrega_rapida_service import inject_fast_delivery
 from site_galeria_service import gerar_fragmento_galeria, selecionar_trabalhos_site
 from site_visual_hf48_service import aplicar_visual_hf48
@@ -103,8 +103,6 @@ def _bloco_servicos(*, guia_kit_publicado: bool = False) -> str:
             f'<a class="service-action" href="{html.escape(destino, quote=True)}">'
             f'{html.escape(rotulo)}</a>'
         ) if destino else ""
-        if icone_arquivo == "impressao_3d.webp":
-            atalho += f'<a class="service-action" href="{STUDIO_URL}">Abrir o Estúdio 3D</a>'
         destaque = icone_arquivo in (
             "category:personalizados.webp", "category:papel_arroz.webp", "impressao_3d.webp"
         )
