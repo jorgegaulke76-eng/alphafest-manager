@@ -254,7 +254,7 @@ p,h1,h2,h3,h4{margin:0;}
   .editor-grid{grid-template-columns:minmax(0,1fr);}
   .preview-panel{min-height:385px;}
   .preview-expanded{inset:9px;}
-  .preview-header{padding:10px;}
+  .preview-header{padding:10px;flex-wrap:wrap;}
   .preview-tabs button{padding:4px 8px;}
   .model-stage{min-height:251px;}
   .editor-actions{padding-block:11px;}

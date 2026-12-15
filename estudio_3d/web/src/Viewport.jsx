@@ -2,15 +2,18 @@ import React, { useEffect, useRef } from 'react';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 
-const colors={cortador:0x1688d6,carimbo:0x71c2ed};
+const colors={cortador:0x1688d6,carimbo:0x71c2ed,puxador:0x146396};
 function viewParts(parts,view) {
   if(!parts) return [];
   const visible=view==='kit'?parts:parts.filter(p=>p.id===view);
-  const right=visible[1];
-  return visible.map((part,i)=>({
-    ...part,color:colors[part.id],
-    x:right ? (i===0 ? -(right.width+12)/2 : (visible[0].width+12)/2) : 0
-  }));
+  const gap=12;
+  const totalWidth=visible.reduce((sum,part)=>sum+part.width,0)+Math.max(0,visible.length-1)*gap;
+  let left=-totalWidth/2;
+  return visible.map(part=>{
+    const x=left+part.width/2;
+    left+=part.width+gap;
+    return {...part,color:colors[part.id],x};
+  });
 }
 
 function flatRenderer(host,parts,control) {

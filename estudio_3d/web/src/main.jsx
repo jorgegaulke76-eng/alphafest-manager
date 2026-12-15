@@ -160,7 +160,7 @@ function Plans({billing,account,signUp,checkout,navigate}){
         <span className="tool-icon"><Layers3 size={23}/></span><h2>Grátis</h2>
         <p>Para criar e baixar seus modelos.</p>
         <div className="price"><strong>{money(0)}</strong><span>/ mês</span></div>
-        <ul>{['Gerador Cortador + Carimbo','Prévia para conferir as duas peças','STLs individuais e download em ZIP','Projetos salvos neste navegador'].map(item=><li key={item}><Check size={17}/>{item}</li>)}</ul>
+        <ul>{['Gerador Cortador + Carimbo','Prévia para conferir cada peça','STLs individuais e download em ZIP','Projetos salvos neste navegador'].map(item=><li key={item}><Check size={17}/>{item}</li>)}</ul>
         <button type="button" className="button outline" onClick={()=>navigate('/')}>Usar o editor <ArrowRight size={16}/></button>
       </article>
       <article className="panel plan-card studio-plan">
@@ -383,7 +383,7 @@ function App(){
         <button type="button" className="button danger" onClick={()=>removeProject(modal.project).catch(error=>notify(error.message))}>Excluir projeto</button></div>
     </Dialog>}
     {modal?.type==='help'&&<Dialog title="Do desenho ao molde" onClose={()=>setModal(null)}>
-      <ol className="help-list"><li>Envie uma arte ou comece pelo exemplo.</li><li>Escolha o formato, o tamanho e a folga do carimbo.</li><li>Gere o conjunto e gire a prévia para conferir as duas peças.</li><li>Baixe os STLs e importe no seu fatiador em milímetros.</li></ol>
+      <ol className="help-list"><li>Envie uma arte ou comece pelo exemplo.</li><li>Escolha o formato, o tamanho e a folga do carimbo.</li><li>Gere o conjunto e gire a prévia para conferir as peças.</li><li>Baixe os STLs e importe no seu fatiador em milímetros.</li></ol>
       <p className="field-hint"><Cloud size={15}/> Os projetos grátis são salvos neste navegador.</p>
       {integrated&&<p><a className="text-button" href="/assets/estudio-3d/licencas.txt">Licenças do editor</a></p>}
     </Dialog>}

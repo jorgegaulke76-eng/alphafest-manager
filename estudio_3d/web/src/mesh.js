@@ -125,9 +125,19 @@ export function createCutterKit({CrossSection,Manifold}, {settings:s,paths,examp
     }
     if(s.mirror) stamp=own(stamp.mirror([1,0,0]));
 
-    return { parts:[
+    const parts=[
       geometryData(cutter,'Cortador','cortador',own),geometryData(stamp,'Carimbo','carimbo',own)
-    ], warnings:[
+    ];
+    if (s.pullHandle) {
+      // Perfil radial em milímetros, com base plana e transições inclinadas.
+      const profile=section([[
+        [0,0],[5.5,0],[5.5,1.1],[4.4,2.2],[3.7,3.1],[3.7,3.8],
+        [4.85,5],[6,6.2],[6,7],[5,8],[0,8]
+      ]]);
+      parts.push(geometryData(own(profile.revolve(72)),'Puxador','puxador',own));
+    }
+
+    return { parts, warnings:[
       ...(s.chamfer>0 && bladeTip<0.4 ? ['A ponta tem menos de 0,4 mm. Confira se o fatiador consegue gerar essa linha.'] : []),
       ...(s.form==='silhueta' && drawing.toPolygons().filter(path=>area(path)>0).length>1 ? ['A silhueta envolve as partes separadas do desenho em um único contorno.'] : [])
     ] };

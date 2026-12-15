@@ -72,6 +72,9 @@ export function Editor({generator, art, setArt, settings, setSettings, result, p
   const edit=(key)=>(value)=>{setInputError('');setSettings(old=>({...old,[key]:value}));};
   const thumb=art.thumbnail || thumbFromPaths(art.paths);
   const activePart=result?.parts.find(part=>part.id===view);
+  const activeView=activePart?view:'kit';
+  const partCount=result?.parts.length ?? generator.parts.length;
+  const previewTabs=[['kit','Conjunto'],...(result?.parts.map(part=>[part.id,part.label]) ?? generator.parts.map(part=>[part.id,part.name]))];
   const validResult=Boolean(result?.parts.length && !dirty && !pending && !modelError);
 
   function submit(event){
@@ -128,7 +131,7 @@ export function Editor({generator, art, setArt, settings, setSettings, result, p
       saveBlob(zipSync(entries,{level:4}),name+'-modelos.zip','application/zip');
     }
     setDownloads(false);
-    notify(part?'STL preparado para baixar.':'Os dois STLs estão no ZIP.');
+    notify(part?'STL preparado para baixar.':`Os ${partCount} STLs estão no ZIP.`);
   }
   useEffect(()=>{
     if(!expanded && !downloads)return;
@@ -199,6 +202,7 @@ export function Editor({generator, art, setArt, settings, setSettings, result, p
               {number('clearance','Folga de encaixe por lado',0.2,2.5,0.05)}
               {number('relief','Altura da estampa',0.4,8,0.1)}
             </div>
+            <Toggle label="Adicionar puxador" help="Imprima à parte e cole na borda do cortador." enabled={settings.pullHandle} onChange={value=>{if(!value&&view==='puxador')setView('kit');edit('pullHandle')(value);}}/>
           </div>
           <div className="fields" data-section="peca" hidden={tab!=='peca'}>
             <h4>Cortador</h4>
@@ -247,13 +251,13 @@ export function Editor({generator, art, setArt, settings, setSettings, result, p
             {expanded&&<button className="icon-button" type="button" aria-label="Fechar tela ampliada" onClick={()=>setExpanded(false)}><X size={21}/></button>}
           </div>
           <div className="preview-tabs" aria-label="Peça para visualizar">
-            {[['kit','Conjunto'],...generator.parts.map(part=>[part.id,part.name])].map(([id,name])=>
-              <button type="button" key={id} aria-pressed={view===id} className={view===id?'selected':''} onClick={()=>setView(id)}>{name}</button>)}
+            {previewTabs.map(([id,name])=>
+              <button type="button" key={id} aria-pressed={activeView===id} className={activeView===id?'selected':''} onClick={()=>setView(id)}>{name}</button>)}
           </div>
         </div>
         <div className="model-stage">
-          <Viewport parts={result?.parts} view={view} controls={controls} busy={pending}/>
-          <div className="stage-label"><span/>{view==='kit'?'Cortador e carimbo':activePart?.label||'Modelo 3D'}</div>
+          <Viewport parts={result?.parts} view={activeView} controls={controls} busy={pending}/>
+          <div className="stage-label"><span/>{activePart?.label || (partCount===3?'Cortador, carimbo e puxador':'Cortador e carimbo')}</div>
           {!result&&<div className="stage-empty" role="status">
             {pending?<LoaderCircle className="spin" size={25}/>:<ImagePlus size={30}/>}
             <span>{pending?'Preparando a prévia…':'Gere os modelos para visualizar.'}</span>
@@ -270,7 +274,7 @@ export function Editor({generator, art, setArt, settings, setSettings, result, p
         </div>}
         <div className="preview-footer">
           <div className="preview-info">
-            {validResult?<><span className="check-chip"><Check size={15}/></span><div><strong>{activePart?activePart.label:'2 peças prontas'}</strong><small>
+            {validResult?<><span className="check-chip"><Check size={15}/></span><div><strong>{activePart?activePart.label:`${partCount} peças prontas`}</strong><small>
               {activePart?[activePart.width,activePart.depth,activePart.height].map(n=>millimeters.format(n)).join(' × ')+' mm':'Arquivos STL em milímetros'}
             </small></div></>:<><SlidersHorizontal size={20}/><div><strong>{pending?'Geração em andamento':'Ajustes do projeto'}</strong><small>{pending?'Montando a geometria':'Aplique as medidas para exportar'}</small></div></>}
           </div>
@@ -279,7 +283,7 @@ export function Editor({generator, art, setArt, settings, setSettings, result, p
               <Download size={17}/> Baixar arquivos <ChevronDown size={15}/>
             </button>
             {downloads&&validResult&&<div className="download-menu">
-              <button type="button" onClick={()=>download()}><ArrowDownToLine size={16}/> Ambos os STLs em ZIP</button>
+              <button type="button" onClick={()=>download()}><ArrowDownToLine size={16}/> {partCount===2?'Ambos os STLs em ZIP':'Todos os STLs em ZIP'}</button>
               {result.parts.map(part=><button key={part.id} type="button" onClick={()=>download(part.id)}><Download size={16}/> {part.label} · STL</button>)}
             </div>}
           </div>
