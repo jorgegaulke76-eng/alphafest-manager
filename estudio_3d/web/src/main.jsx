@@ -125,7 +125,9 @@ function Projects({local,cloud,busy,problem,newProject,openProject,removeProject
     <div className="project-grid">{all.map(project=><article className="panel project-card" key={project.id}>
       <div className="project-thumb"><img alt="" src={thumbFromPaths(project.content.paths)}/></div>
       <div className="project-body"><span className="minor-label">{project.cloud?'Na sua conta':'Neste navegador'}</span>
-        <h2>{project.name}</h2><p>{generators[project.content.generator]?.title || 'Projeto 3D'} · {project.content.settings.size} mm</p>
+        <h2>{project.name}</h2><p>{generators[project.content.generator]?.title || 'Projeto 3D'} · {project.content.settings.form==='retangulo'
+          ? `${project.content.settings.rectWidth} × ${project.content.settings.rectHeight} mm`
+          : `${project.content.settings.size} mm`}</p>
         <div className="project-actions"><button type="button" className="button outline" onClick={()=>openProject(project)}>Abrir projeto</button>
           <button type="button" className="text-button delete-button" onClick={()=>removeProject(project)}>Excluir</button></div>
       </div>

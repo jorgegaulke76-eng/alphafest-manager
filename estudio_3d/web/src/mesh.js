@@ -1,4 +1,8 @@
+import { pullHandleDimensions, rectangleDimensions } from './generators.js';
+import { alphaFestWordmark } from './wordmark.js';
+
 const limit = (value, min, max) => Math.min(max, Math.max(min, value));
+const dimension = (value, {initial,min,max}) => Number.isFinite(value)?limit(value,min,max):initial;
 const area = (path) => path.reduce((total, [x,y], i) => {
   const [a,b] = path[(i+1)%path.length];
   return total + x*b-a*y;
@@ -17,6 +21,56 @@ function profilePoints(form) {
     const radius=form==='flor' ? 0.47+0.029*Math.cos(8*angle) : 0.5;
     return [radius*Math.cos(angle),radius*Math.sin(angle)];
   });
+}
+
+function rimPath(points) {
+  const ordered=[...points,points[0]];
+  const xs=points.map(point=>point[0]);
+  const front=[(Math.min(...xs)+Math.max(...xs))/2,Math.min(...points.map(point=>point[1]))];
+  const lengths=[0];
+  let anchor=0, closest=Infinity;
+  for(let i=1;i<ordered.length;i++) {
+    const [x,y]=ordered[i-1], [nx,ny]=ordered[i];
+    const dx=nx-x, dy=ny-y, length=Math.hypot(dx,dy);
+    const along=length?limit(((front[0]-x)*dx+(front[1]-y)*dy)/length**2,0,1):0;
+    const distance=Math.hypot(front[0]-x-dx*along,front[1]-y-dy*along);
+    if(distance<closest) {
+      closest=distance;
+      anchor=lengths[i-1]+length*along;
+    }
+    lengths.push(lengths[i-1]+length);
+  }
+  const perimeter=lengths.at(-1);
+  return {
+    perimeter,
+    at(distance) {
+      const at=((distance+anchor)%perimeter+perimeter)%perimeter;
+      let start=0, end=lengths.length-1;
+      while(end-start>1) {
+        const middle=Math.floor((start+end)/2);
+        if(lengths[middle]<=at) start=middle;
+        else end=middle;
+      }
+      const [x,y]=ordered[start], [nx,ny]=ordered[end];
+      const ratio=(at-lengths[start])/(lengths[end]-lengths[start]);
+      return [x+(nx-x)*ratio,y+(ny-y)*ratio];
+    }
+  };
+}
+
+function followRim(polygons, rim, center) {
+  return polygons.map(polygon=>polygon.flatMap(([x,y],index)=>{
+    const [nx,ny]=polygon[(index+1)%polygon.length];
+    const count=Math.max(1,Math.ceil(Math.hypot(nx-x,ny-y)/0.7));
+    return Array.from({length:count},(_,i)=>{
+      const distance=center+x+(nx-x)*i/count;
+      const offset=y+(ny-y)*i/count;
+      const [cx,cy]=rim.at(distance);
+      const [ax,ay]=rim.at(distance-0.25), [bx,by]=rim.at(distance+0.25);
+      const tangent=Math.hypot(bx-ax,by-ay)||1;
+      return [cx-(by-ay)*offset/tangent,cy+(bx-ax)*offset/tangent];
+    });
+  }));
 }
 
 function geometryData(solid, label, id, own) {
@@ -49,6 +103,26 @@ export function createCutterKit({CrossSection,Manifold}, {settings:s,paths,examp
     const layer=own(shape.extrude(height));
     return z ? own(layer.translate([0,0,z])) : layer;
   };
+  const rectangle=(width,height,x=0,y=0)=>{
+    const shape=own(CrossSection.square([width,height],true));
+    return (x||y)?own(shape.translate([x,y])):shape;
+  };
+  const adjustSection=(source,target)=>{
+    const art=source.bounds(), fit=target.bounds();
+    let factor=Math.min(
+      (fit.max[0]-fit.min[0])/(art.max[0]-art.min[0]),
+      (fit.max[1]-fit.min[1])/(art.max[1]-art.min[1])
+    );
+    const midpoint=[(fit.min[0]+fit.max[0])/2,(fit.min[1]+fit.max[1])/2];
+    let clipped;
+    for(let attempt=0;attempt<18;attempt++) {
+      const drawing=own(scale(source,factor).translate(midpoint));
+      clipped=own(drawing.intersect(target));
+      if (clipped.area()>=drawing.area()*0.997) return {shape:clipped,fits:true};
+      factor*=0.92;
+    }
+    return {shape:clipped,fits:false};
+  };
   try {
     const artPaths=paths.map(path=>{
       const model=path.map(([x,y])=>[x-0.5,0.5-y]);
@@ -57,23 +131,29 @@ export function createCutterKit({CrossSection,Manifold}, {settings:s,paths,examp
     const drawing=center(section(artPaths,example ? 'NonZero' : 'EvenOdd'));
     if (drawing.isEmpty()) throw new Error('A arte não tem áreas preenchidas suficientes para a estampa.');
 
-    let rawProfile;
-    if (s.form==='silhueta') {
-      const outlines=drawing.toPolygons().filter(path=>area(path)>0);
-      const outer=section(outlines,'NonZero');
-      rawProfile=outlines.length>1 ? own(outer.hull()) : outer;
-      rawProfile=offset(rawProfile,0.06);
-    } else {
-      rawProfile=section([profilePoints(s.form)]);
-    }
-    rawProfile=center(rawProfile);
-    const {min,max}=rawProfile.bounds();
-    const width=max[0]-min[0], height=max[1]-min[1];
     const bladeTip=Math.min(s.wall,s.tip);
-    const refSpan=s.reference.endsWith('width') ? width : s.reference.endsWith('height') ? height : Math.max(width,height);
-    const outsideReference=s.reference.startsWith('external');
-    const innerSize=s.size-(outsideReference?2*bladeTip:0);
-    const opening=simplify(scale(rawProfile,innerSize/refSpan),Math.max(0.006,s.smoothing));
+    let profile;
+    if (s.form==='retangulo') {
+      const width=dimension(s.rectWidth,rectangleDimensions.rectWidth);
+      const height=dimension(s.rectHeight,rectangleDimensions.rectHeight);
+      const radius=2;
+      profile=offset(rectangle(width-2*radius,height-2*radius),radius);
+    } else {
+      if (s.form==='silhueta') {
+        const outlines=drawing.toPolygons().filter(path=>area(path)>0);
+        const outer=section(outlines,'NonZero');
+        profile=offset(outlines.length>1 ? own(outer.hull()) : outer,0.06);
+      } else {
+        profile=section([profilePoints(s.form)]);
+      }
+      profile=center(profile);
+      const {min,max}=profile.bounds();
+      const width=max[0]-min[0], height=max[1]-min[1];
+      const refSpan=s.reference.endsWith('width') ? width : s.reference.endsWith('height') ? height : Math.max(width,height);
+      const innerSize=s.size-(s.reference.startsWith('external')?2*bladeTip:0);
+      profile=scale(profile,innerSize/refSpan);
+    }
+    const opening=simplify(profile,Math.max(0.006,s.smoothing));
     const stampProfile=simplify(offset(opening,-s.clearance),0.008);
     if (stampProfile.isEmpty()) throw new Error('A folga é grande demais para este tamanho.');
 
@@ -81,6 +161,9 @@ export function createCutterKit({CrossSection,Manifold}, {settings:s,paths,examp
     const rimRing=subtract(offset(opening,s.wall+s.grip),opening);
     const chamfer=limit(s.chamfer,0,s.wallHeight-0.8);
     const pieces=[extrude(thickRing,s.wallHeight-chamfer)];
+    const wordmark=s.brandCutter || s.brandStamp
+      ? center(section(alphaFestWordmark.map(path=>path.map(([x,y])=>[1-x,1-y]))))
+      : null;
     if (s.grip>0) pieces.push(extrude(rimRing,Math.min(s.gripHeight,s.wallHeight-chamfer)));
     if (chamfer>0) {
       const steps=limit(Math.ceil(chamfer/0.18),3,20);
@@ -92,23 +175,37 @@ export function createCutterKit({CrossSection,Manifold}, {settings:s,paths,examp
         pieces.push(extrude(ring,layerHeight+0.018,z-0.018));
       }
     }
-    const cutter=own(Manifold.union(pieces));
+    let cutter=own(Manifold.union(pieces));
+    let smallCutterName=false, cutterEngravingDepth=0;
+    if (s.brandCutter) {
+      const fullWidth=s.wall+s.grip;
+      const letterHeight=Math.min(4.5,fullWidth-0.8);
+      if (!s.grip || letterHeight<1.5) throw new Error('Aumente a largura da alça para gravar AlphaFest na aba.');
+      const spine=offset(opening,fullWidth/2).toPolygons().find(path=>area(path)>0);
+      if (!spine) throw new Error('O contorno da aba não comportou a gravação.');
+      const rim=rimPath(spine);
+      const safeRing=subtract(offset(opening,fullWidth-0.25),offset(opening,0.25));
+      const nameBounds=wordmark.bounds();
+      const scaleFactor=letterHeight/(nameBounds.max[1]-nameBounds.min[1]);
+      const flatName=simplify(scale(wordmark,scaleFactor),0.025);
+      const glyphs=flatName.toPolygons();
+      let engraving;
+      for(const fraction of [0,0.06,0.94,0.25,0.5,0.75]) {
+        const curved=section(followRim(glyphs,rim,fraction*rim.perimeter));
+        const clipped=own(curved.intersect(safeRing));
+        if(clipped.area()>=curved.area()*0.995 && clipped.area()>=flatName.area()*0.85) {
+          engraving=clipped;
+          break;
+        }
+      }
+      if(!engraving) throw new Error('O contorno da aba não comportou a gravação. Aumente a alça ou escolha outro formato para gravar.');
+      cutterEngravingDepth=Math.min(0.45,s.gripHeight/3,(s.wallHeight-chamfer)/3);
+      cutter=subtract(cutter,extrude(engraving,cutterEngravingDepth+0.02,-0.02));
+      smallCutterName=(nameBounds.max[0]-nameBounds.min[0])*scaleFactor<16;
+    }
     const available=simplify(offset(stampProfile,-s.inset),0.008);
     if (available.isEmpty()) throw new Error('A margem da estampa é grande demais. Reduza a margem ou aumente a peça.');
-    const artBounds=drawing.bounds(), fitBounds=available.bounds();
-    let factor=Math.min(
-      (fitBounds.max[0]-fitBounds.min[0])/(artBounds.max[0]-artBounds.min[0]),
-      (fitBounds.max[1]-fitBounds.min[1])/(artBounds.max[1]-artBounds.min[1])
-    );
-    const centerOfFit=[(fitBounds.min[0]+fitBounds.max[0])/2,(fitBounds.min[1]+fitBounds.max[1])/2];
-    let relief;
-    for(let attempt=0;attempt<18;attempt++) {
-      const drawn=own(scale(drawing,factor).translate(centerOfFit));
-      const inside=own(drawn.intersect(available));
-      relief=inside;
-      if (inside.area()>=drawn.area()*0.997) break;
-      factor*=0.92;
-    }
+    let relief=adjustSection(drawing,available).shape;
     if(s.stroke!==0) relief=own(offset(relief,s.stroke).intersect(available));
     relief=simplify(relief,Math.max(0.006,s.smoothing));
     if(relief.isEmpty() || relief.area()<0.05) throw new Error('A estampa ficou pequena demais. Aumente a peça ou reduza o afinamento.');
@@ -124,20 +221,42 @@ export function createCutterKit({CrossSection,Manifold}, {settings:s,paths,examp
       stamp=own(base.add(emboss));
     }
     if(s.mirror) stamp=own(stamp.mirror([1,0,0]));
+    let smallStampName=false, stampEngravingDepth=0;
+    if (s.brandStamp) {
+      const rear=s.mirror?own(stampProfile.mirror([1,0])):stampProfile;
+      const rearSafe=offset(rear,-1.2);
+      if (rearSafe.isEmpty()) throw new Error('Aumente o tamanho do carimbo para gravar AlphaFest no verso.');
+      const {min,max}=rearSafe.bounds();
+      const nameArea=own(rearSafe.intersect(rectangle(24,7,(min[0]+max[0])/2,(min[1]+max[1])/2)));
+      if (nameArea.isEmpty()) throw new Error('Aumente o tamanho do carimbo para gravar AlphaFest no verso.');
+      const engraving=adjustSection(wordmark,nameArea);
+      if (!engraving.fits || engraving.shape.isEmpty()) throw new Error('O verso não comportou a gravação. Aumente o carimbo ou escolha outro formato.');
+      stampEngravingDepth=Math.min(0.45,s.stampBase/4);
+      stamp=subtract(stamp,extrude(engraving.shape,stampEngravingDepth+0.02,-0.02));
+      const nameBounds=engraving.shape.bounds();
+      smallStampName=nameBounds.max[0]-nameBounds.min[0]<16;
+    }
 
     const parts=[
-      geometryData(cutter,'Cortador','cortador',own),geometryData(stamp,'Carimbo','carimbo',own)
+      {...geometryData(cutter,'Cortador','cortador',own),engravingDepth:cutterEngravingDepth},
+      {...geometryData(stamp,'Carimbo','carimbo',own),engravingDepth:stampEngravingDepth}
     ];
     if (s.pullHandle) {
-      // Perfil radial em milímetros, com base plana e transições inclinadas.
-      const profile=section([[
+      const diameter=dimension(s.pullHandleDiameter,pullHandleDimensions.pullHandleDiameter);
+      const height=dimension(s.pullHandleHeight,pullHandleDimensions.pullHandleHeight);
+      const verticalScale=height/8;
+      const halfWidth=diameter/2;
+      const taper=Math.min(halfWidth/6,verticalScale);
+      // A largura do chanfro acompanha a altura nas versões baixas e largas.
+      const outline=[
         [0,0],[5.5,0],[5.5,1.1],[4.4,2.2],[3.7,3.1],[3.7,3.8],
         [4.85,5],[6,6.2],[6,7],[5,8],[0,8]
-      ]]);
-      parts.push(geometryData(own(profile.revolve(72)),'Puxador','puxador',own));
+      ].map(([radius,z])=>[radius===0?0:halfWidth-(6-radius)*taper,z*verticalScale]);
+      parts.push(geometryData(own(section([outline]).revolve(72)),'Puxador','puxador',own));
     }
 
     return { parts, warnings:[
+      ...(smallCutterName || smallStampName ? ['A gravação AlphaFest ficou estreita. Confira a leitura no fatiador.'] : []),
       ...(s.chamfer>0 && bladeTip<0.4 ? ['A ponta tem menos de 0,4 mm. Confira se o fatiador consegue gerar essa linha.'] : []),
       ...(s.form==='silhueta' && drawing.toPolygons().filter(path=>area(path)>0).length>1 ? ['A silhueta envolve as partes separadas do desenho em um único contorno.'] : [])
     ] };

@@ -1,13 +1,14 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
   ArrowDownToLine, Bookmark, Check, ChevronDown, Circle, CloudUpload, Download,
-  Expand, Flower, Heart, ImagePlus, Layers3, LoaderCircle, Minus, Plus, RotateCcw,
+  Expand, FlipVertical, Flower, Heart, ImagePlus, Layers3, LoaderCircle, Minus, Plus, RectangleHorizontal, RotateCcw,
   Scan, SlidersHorizontal, Sparkles, Square, TriangleAlert, X
 } from 'lucide-react';
 import { zipSync } from 'fflate';
 import { binarySTL } from './mesh.js';
 import { exampleArt, readArt, thumbFromPaths, traceArt } from './art.js';
 import { Viewport } from './Viewport.jsx';
+import { pullHandleDimensions, rectangleDimensions } from './generators.js';
 
 export function NumberField({label,unit='mm',value,min,max,step=0.1,onChange}){
   return <label className="field">
@@ -35,8 +36,8 @@ export function Toggle({label,enabled,onChange,help}){
 }
 
 const formOptions=[
-  ['flor','Flor',Flower],['circulo','Círculo',Circle],['coracao','Coração',Heart],
-  ['quadrado','Quadrado',Square],['silhueta','Da arte',Scan]
+  ['circulo','Redondo',Circle],['quadrado','Quadrado',Square],['retangulo','Retangular',RectangleHorizontal],
+  ['silhueta','Silhueta',Scan],['flor','Flor',Flower],['coracao','Coração',Heart]
 ];
 const sizeOptions=[
   ['longest','Maior lado interno'],
@@ -65,6 +66,7 @@ export function Editor({generator, art, setArt, settings, setSettings, result, p
   const [drag,setDrag]=useState(false);
   const [downloads,setDownloads]=useState(false);
   const [expanded,setExpanded]=useState(false);
+  const [showBack,setShowBack]=useState(false);
   const file=useRef(null);
   const form=useRef(null);
   const controls=useRef(null);
@@ -73,6 +75,9 @@ export function Editor({generator, art, setArt, settings, setSettings, result, p
   const thumb=art.thumbnail || thumbFromPaths(art.paths);
   const activePart=result?.parts.find(part=>part.id===view);
   const activeView=activePart?view:'kit';
+  const rectangle=settings.form==='retangulo';
+  const hasEngraving=activePart?Boolean(activePart.engravingDepth):result?.parts.some(part=>part.engravingDepth);
+  const underside=Boolean(showBack&&hasEngraving);
   const partCount=result?.parts.length ?? generator.parts.length;
   const previewTabs=[['kit','Conjunto'],...(result?.parts.map(part=>[part.id,part.label]) ?? generator.parts.map(part=>[part.id,part.name]))];
   const validResult=Boolean(result?.parts.length && !dirty && !pending && !modelError);
@@ -142,6 +147,7 @@ export function Editor({generator, art, setArt, settings, setSettings, result, p
   const number=(key,label,min,max,step)=>(
     <NumberField label={label} value={settings[key]} min={min} max={max} step={step} onChange={edit(key)}/>
   );
+  const sizedField=(key,label,dimensions)=>number(key,label,dimensions[key].min,dimensions[key].max,0.1);
 
   return <>
     {!embedded&&<section className="hero" aria-labelledby="hero-title">
@@ -194,15 +200,25 @@ export function Editor({generator, art, setArt, settings, setSettings, result, p
                   <Icon size={19}/><span>{name}</span></button>)}</div>
             </fieldset>
             <div className="field-grid">
-              {number('size','Tamanho',20,180,1)}
-              {number('wallHeight','Altura da parede',5,24,0.1)}
+              {rectangle?<>
+                {sizedField('rectWidth','Largura interna',rectangleDimensions)}
+                {sizedField('rectHeight','Altura interna',rectangleDimensions)}
+              </>:<>
+                {number('size','Tamanho',20,180,1)}
+                {number('wallHeight','Altura da parede',5,24,0.1)}
+              </>}
             </div>
-            <SelectField label="Referência do tamanho" value={settings.reference} options={sizeOptions} onChange={edit('reference')}/>
+            {rectangle?number('wallHeight','Altura da parede',5,24,0.1):
+              <SelectField label="Referência do tamanho" value={settings.reference} options={sizeOptions} onChange={edit('reference')}/>}
             <div className="field-grid">
               {number('clearance','Folga de encaixe por lado',0.2,2.5,0.05)}
               {number('relief','Altura da estampa',0.4,8,0.1)}
             </div>
             <Toggle label="Adicionar puxador" help="Imprima à parte e cole na borda do cortador." enabled={settings.pullHandle} onChange={value=>{if(!value&&view==='puxador')setView('kit');edit('pullHandle')(value);}}/>
+            {settings.pullHandle&&<div className="field-grid">
+              {sizedField('pullHandleDiameter','Diâmetro do puxador',pullHandleDimensions)}
+              {sizedField('pullHandleHeight','Altura do puxador',pullHandleDimensions)}
+            </div>}
           </div>
           <div className="fields" data-section="peca" hidden={tab!=='peca'}>
             <h4>Cortador</h4>
@@ -219,6 +235,9 @@ export function Editor({generator, art, setArt, settings, setSettings, result, p
               {number('inset','Margem da estampa',0.8,20,0.1)}
             </div>
             <Toggle label="Estampa cavada" help="O desenho fica em relevo no doce." enabled={settings.recessed} onChange={edit('recessed')}/>
+            <h4>Nome AlphaFest</h4>
+            <Toggle label="Gravar na aba do cortador" help="Na face oposta à lâmina." enabled={settings.brandCutter} onChange={edit('brandCutter')}/>
+            <Toggle label="Gravar no verso do carimbo" help="Na face oposta à estampa." enabled={settings.brandStamp} onChange={edit('brandStamp')}/>
           </div>
           <div className="fields" data-section="imagem" hidden={tab!=='imagem'}>
             <Toggle label="Espelhar o carimbo" help="Mantém o texto legível na marca." enabled={settings.mirror} onChange={edit('mirror')}/>
@@ -256,13 +275,14 @@ export function Editor({generator, art, setArt, settings, setSettings, result, p
           </div>
         </div>
         <div className="model-stage">
-          <Viewport parts={result?.parts} view={activeView} controls={controls} busy={pending}/>
+          <Viewport parts={result?.parts} view={activeView} controls={controls} busy={pending} underside={underside}/>
           <div className="stage-label"><span/>{activePart?.label || (partCount===3?'Cortador, carimbo e puxador':'Cortador e carimbo')}</div>
           {!result&&<div className="stage-empty" role="status">
             {pending?<LoaderCircle className="spin" size={25}/>:<ImagePlus size={30}/>}
             <span>{pending?'Preparando a prévia…':'Gere os modelos para visualizar.'}</span>
           </div>}
           <div className="stage-controls">
+            {hasEngraving&&<button type="button" title="Ver verso" aria-label="Ver verso" aria-pressed={underside} onClick={()=>setShowBack(!showBack)}><FlipVertical size={17}/></button>}
             <button type="button" title="Ampliar prévia" aria-label="Ampliar prévia" onClick={()=>setExpanded(!expanded)}><Expand size={17}/></button>
             <button type="button" title="Aproximar" aria-label="Aproximar" onClick={()=>controls.current?.zoom(1.2)}><Plus size={18}/></button>
             <button type="button" title="Afastar" aria-label="Afastar" onClick={()=>controls.current?.zoom(1/1.2)}><Minus size={18}/></button>

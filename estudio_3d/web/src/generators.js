@@ -1,3 +1,13 @@
+export const pullHandleDimensions = {
+  pullHandleDiameter: { initial: 12, min: 8, max: 30 },
+  pullHandleHeight: { initial: 8, min: 4, max: 25 }
+};
+
+export const rectangleDimensions = {
+  rectWidth: { initial: 75, min: 20, max: 180 },
+  rectHeight: { initial: 50, min: 20, max: 180 }
+};
+
 export const generators = {
   'cortador-carimbo': {
     id: 'cortador-carimbo',
@@ -9,7 +19,12 @@ export const generators = {
       wall: 0.85, tip: 0.45, chamfer: 2.2, grip: 3.5, gripHeight: 3,
       clearance: 0.85, stampBase: 4.5, relief: 3.2, inset: 5,
       mirror: true, recessed: false, stroke: 0, smoothing: 0.07,
-      pullHandle: false
+      pullHandle: false,
+      pullHandleDiameter: pullHandleDimensions.pullHandleDiameter.initial,
+      pullHandleHeight: pullHandleDimensions.pullHandleHeight.initial,
+      rectWidth: rectangleDimensions.rectWidth.initial,
+      rectHeight: rectangleDimensions.rectHeight.initial,
+      brandCutter: false, brandStamp: false
     }
   }
 };

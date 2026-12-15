@@ -41,6 +41,8 @@ As contas da prévia usam senha e sessão local. Antes de oferecer cadastro púb
 
 ## Medidas
 
-A folga é aplicada por lado à abertura interna do cortador. As referências externas medem a ponta da lâmina e a alça pode avançar para fora dessa medida. O chanfro é representado em níveis de até aproximadamente 0,18 mm. O espelhamento reflete o carimbo inteiro. Em **Essencial**, a opção **Adicionar puxador** inclui uma peça avulsa de 12 × 12 × 8 mm com base plana para colar à borda do cortador. O puxador aparece na prévia e é exportado no próprio STL e no ZIP do conjunto. A orientação final da marca deve ser conferida com uma impressão de teste.
+A folga é aplicada por lado à abertura interna do cortador. As referências externas medem a ponta da lâmina e a alça pode avançar para fora dessa medida. No formato retangular, a largura e a altura são medidas na abertura interna. O chanfro é representado em níveis de até aproximadamente 0,18 mm. Em **Essencial**, a opção **Adicionar puxador** inclui uma peça avulsa com base plana para colar à borda do cortador. O diâmetro inicial é de 12 mm e a altura inicial é de 8 mm. Ambos são ajustáveis. O puxador aparece na prévia e é exportado no próprio STL e no ZIP do conjunto.
 
-Os metadados e ajustes padrão ficam em `web/src/generators.js`. O worker associa cada gerador à sua função de modelagem. O gerador atual implementa cinco formatos, base e relevo, estampa cavada, lâmina com chanfro, alça, margem, espelhamento e edição de traços.
+Em **Peças**, o nome AlphaFest pode ser gravado na face da aba oposta à lâmina e no verso do carimbo. Cada gravação é opcional e usa as letras da marca oficial. **Ver verso** mostra a região rebaixada antes da exportação. O espelhamento atua na estampa enquanto a escrita comercial permanece legível no verso.
+
+Os metadados e ajustes padrão ficam em `web/src/generators.js`. O worker associa cada gerador à sua função de modelagem. O gerador atual implementa seis formatos, base e relevo, estampa cavada, lâmina com chanfro, alça, margem, espelhamento e edição de traços.
