@@ -82,7 +82,8 @@ export function Editor({generator, art, setArt, settings, setSettings, result, p
   const partCount=result?.parts.length ?? generator.parts.length;
   const previewTabs=[['kit','Conjunto'],...(result?.parts.map(part=>[part.id,part.label]) ?? generator.parts.map(part=>[part.id,part.name]))];
   const validResult=Boolean(result?.parts.length && !dirty && !pending && !modelError);
-  const previewMatchesBorder=result && result.stampBorder===Boolean(settings.stampBorder);
+  const previewMatchesBorder=result && result.stampBorder===Boolean(settings.stampBorder) &&
+    result.removeArtRim===Boolean(settings.removeArtRim);
 
   function apply(nextSettings){
     const field=Array.from(form.current.elements).find(element=>element.willValidate && !element.validity.valid);
@@ -107,8 +108,8 @@ export function Editor({generator, art, setArt, settings, setSettings, result, p
     event.preventDefault();
     apply(settings);
   }
-  function changeStampBorder(value){
-    const nextSettings={...settings,stampBorder:value};
+  function changeStampOutline(key,value){
+    const nextSettings={...settings,[key]:value};
     setSettings(()=>nextSettings);
     if(!reading&&!artError)apply(nextSettings);
   }
@@ -222,7 +223,6 @@ export function Editor({generator, art, setArt, settings, setSettings, result, p
               <SelectField label="Referência do tamanho" value={settings.reference} options={sizeOptions} onChange={edit('reference')}/>}
             <div className="field-grid">
               {number('clearance','Folga de encaixe por lado',0.2,2.5,0.05)}
-              {number('relief','Altura da estampa',0.4,8,0.1)}
             </div>
             <Toggle label="Adicionar puxador" help="Imprima à parte e cole na borda do cortador." enabled={settings.pullHandle} onChange={value=>{if(!value&&view==='puxador')setView('kit');edit('pullHandle')(value);}}/>
             {settings.pullHandle&&<div className="field-grid">
@@ -244,9 +244,11 @@ export function Editor({generator, art, setArt, settings, setSettings, result, p
             <h4>Carimbo</h4>
             <div className="field-grid margin-fields">
               {number('stampBase','Altura da base',1.2,12,0.1)}
-              {number('inset','Largura da margem do carimbo',0.8,20,0.1,settings.stampBorder?'Do desenho à parte interna da borda.':'Do desenho à borda externa da base.')}
+              {number('relief','Altura da estampa (imagem)',0.4,8,0.1,settings.recessed?'Profundidade do desenho cavado.':'Altura do desenho acima da base.')}
             </div>
-            <Toggle label="Adicionar borda ao carimbo" help="Aro em volta do desenho. A prévia atualiza ao ligar ou desligar." enabled={settings.stampBorder} onChange={changeStampBorder}/>
+            {number('inset','Largura da margem do carimbo',0.8,20,0.1,settings.stampBorder?'Do desenho à parte interna da borda.':'Do desenho à borda externa da base.')}
+            <Toggle label="Remover aro da imagem" help="Retira o aro que veio desenhado na arte." enabled={settings.removeArtRim} onChange={value=>changeStampOutline('removeArtRim',value)}/>
+            <Toggle label="Adicionar borda ao carimbo" help="Cria um aro junto à borda da base." enabled={settings.stampBorder} onChange={value=>changeStampOutline('stampBorder',value)}/>
             <Toggle label="Estampa cavada" help="O desenho fica em relevo no doce." enabled={settings.recessed} onChange={edit('recessed')}/>
             <h4>Nome AlphaFest</h4>
             <Toggle label="Gravar na aba do cortador" help="Na face oposta à lâmina." enabled={settings.brandCutter} onChange={edit('brandCutter')}/>

@@ -59,3 +59,41 @@ test('a borda opcional acompanha o tipo de estampa dentro da base',()=>{
     sample.delete(); square.delete();
   }
 });
+
+test('remove o aro da imagem do carimbo, inclusive quando unido ao desenho',()=>{
+  const circle=radius=>Array.from({length:80},(_,i)=>[
+    0.5+radius*Math.cos(i*Math.PI/40),0.5+radius*Math.sin(i*Math.PI/40)
+  ]);
+  const drawing=[[0.40,0.33],[0.57,0.33],[0.60,0.52],[0.55,0.64],[0.36,0.63]];
+  const separate=new engine.CrossSection([circle(0.49),circle(0.443),drawing],'EvenOdd');
+  const join=new engine.CrossSection([[[0.5,0.44],[0.98,0.44],[0.98,0.55],[0.5,0.55]]]);
+  const connected=separate.add(join);
+  const generate=(paths,removeArtRim)=>createCutterKit(engine,{
+    settings:{...settings,form:'silhueta',removeArtRim,relief:2.4},paths
+  });
+  try {
+    for(const art of [separate,connected]) {
+      const paths=art.toPolygons();
+      const initial=generate(paths,false);
+      const cleaned=generate(paths,true);
+      assert.deepEqual(cleaned.parts[0],initial.parts[0]);
+      const stamp=cleaned.parts[1];
+      near(stamp.height,settings.stampBase+2.4);
+      const interiorHoles=slice=>slice.toPolygons().filter(polygon=>{
+        const signedTwiceArea=polygon.reduce((sum,[x,y],i)=>{
+          const [nx,ny]=polygon[(i+1)%polygon.length];
+          return sum+x*ny-y*nx;
+        },0);
+        return signedTwiceArea<0;
+      }).length;
+      assert(measureSlice(initial.parts[1],5.3,interiorHoles)>0);
+      assert.equal(measureSlice(stamp,5.3,interiorHoles),0);
+      assert(!cleaned.warnings.some(warning=>warning.includes('aro fechado')));
+    }
+    const noRim=generate([drawing],true);
+    assert.deepEqual(noRim.parts,generate([drawing],false).parts);
+    assert(noRim.warnings.some(warning=>warning.includes('aro fechado')));
+  } finally {
+    connected.delete();join.delete();separate.delete();
+  }
+});

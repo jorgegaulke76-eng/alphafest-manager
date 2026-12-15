@@ -87,6 +87,52 @@ function geometryData(solid, label, id, own) {
   return { id,label,positions,indices:new Uint32Array(mesh.triVerts),width:max[0]-min[0],depth:max[1]-min[1],height:max[2]-min[2] };
 }
 
+function removeArtworkRim(drawing, {own,section,offset,subtract}) {
+  const parts=drawing.decompose();
+  parts.forEach(own);
+  let contour, outerPath, envelopeArea=0;
+  for(const component of parts) {
+    for(const path of component.toPolygons()) {
+      const enclosedArea=area(path);
+      if(enclosedArea>envelopeArea) {
+        contour=component;
+        outerPath=path;
+        envelopeArea=enclosedArea;
+      }
+    }
+  }
+  if(!contour) return drawing;
+  const envelope=section([outerPath]);
+  const holes=subtract(envelope,contour);
+  if(holes.area()<envelopeArea*0.28) return drawing;
+  const details=subtract(drawing,contour);
+  const enclosedDetails=own(details.intersect(holes));
+  if(holes.area()>envelopeArea*0.5 && enclosedDetails.area()>envelopeArea*0.005) return details;
+
+  // Num aro ligado ao desenho, recorta só a faixa periférica de uma elipse reconhecível.
+  const {min,max}=envelope.bounds();
+  const width=max[0]-min[0], height=max[1]-min[1];
+  const isOval=outerPath.every(([x,y])=>Math.abs(Math.hypot(
+    (2*x-min[0]-max[0])/width,(2*y-min[1]-max[1])/height
+  )-1)<0.09);
+  if(!isOval) return drawing;
+  const span=Math.min(width,height), step=span/160;
+  let previous=envelope, nearSolid=false;
+  for(let i=1;i<=24;i++) {
+    const interior=offset(envelope,-i*step);
+    const band=subtract(previous,interior);
+    const solidPortion=1-own(holes.intersect(band)).area()/band.area();
+    if(solidPortion>0.85) nearSolid=true;
+    if(nearSolid && solidPortion<0.25) {
+      const innerDesign=own(contour.intersect(interior));
+      if(innerDesign.area()+enclosedDetails.area()<envelopeArea*0.005) return drawing;
+      return own(details.add(innerDesign));
+    }
+    previous=interior;
+  }
+  return drawing;
+}
+
 export function createCutterKit({CrossSection,Manifold}, {settings:s,paths,example=false}) {
   const things=[];
   const own=(value)=>{things.push(value); return value;};
@@ -209,7 +255,9 @@ export function createCutterKit({CrossSection,Manifold}, {settings:s,paths,examp
     const innerBorder=s.stampBorder?offset(stampProfile,-(borderSetback+borderWidth)):stampProfile;
     const available=simplify(offset(innerBorder,-s.inset),0.008);
     if (available.isEmpty()) throw new Error('A margem da estampa é grande demais. Reduza a margem ou aumente a peça.');
-    let relief=adjustSection(drawing,available).shape;
+    const fittedArt=adjustSection(drawing,available).shape;
+    let relief=s.removeArtRim?removeArtworkRim(fittedArt,{own,section,offset,subtract}):fittedArt;
+    const artworkRimUnchanged=s.removeArtRim && relief===fittedArt;
     if(s.stroke!==0) relief=own(offset(relief,s.stroke).intersect(available));
     relief=simplify(relief,Math.max(0.006,s.smoothing));
     if(relief.isEmpty() || relief.area()<0.05) throw new Error('A estampa ficou pequena demais. Aumente a peça ou reduza o afinamento.');
@@ -264,6 +312,7 @@ export function createCutterKit({CrossSection,Manifold}, {settings:s,paths,examp
     }
 
     return { parts, warnings:[
+      ...(artworkRimUnchanged?['O editor não identificou um aro fechado que pudesse separar do desenho.']:[]),
       ...(smallCutterName || smallStampName ? ['A gravação AlphaFest ficou estreita. Confira a leitura no fatiador.'] : []),
       ...(s.chamfer>0 && bladeTip<0.4 ? ['A ponta tem menos de 0,4 mm. Confira se o fatiador consegue gerar essa linha.'] : []),
       ...(s.form==='silhueta' && drawing.toPolygons().filter(path=>area(path)>0).length>1 ? ['A silhueta envolve as partes separadas do desenho em um único contorno.'] : [])
