@@ -1,0 +1,46 @@
+# AlphaFest Studio 3D
+
+O primeiro gerador é Cortador + Carimbo. O navegador converte a arte em contornos, monta as peças com Manifold e oferece STLs binários em milímetros. A prévia usa Three.js e oferece renderização em Canvas quando WebGL está indisponível. Os projetos grátis ficam no navegador. O plano Studio acrescenta uma biblioteca na conta.
+
+## Executar
+
+Use Node.js 24 ou mais recente.
+
+```sh
+npm ci
+npm run dev
+```
+
+Para servir a versão compilada:
+
+```sh
+npm run build
+npm start
+```
+
+A porta padrão é 3000. As contas e os projetos na nuvem usam SQLite em `STUDIO_DATA_DIR`, com padrão `data/`. Para produção, mantenha esse volume persistente e faça backup. O editor funciona sem uma conta. O exemplo é uma arte sintética.
+
+## Integração no site AlphaFest
+
+Execute `npm ci` e `npm run build:site` em `estudio_3d/` para atualizar os arquivos desenvolvidos em `assets/estudio-3d/`. O Manager inclui os arquivos compilados no ZIP público e gera `/estudio-3d/` com o cabeçalho, menu e rodapé oficiais. A página de Impressão 3D aponta para o editor e o botão Pedir fabricação usa o formulário existente.
+
+O pacote estático executa a modelagem e salva projetos localmente. A integração com contas só aparece quando `estudio_page` recebe um `api_path` da própria origem, encaminhado para as rotas `/api` deste serviço. Quando essa API estiver disponível, configure `STUDIO_MOUNT_PATH=/estudio-3d/` e use só a origem HTTPS em `APP_BASE_URL` para que o checkout retorne à área integrada. O código do servidor nunca entra no ZIP estático. A publicação segue o fluxo completo de Catálogo e Galeria no Manager.
+
+## Configurar assinaturas
+
+Copie `.env.example` para `.env` ou defina as variáveis no serviço de hospedagem. Use uma conta Stripe com dois preços recorrentes em BRL para o plano Studio, um mensal e um anual.
+
+- Defina `APP_BASE_URL` com o endereço HTTPS do site.
+- Configure `STRIPE_SECRET_KEY`, `STRIPE_STUDIO_MONTHLY_PRICE_ID` e `STRIPE_STUDIO_ANNUAL_PRICE_ID`.
+- Configure o webhook `POST /api/billing/webhook` com a assinatura `STRIPE_WEBHOOK_SECRET` e os eventos `checkout.session.completed`, `customer.subscription.created`, `customer.subscription.updated` e `customer.subscription.deleted`.
+- Habilite o Portal do Cliente no Stripe. Teste compra, cancelamento e confirmação de assinatura com as chaves de teste antes da publicação.
+
+Quando a integração está configurada, o site consulta os valores reais no Stripe. Na prévia os valores são explicitamente ilustrativos e a assinatura fica indisponível. A liberação do plano acontece pelo webhook com assinatura validada e consulta da assinatura no Stripe.
+
+As contas da prévia usam senha e sessão local. Antes de oferecer cadastro público, inclua verificação de e-mail e recuperação de acesso.
+
+## Medidas
+
+A folga é aplicada por lado à abertura interna do cortador. As referências externas medem a ponta da lâmina e a alça pode avançar para fora dessa medida. O chanfro é representado em níveis de até aproximadamente 0,18 mm. O espelhamento reflete o carimbo inteiro. A orientação final da marca deve ser conferida com uma impressão de teste.
+
+Os metadados e ajustes padrão ficam em `web/src/generators.js`. O worker associa cada gerador à sua função de modelagem. O gerador atual implementa cinco formatos, base e relevo, estampa cavada, lâmina com chanfro, alça, margem, espelhamento e edição de traços.
