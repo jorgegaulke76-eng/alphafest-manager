@@ -45,7 +45,7 @@ A folga é aplicada por lado à abertura interna do cortador. As referências ex
 
 Em **Peças**, o nome AlphaFest pode ser gravado na face da aba oposta à lâmina e no verso do carimbo. Cada gravação é opcional e usa as letras da marca oficial. **Ver verso** mostra a região rebaixada antes da exportação. O espelhamento atua na estampa enquanto a escrita comercial permanece legível no verso.
 
-Em **Peças**, **Largura da aba externa** regula o avanço da base do cortador em milímetros. Use 0 mm para remover a aba. **Largura da margem do carimbo** regula a distância mínima do desenho até a borda da base ou até a parte interna da borda opcional. **Adicionar borda ao carimbo** inclui um contorno de 1,2 mm, em relevo ou cavado conforme o tipo de estampa, e aplica os ajustes válidos à prévia imediatamente. A aba e a borda preservam a folga de encaixe.
+Em **Peças**, **Largura da aba externa** regula o avanço da base do cortador em milímetros. Use 0 mm para remover a aba. **Largura da margem do carimbo** regula a distância mínima do desenho até a borda da base ou até a parte interna da borda opcional. **Adicionar borda ao carimbo** inclui um contorno com largura e altura próprias. O aro começa com 1,2 mm de largura e 3,2 mm de altura. Em **Estampa cavada**, a altura do aro controla a profundidade do contorno. A aba e a borda preservam a folga de encaixe.
 
 Em **Carimbo**, **Altura da estampa (imagem)** controla a altura do relevo acima da base ou a profundidade do desenho cavado. **Remover aro da imagem** retira um contorno fechado da arte quando ele pode ser separado. A opção também reconhece aros redondos ou ovais ligados ao desenho. A remoção atua só na face do carimbo. O editor mostra um aviso quando não identifica um aro separável.
 

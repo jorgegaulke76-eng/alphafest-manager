@@ -1,4 +1,4 @@
-import { pullHandleDimensions, rectangleDimensions } from './generators.js';
+import { pullHandleDimensions, rectangleDimensions, stampBorderDimensions } from './generators.js';
 import { alphaFestWordmark } from './wordmark.js';
 
 const limit = (value, min, max) => Math.min(max, Math.max(min, value));
@@ -251,30 +251,36 @@ export function createCutterKit({CrossSection,Manifold}, {settings:s,paths,examp
       cutter=subtract(cutter,extrude(engraving,cutterEngravingDepth+0.02,-0.02));
       smallCutterName=(nameBounds.max[0]-nameBounds.min[0])*scaleFactor<16;
     }
-    const borderSetback=0.35, borderWidth=1.2;
+    const borderSetback=0.35;
+    const borderWidth=dimension(s.stampBorderWidth,stampBorderDimensions.stampBorderWidth);
     const innerBorder=s.stampBorder?offset(stampProfile,-(borderSetback+borderWidth)):stampProfile;
     const available=simplify(offset(innerBorder,-s.inset),0.008);
-    if (available.isEmpty()) throw new Error('A margem da estampa é grande demais. Reduza a margem ou aumente a peça.');
+    if (available.isEmpty()) throw new Error(s.stampBorder
+      ? 'O aro e a margem ocupam toda a área do desenho. Reduza a largura do aro ou a margem.'
+      : 'A margem da estampa é grande demais. Reduza a margem ou aumente a peça.');
     const fittedArt=adjustSection(drawing,available).shape;
     let relief=s.removeArtRim?removeArtworkRim(fittedArt,{own,section,offset,subtract}):fittedArt;
     const artworkRimUnchanged=s.removeArtRim && relief===fittedArt;
     if(s.stroke!==0) relief=own(offset(relief,s.stroke).intersect(available));
     relief=simplify(relief,Math.max(0.006,s.smoothing));
     if(relief.isEmpty() || relief.area()<0.05) throw new Error('A estampa ficou pequena demais. Aumente a peça ou reduza o afinamento.');
+    const stampDetails=[{profile:relief,height:s.relief}];
     if(s.stampBorder) {
       const border=subtract(offset(stampProfile,-borderSetback),innerBorder);
-      relief=own(relief.add(border));
+      const borderHeight=dimension(s.stampBorderHeight??s.relief,stampBorderDimensions.stampBorderHeight);
+      stampDetails.push({profile:border,height:borderHeight});
     }
 
     let stamp;
     if(s.recessed) {
-      const base=extrude(stampProfile,s.stampBase+s.relief);
-      const groove=extrude(relief,s.relief+0.04,s.stampBase);
-      stamp=own(base.subtract(groove));
+      const faceHeight=s.stampBase+Math.max(...stampDetails.map(detail=>detail.height));
+      const base=extrude(stampProfile,faceHeight);
+      const grooves=stampDetails.map(({profile,height})=>extrude(profile,height+0.04,faceHeight-height));
+      stamp=subtract(base,own(Manifold.union(grooves)));
     } else {
       const base=extrude(stampProfile,s.stampBase);
-      const emboss=extrude(relief,s.relief+0.026,s.stampBase-0.026);
-      stamp=own(base.add(emboss));
+      const embosses=stampDetails.map(({profile,height})=>extrude(profile,height+0.026,s.stampBase-0.026));
+      stamp=own(Manifold.union([base,...embosses]));
     }
     if(s.mirror) stamp=own(stamp.mirror([1,0,0]));
     let smallStampName=false, stampEngravingDepth=0;

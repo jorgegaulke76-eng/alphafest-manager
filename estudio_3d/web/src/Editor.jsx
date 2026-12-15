@@ -8,7 +8,7 @@ import { zipSync } from 'fflate';
 import { binarySTL } from './mesh.js';
 import { exampleArt, readArt, thumbFromPaths, traceArt } from './art.js';
 import { Viewport } from './Viewport.jsx';
-import { pullHandleDimensions, rectangleDimensions } from './generators.js';
+import { pullHandleDimensions, rectangleDimensions, stampBorderDimensions } from './generators.js';
 
 export function NumberField({label,unit='mm',value,min,max,step=0.1,onChange,help}){
   return <label className="field">
@@ -86,7 +86,8 @@ export function Editor({generator, art, setArt, settings, setSettings, result, p
     result.removeArtRim===Boolean(settings.removeArtRim);
 
   function apply(nextSettings){
-    const field=Array.from(form.current.elements).find(element=>element.willValidate && !element.validity.valid);
+    const field=Array.from(form.current.elements).find(element=>element.willValidate && !element.validity.valid &&
+      (nextSettings.stampBorder || !element.closest('[data-stamp-border]')));
     if(field){
       const region=field.closest('.fields');
       if(region){
@@ -158,7 +159,7 @@ export function Editor({generator, art, setArt, settings, setSettings, result, p
   const number=(key,label,min,max,step,help)=>(
     <NumberField label={label} value={settings[key]} min={min} max={max} step={step} onChange={edit(key)} help={help}/>
   );
-  const sizedField=(key,label,dimensions)=>number(key,label,dimensions[key].min,dimensions[key].max,0.1);
+  const sizedField=(key,label,dimensions,help)=>number(key,label,dimensions[key].min,dimensions[key].max,0.1,help);
 
   return <>
     {!embedded&&<section className="hero" aria-labelledby="hero-title">
@@ -249,6 +250,10 @@ export function Editor({generator, art, setArt, settings, setSettings, result, p
             {number('inset','Largura da margem do carimbo',0.8,20,0.1,settings.stampBorder?'Do desenho à parte interna da borda.':'Do desenho à borda externa da base.')}
             <Toggle label="Remover aro da imagem" help="Retira o aro que veio desenhado na arte." enabled={settings.removeArtRim} onChange={value=>changeStampOutline('removeArtRim',value)}/>
             <Toggle label="Adicionar borda ao carimbo" help="Cria um aro junto à borda da base." enabled={settings.stampBorder} onChange={value=>changeStampOutline('stampBorder',value)}/>
+            <div className="field-grid margin-fields" hidden={!settings.stampBorder} data-stamp-border>
+              {sizedField('stampBorderWidth','Largura do aro',stampBorderDimensions,'Espessura do contorno vista de cima.')}
+              {sizedField('stampBorderHeight','Altura do aro',stampBorderDimensions,settings.recessed?'Profundidade do aro cavado.':'Altura do aro acima da base.')}
+            </div>
             <Toggle label="Estampa cavada" help="O desenho fica em relevo no doce." enabled={settings.recessed} onChange={edit('recessed')}/>
             <h4>Nome AlphaFest</h4>
             <Toggle label="Gravar na aba do cortador" help="Na face oposta à lâmina." enabled={settings.brandCutter} onChange={edit('brandCutter')}/>

@@ -301,8 +301,12 @@ function App(){
     const content=project.content;
     const generator=generators[content.generator];
     if(!generator){notify('Este gerador ainda não está disponível.');return;}
+    const settings={...generator.defaults,...content.settings};
+    if(content.settings.stampBorder && content.settings.stampBorderHeight===undefined) {
+      settings.stampBorderHeight=settings.relief;
+    }
     const next={
-      generator:generator.id,settings:{...generator.defaults,...content.settings},
+      generator:generator.id,settings,
       art:{name:content.artName,paths:content.paths,example:content.example},project
     };
     setDraft(next);generate(next);navigate('/');

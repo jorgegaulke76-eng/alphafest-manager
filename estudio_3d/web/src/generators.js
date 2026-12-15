@@ -8,6 +8,11 @@ export const rectangleDimensions = {
   rectHeight: { initial: 50, min: 20, max: 180 }
 };
 
+export const stampBorderDimensions = {
+  stampBorderWidth: { initial: 1.2, min: 0.4, max: 8 },
+  stampBorderHeight: { initial: 3.2, min: 0.4, max: 8 }
+};
+
 export const generators = {
   'cortador-carimbo': {
     id: 'cortador-carimbo',
@@ -19,6 +24,8 @@ export const generators = {
       wall: 0.85, tip: 0.45, chamfer: 2.2, grip: 3.5, gripHeight: 3,
       clearance: 0.85, stampBase: 4.5, relief: 3.2, inset: 5,
       mirror: true, recessed: false, stampBorder: false, removeArtRim: false, stroke: 0, smoothing: 0.07,
+      stampBorderWidth: stampBorderDimensions.stampBorderWidth.initial,
+      stampBorderHeight: stampBorderDimensions.stampBorderHeight.initial,
       pullHandle: false,
       pullHandleDiameter: pullHandleDimensions.pullHandleDiameter.initial,
       pullHandleHeight: pullHandleDimensions.pullHandleHeight.initial,

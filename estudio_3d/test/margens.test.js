@@ -60,6 +60,46 @@ test('a borda opcional acompanha o tipo de estampa dentro da base',()=>{
   }
 });
 
+test('o aro tem largura e altura próprias em relevo e em baixo-relevo',()=>{
+  const paths=[[[0.18,0.16],[0.82,0.16],[0.82,0.84],[0.18,0.84]]];
+  const buildStamp=(changes)=>createCutterKit(engine,{
+    settings:{...settings,stampBorder:true,relief:4.7,...changes},paths
+  }).parts[1];
+  const artProbe=engine.CrossSection.square([1,1],true);
+  const bandProbe=engine.CrossSection.square([1,4.5],true);
+  const edge=settings.rectHeight/2-settings.clearance-0.35;
+  const borderProbe=bandProbe.translate([0,edge-2.25]);
+  const sample=(part,z,probe)=>measureSlice(part,z,slice=>{
+    const overlap=slice.intersect(probe);
+    try { return overlap.area(); }
+    finally { overlap.delete(); }
+  });
+  try {
+    const narrow=buildStamp({stampBorderWidth:1.1,stampBorderHeight:1.6});
+    const wide=buildStamp({stampBorderWidth:2.7,stampBorderHeight:5.8});
+    near(sample(narrow,5,borderProbe),1.1);
+    near(sample(wide,5,borderProbe),2.7);
+    near(sample(narrow,8,artProbe),1);
+    near(sample(wide,8,artProbe),1);
+    near(sample(narrow,8,borderProbe),0);
+    near(sample(wide,10,artProbe),0);
+    near(sample(wide,10,borderProbe),2.7);
+    near(narrow.height,settings.stampBase+4.7);
+    near(wide.height,settings.stampBase+5.8);
+
+    const recessed=buildStamp({stampBorderWidth:2.7,stampBorderHeight:5.8,recessed:true});
+    near(recessed.height,wide.height);
+    near(sample(recessed,5,artProbe),1);
+    near(sample(recessed,6,artProbe),0);
+    near(sample(recessed,5,borderProbe),4.5-2.7);
+
+    const legacy=buildStamp({stampBorderWidth:undefined,stampBorderHeight:undefined});
+    assert.deepEqual(legacy,buildStamp({stampBorderWidth:1.2,stampBorderHeight:4.7}));
+  } finally {
+    artProbe.delete();borderProbe.delete();bandProbe.delete();
+  }
+});
+
 test('remove o aro da imagem do carimbo, inclusive quando unido ao desenho',()=>{
   const circle=radius=>Array.from({length:80},(_,i)=>[
     0.5+radius*Math.cos(i*Math.PI/40),0.5+radius*Math.sin(i*Math.PI/40)
