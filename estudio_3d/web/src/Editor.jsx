@@ -82,9 +82,9 @@ export function Editor({generator, art, setArt, settings, setSettings, result, p
   const partCount=result?.parts.length ?? generator.parts.length;
   const previewTabs=[['kit','Conjunto'],...(result?.parts.map(part=>[part.id,part.label]) ?? generator.parts.map(part=>[part.id,part.name]))];
   const validResult=Boolean(result?.parts.length && !dirty && !pending && !modelError);
+  const previewMatchesBorder=result && result.stampBorder===Boolean(settings.stampBorder);
 
-  function submit(event){
-    event.preventDefault();
+  function apply(nextSettings){
     const field=Array.from(form.current.elements).find(element=>element.willValidate && !element.validity.valid);
     if(field){
       const region=field.closest('.fields');
@@ -95,13 +95,22 @@ export function Editor({generator, art, setArt, settings, setSettings, result, p
       setInputError('Revise as medidas indicadas para gerar as peças.');
       return;
     }
-    if(settings.tip>settings.wall || settings.chamfer>settings.wallHeight-0.8){
+    if(nextSettings.tip>nextSettings.wall || nextSettings.chamfer>nextSettings.wallHeight-0.8){
       setTab('peca');
-      setInputError(settings.tip>settings.wall?'A ponta precisa ser igual ou mais fina que a lâmina.':'Reduza o chanfro para manter a base do cortador.');
+      setInputError(nextSettings.tip>nextSettings.wall?'A ponta precisa ser igual ou mais fina que a lâmina.':'Reduza o chanfro para manter a base do cortador.');
       return;
     }
     setInputError('');
-    generate();
+    generate(nextSettings);
+  }
+  function submit(event){
+    event.preventDefault();
+    apply(settings);
+  }
+  function changeStampBorder(value){
+    const nextSettings={...settings,stampBorder:value};
+    setSettings(()=>nextSettings);
+    if(!reading&&!artError)apply(nextSettings);
   }
   async function importImage(selected){
     if(!selected)return;
@@ -237,7 +246,7 @@ export function Editor({generator, art, setArt, settings, setSettings, result, p
               {number('stampBase','Altura da base',1.2,12,0.1)}
               {number('inset','Largura da margem do carimbo',0.8,20,0.1,settings.stampBorder?'Do desenho à parte interna da borda.':'Do desenho à borda externa da base.')}
             </div>
-            <Toggle label="Adicionar borda ao carimbo" help="Inclui o contorno na marca do carimbo." enabled={settings.stampBorder} onChange={edit('stampBorder')}/>
+            <Toggle label="Adicionar borda ao carimbo" help="Aro em volta do desenho. A prévia atualiza ao ligar ou desligar." enabled={settings.stampBorder} onChange={changeStampBorder}/>
             <Toggle label="Estampa cavada" help="O desenho fica em relevo no doce." enabled={settings.recessed} onChange={edit('recessed')}/>
             <h4>Nome AlphaFest</h4>
             <Toggle label="Gravar na aba do cortador" help="Na face oposta à lâmina." enabled={settings.brandCutter} onChange={edit('brandCutter')}/>
@@ -279,9 +288,9 @@ export function Editor({generator, art, setArt, settings, setSettings, result, p
           </div>
         </div>
         <div className="model-stage">
-          <Viewport parts={result?.parts} view={activeView} controls={controls} busy={pending} underside={underside}/>
+          <Viewport parts={previewMatchesBorder?result.parts:null} view={activeView} controls={controls} busy={pending} underside={underside}/>
           <div className="stage-label"><span/>{activePart?.label || (partCount===3?'Cortador, carimbo e puxador':'Cortador e carimbo')}</div>
-          {!result&&<div className="stage-empty" role="status">
+          {!previewMatchesBorder&&<div className="stage-empty" role="status">
             {pending?<LoaderCircle className="spin" size={25}/>:<ImagePlus size={30}/>}
             <span>{pending?'Preparando a prévia…':'Gere os modelos para visualizar.'}</span>
           </div>}

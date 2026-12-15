@@ -45,6 +45,6 @@ A folga é aplicada por lado à abertura interna do cortador. As referências ex
 
 Em **Peças**, o nome AlphaFest pode ser gravado na face da aba oposta à lâmina e no verso do carimbo. Cada gravação é opcional e usa as letras da marca oficial. **Ver verso** mostra a região rebaixada antes da exportação. O espelhamento atua na estampa enquanto a escrita comercial permanece legível no verso.
 
-Em **Peças**, **Largura da aba externa** regula o avanço da base do cortador em milímetros. Use 0 mm para remover a aba. **Largura da margem do carimbo** regula a distância mínima do desenho até a borda da base ou até a parte interna da borda opcional. **Adicionar borda ao carimbo** inclui um contorno de 1,2 mm, em relevo ou cavado conforme o tipo de estampa. A aba e a borda são modeladas dentro das respectivas peças e preservam a folga de encaixe.
+Em **Peças**, **Largura da aba externa** regula o avanço da base do cortador em milímetros. Use 0 mm para remover a aba. **Largura da margem do carimbo** regula a distância mínima do desenho até a borda da base ou até a parte interna da borda opcional. **Adicionar borda ao carimbo** inclui um contorno de 1,2 mm, em relevo ou cavado conforme o tipo de estampa, e aplica os ajustes válidos à prévia imediatamente. A aba e a borda preservam a folga de encaixe.
 
 Os metadados e ajustes padrão ficam em `web/src/generators.js`. O worker associa cada gerador à sua função de modelagem. O gerador atual implementa seis formatos, base e relevo, estampa cavada, lâmina com chanfro, alça, margem, espelhamento e edição de traços.

@@ -369,7 +369,8 @@ function App(){
         {page==='/'&&<Editor generator={generators[draft.generator]} settings={draft.settings}
           setSettings={update=>setDraft(old=>({...old,settings:update(old.settings)}))}
           art={draft.art} setArt={art=>setDraft(old=>({...old,art}))} result={result} pending={pending} embedded={integrated}
-          modelError={modelError} dirty={dirty} generate={()=>generate()} openSave={()=>setModal({type:'save'})} projectName={draft.project?.name} notify={notify}/>}
+          modelError={modelError} dirty={dirty} generate={settings=>generate({...draft,settings})}
+          openSave={()=>setModal({type:'save'})} projectName={draft.project?.name} notify={notify}/>}
         {page==='/projetos'&&<Projects local={local} cloud={cloud} busy={projectLoading} problem={projectError} newProject={newProject} openProject={openProject} removeProject={project=>setModal({type:'delete',project})}/>}
         {page==='/planos'&&<Plans billing={billing} account={account} signUp={()=>setAuth('register')} checkout={async cadence=>{window.location.assign((await api('/billing/checkout','POST',{cadence})).url);}} navigate={navigate}/>}
         {page==='/conta'&&<Account account={account} auth={setAuth} signOut={async()=>{await api('/account/logout','POST',{});setAccount(null);navigate('/');notify('Sessão encerrada.');}}
