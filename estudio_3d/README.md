@@ -28,7 +28,7 @@ O pacote estático executa a modelagem e salva projetos localmente. A integraç�
 
 ## Configurar assinaturas
 
-Copie `.env.example` para `.env` ou defina as variáveis no serviço de hospedagem. Use uma conta Stripe com dois preços recorrentes em BRL para o plano Studio, um mensal e um anual.
+Copie `env.example` para `.env` ou defina as variáveis no serviço de hospedagem. Use uma conta Stripe com dois preços recorrentes em BRL para o plano Studio, um mensal e um anual.
 
 - Defina `APP_BASE_URL` com o endereço HTTPS do site.
 - Configure `STRIPE_SECRET_KEY`, `STRIPE_STUDIO_MONTHLY_PRICE_ID` e `STRIPE_STUDIO_ANNUAL_PRICE_ID`.
