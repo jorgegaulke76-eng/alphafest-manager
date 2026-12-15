@@ -40,9 +40,9 @@ def inject_criae_home(page: str) -> str:
 #criae-alphafest a{display:inline-flex;align-items:center;min-height:46px;padding:13px 21px;border-radius:12px;background:#0b79cf;color:#fff;text-decoration:none;font-weight:700}
 #criae-alphafest a:focus-visible{outline:3px solid #075a9c;outline-offset:3px}
 </style><section id="criae-alphafest" aria-labelledby="ac-home-title"><div class="ac-in">
-<div><strong>ALPHAFEST · OFICINAS PARA EVENTOS</strong><h2 id="ac-home-title">Criaê: cada convidado cria a própria lembrança</h2>
+<div><strong>ALPHAFEST · OFICINAS PARA EVENTOS</strong><h2 id="ac-home-title">CRIAÊ Oficinas Personalizadas: cada convidado cria a própria lembrança</h2>
 <p>Personalização ao vivo para aniversários, casamentos, escolas, feiras e empresas, com personagens, cenários e peças escolhidas pelos convidados.</p></div>
-<a href="/criae/">Conhecer o Criaê</a></div></section>"""
+<a href="/criae/">Conhecer o CRIAÊ Oficinas Personalizadas</a></div></section>"""
     pos = page.find('<main class="main" id="produtos">')
     if pos < 0:
         pos = page.find('</main>')
@@ -52,7 +52,7 @@ def inject_criae_home(page: str) -> str:
         page = page[:pos] + bloco + page[pos:]
     m = re.search(r'(<nav class="site-nav"[^>]*>\s*<div class="site-nav-in"[^>]*>)(.*?)(</div>\s*</nav>)', page, re.S)
     if m and 'href="/criae/"' not in m.group(2):
-        page = page[:m.start(3)] + '<a href="/criae/">Criaê · Eventos</a>' + page[m.start(3):]
+        page = page[:m.start(3)] + '<a href="/criae/">CRIAÊ Oficinas Personalizadas</a>' + page[m.start(3):]
     return page
 
 
@@ -65,7 +65,7 @@ def criae_page(telefone: str, shell: str) -> str:
     mascotes = _imagem_oficial("assets/mascotes/thu_fox_hero.webp")
     # A falta do asset novo não autoriza recompor a marca: título textual apenas.
     logo_html = ('<img class="ac-logo" src="' + html.escape(logo, quote=True)
-                 + '" alt="Logotipo oficial Criaê - Uma Experiência AlphaFest" width="230" height="230">') if logo else '<div class="ac-title-logo">CRIAÊ<span>Uma Experiência AlphaFest</span></div>'
+                 + '" alt="Logotipo oficial Criaê - Uma Experiência AlphaFest" width="230" height="230">') if logo else '<div class="ac-title-logo">CRIAÊ<span>Oficinas Personalizadas</span></div>'
     mascote_html = ('<img class="ac-mascote" src="' + html.escape(mascotes, quote=True)
                     + '" alt="Thu e Fox, mascotes oficiais AlphaFest" width="460" height="484" loading="lazy">') if mascotes else ''
     cards_pacotes = "".join(
@@ -75,24 +75,24 @@ def criae_page(telefone: str, shell: str) -> str:
         for nome, qtd, _ in PACOTES
     )
     dados = {"@context":"https://schema.org","@graph":[
-        {"@type":"Service","name":"Criaê - Oficinas e Experiências Personalizadas",
+        {"@type":"Service","name":"CRIAÊ Oficinas Personalizadas",
          "serviceType":"Oficina de personalização ao vivo em eventos",
          "provider":{"@type":"Organization","name":"AlphaFest","url":"https://alphafest.com.br/"},
          "areaServed":{"@type":"City","name":"Itatiba"},"url":CRIAE_URL},
         {"@type":"BreadcrumbList","itemListElement":[
             {"@type":"ListItem","position":1,"name":"AlphaFest","item":"https://alphafest.com.br/"},
-            {"@type":"ListItem","position":2,"name":"Criaê","item":CRIAE_URL}]}
+            {"@type":"ListItem","position":2,"name":"CRIAÊ Oficinas Personalizadas","item":CRIAE_URL}]}
     ]}
     structured = json.dumps(dados, ensure_ascii=False, separators=(",",":")).replace("<","\\u003c")
     pagina = """<!doctype html><html lang="pt-BR"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Criaê: Oficina de Personalização em Eventos em Itatiba | AlphaFest</title>
-<meta name="description" content="Criaê AlphaFest: oficinas de personalização ao vivo para aniversários, casamentos, feiras, escolas e eventos corporativos. Cada convidado monta a própria estampa.">
+<title>CRIAÊ Oficinas Personalizadas em Itatiba | AlphaFest</title>
+<meta name="description" content="CRIAÊ Oficinas Personalizadas da AlphaFest: personalização ao vivo para aniversários, casamentos, feiras, escolas e eventos corporativos. Cada convidado monta a própria estampa.">
 <meta name="robots" content="index,follow,max-image-preview:large">
 <link rel="canonical" href="__CRIAE_CANONICAL__">
 <meta name="theme-color" content="#0760b9">
 <meta property="og:type" content="website"><meta property="og:locale" content="pt_BR">
-<meta property="og:title" content="Criaê - Uma Experiência AlphaFest">
+<meta property="og:title" content="CRIAÊ Oficinas Personalizadas | AlphaFest">
 <meta property="og:url" content="__CRIAE_CANONICAL__">
 <script type="application/ld+json">__JSON__</script>
 <style>
@@ -136,7 +136,7 @@ def criae_page(telefone: str, shell: str) -> str:
 .ac .ac-packages{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
 .ac .ac-pacote{background:#f6fbff;border:1px solid #dceaf7;border-radius:15px;padding:19px;min-width:0}
 .ac .ac-pacote h3{font-size:18px}.ac .ac-pacote strong{font-size:24px;color:#075a9c}.ac .ac-pacote p{font-size:14px;margin:8px 0 0}
-.ac .ac-show{display:grid;grid-template-columns:minmax(0,1fr) 245px;gap:24px;align-items:center}
+.ac .ac-products .ac-card{min-height:145px}.ac .ac-formats .ac-card{background:#eff8ff}.ac .ac-show{display:grid;grid-template-columns:minmax(0,1fr) 245px;gap:24px;align-items:center}
 .ac .ac-mascote{display:block;width:100%;max-width:245px;height:auto;margin:0 auto}
 .ac .ac-note{color:#526e84;font-size:13px;margin:13px 0 0}
 /* História e mascotes: mesma largura, cards e azul das especialidades AlphaFest. */
@@ -191,9 +191,9 @@ def criae_page(telefone: str, shell: str) -> str:
 </style></head><body><header class="corp-hero"></header><main class="ac">
 <section class="ac-hero"><div class="wrap">
 <div><div class="ac-kicker">ALPHAFEST · ITATIBA/SP · OFICINAS PARA EVENTOS</div>
-<h1>Criaê: personalização ao vivo para eventos</h1>
+<h1>CRIAÊ Oficinas Personalizadas</h1>
 <p>Em aniversários, casamentos, feiras, escolas e eventos corporativos, cada convidado escolhe desenhos, monta a composição e leva uma lembrança exclusiva.</p>
-<a class="btn" href="#orcamento">Levar o Criaê para meu evento</a><a class="ac-story-link" href="#historia">Conheça nossa história</a></div>
+<a class="btn" href="#orcamento">Levar o Criaê para meu evento</a><a class="ac-story-link" href="https://www.instagram.com/criaeoficinaspersonalizadas/" target="_blank" rel="noopener noreferrer" aria-label="Instagram oficial do CRIAÊ Oficinas Personalizadas">Instagram do CRIAÊ</a><a class="ac-story-link" href="#historia">Conheça nossa história</a></div>
 <div>__LOGO__</div></div></section>
 __HISTORIA__
 <section class="ac-section white" id="modalidades"><div class="wrap">
@@ -203,9 +203,21 @@ __HISTORIA__
 <article class="ac-card"><div class="ac-3d-visual">__ICON_CONTORNO__</div><span class="ac-number">02 · CONTORNO PRONTO</span><h3>Silhueta pré-estampada</h3><p>O contorno já aparece na peça e o participante preenche ou complementa a cena.</p></article>
 <article class="ac-card"><div class="ac-3d-visual">__ICON_CENARIO__</div><span class="ac-number">03 · CENÁRIO PRONTO</span><h3>Cenário pré-estampado</h3><p>Casa, quarto, floresta ou paisagem recebem personagens e elementos escolhidos na hora.</p></article>
 </div></div></section>
+<section class="ac-section white" id="pecas"><div class="wrap">
+<h2>Escolha sua lembrança</h2>
+<p class="ac-intro">Seis opções de peças para criar uma lembrança do seu jeito. Modelos, superfícies e técnicas são definidos de acordo com a escolha e a segurança da oficina.</p>
+<div class="ac-grid ac-products">
+<article class="ac-card"><span class="ac-number">01 · TÊXTIL</span><h3>Camisetas</h3><p>Modelos e tamanhos definidos com antecedência. Personalização adequada ao tecido escolhido.</p></article>
+<article class="ac-card"><span class="ac-number">02 · ACESSÓRIOS</span><h3>Bonés</h3><p>Aplicação na área compatível com o modelo e sua estrutura.</p></article>
+<article class="ac-card"><span class="ac-number">03 · ALGODÃO</span><h3>Nécessaires</h3><p>Nécessaires de algodão, no mesmo estilo da ecobag, com área para personalização.</p></article>
+<article class="ac-card"><span class="ac-number">04 · ALGODÃO</span><h3>Ecobags</h3><p>Sacolas de algodão para escolher estampas, elementos e composições.</p></article>
+<article class="ac-card"><span class="ac-number">05 · SUBLIMAÇÃO</span><h3>Canecas de porcelana</h3><p>Peças com superfície própria para sublimação. A equipe executa a aplicação.</p></article>
+<article class="ac-card"><span class="ac-number">06 · SUBLIMAÇÃO</span><h3>Canecas de polímero</h3><p>Opção leve, com compatibilidade de material e equipamento verificada antes do evento.</p></article>
+</div><p class="ac-note">A personalização térmica é operada exclusivamente pela equipe. Imagens e exemplos são ilustrativos; os itens efetivos são confirmados no orçamento.</p>
+</div></section>
 <section class="ac-section" id="como-funciona"><div class="wrap"><h2>Você imagina. Você cria. Você leva!</h2>
 <div class="ac-steps">
-<div class="ac-step"><div class="ac-3d-visual ac-3d-step">__ICON_ESCOLHA__</div><b>01</b><h3>Escolha</h3><p>Camiseta, ecobag ou outro item compatível com o evento.</p></div>
+<div class="ac-step"><div class="ac-3d-visual ac-3d-step">__ICON_ESCOLHA__</div><b>01</b><h3>Escolha</h3><p>Camiseta, boné, nécessaire, ecobag ou caneca de porcelana ou polímero.</p></div>
 <div class="ac-step"><div class="ac-3d-visual ac-3d-step">__ICON_MONTE__</div><b>02</b><h3>Monte</h3><p>Organize os desenhos da forma que preferir.</p></div>
 <div class="ac-step"><div class="ac-3d-visual ac-3d-step">__ICON_PERSONALIZE__</div><b>03</b><h3>Personalize</h3><p>A equipe confere e faz a aplicação em área reservada.</p></div>
 <div class="ac-step"><div class="ac-3d-visual ac-3d-step">__ICON_LEVE__</div><b>04</b><h3>Leve</h3><p>Uma lembrança personalizada da sua criação.</p></div></div></div></section>
@@ -216,22 +228,27 @@ __HISTORIA__
 <section class="ac-section"><div class="wrap"><h2>Para qual ocasião?</h2>
 <div class="ac-pills"><span class="ac-pill">Aniversários</span><span class="ac-pill">Casamentos</span><span class="ac-pill">Feiras</span><span class="ac-pill">Escolas</span><span class="ac-pill">Corporativo</span><span class="ac-pill">Confraternizações</span></div>
 <p class="ac-note">A estação é acompanhada pela equipe. Crianças não operam a prensa térmica.</p></div></section>
-<section class="ac-section white" id="pacotes"><div class="wrap"><h2>Pacotes Criaê</h2>
-<p class="ac-intro">Quatro portes de experiência. Peças, duração, equipe e deslocamento são definidos conforme a proposta do evento.</p>
-<div class="ac-packages">__PACOTES__</div><p class="ac-note">Valores e disponibilidade são confirmados pela equipe no orçamento, conforme local, duração, materiais e quantidade.</p></div></section>
+<section class="ac-section white" id="pacotes"><div class="wrap"><h2>Pacotes CRIAÊ Oficinas Personalizadas</h2>
+<p class="ac-intro">Escolha seu produto, a quantidade de participantes ou um pacote MIX. A duração, equipe e deslocamento são definidos conforme cada evento.</p>
+<div class="ac-grid ac-formats">
+<article class="ac-card"><span class="ac-number">POR PRODUTO</span><h3>Uma lembrança para todos</h3><p>Uma opção entre camisetas, bonés, nécessaires, ecobags, canecas de porcelana e canecas de polímero.</p></article>
+<article class="ac-card"><span class="ac-number">POR UNIDADE · FLEX</span><h3>Quantidades personalizadas</h3><p>Eventos menores ou quantidades específicas, incluindo 10, 15, 20 e 25 participantes. Sujeito ao mínimo operacional.</p></article>
+<article class="ac-card"><span class="ac-number">COMBINAÇÃO · MIX</span><h3>Escolhas diferentes no evento</h3><p>Combine dois ou mais produtos no mesmo evento. Quantidade de cada item e capacidade da estação são definidas previamente.</p></article>
+</div><h3 style="margin-top:24px">Sugestões de porte</h3>
+<div class="ac-packages">__PACOTES__</div><p class="ac-note">Valores sob consulta. Pacotes por unidade, MIX e encomendas sem oficina têm cálculo próprio. Antes de fechar, a equipe confirma material, técnica, quantidades, prazo, segurança e capacidade de atendimento.</p></div></section>
 <section class="ac-section ac-quote" id="orcamento"><div class="wrap ac-quote-grid"><div>
 <h2>Leve o Criaê para seu evento!</h2><p class="ac-intro">Conte para a AlphaFest a ocasião, a quantidade de convidados e o que gostaria de criar. Nossa equipe orienta o melhor formato.</p>
 <a class="btn white" href="__WA__" target="_blank" rel="noopener noreferrer">Conversar pelo WhatsApp</a>
 <p class="ac-note">Atendimento a partir de Itatiba/SP. Deslocamento para outras localidades e prazo sujeitos à consulta.</p></div>
 <form id="corp-form" class="ac-form">
 <label for="criae-evento">Tipo de evento</label><select id="criae-evento" required><option value="">Selecione</option><option>Aniversário</option><option>Casamento</option><option>Feira</option><option>Evento escolar</option><option>Evento corporativo</option><option>Outro evento</option></select>
-<label for="corp-item">Pacote</label><select id="corp-item" required><option value="">Selecione</option><option>Criaê Mini - 30 participantes</option><option>Criaê Fun - 50 participantes</option><option>Criaê Plus - 70 participantes</option><option>Criaê Experience - 100 participantes</option><option>Outro número de participantes</option></select>
-<label for="corp-qtd">Participantes aproximados</label><input id="corp-qtd" type="number" min="1" max="10000" step="1" required>
-<label for="criae-peca">Peça de interesse</label><select id="criae-peca"><option value="">A definir</option><option>Camiseta</option><option>Ecobag</option><option>Boné</option><option>Nécessaire</option><option>Caneca</option><option>Combinação de peças</option></select>
+<label for="corp-item">Pacote</label><select id="corp-item" required><option value="">Selecione</option><option>CRIAÊ Flex - quantidade personalizada</option><option>CRIAÊ Mini - 30 participantes</option><option>CRIAÊ Fun - 50 participantes</option><option>CRIAÊ Plus - 70 participantes</option><option>CRIAÊ Experience - 100 participantes</option><option>CRIAÊ MIX - vários produtos</option><option>CRIAÊ Lembranças - somente encomenda, sem oficina</option></select>
+<label for="corp-qtd">Participantes ou unidades aproximadas</label><input id="corp-qtd" type="number" min="1" max="10000" step="1" required>
+<label for="criae-peca">Peça de interesse</label><select id="criae-peca"><option value="">A definir</option><option>Camiseta</option><option>Boné</option><option>Nécessaire de algodão</option><option>Ecobag de algodão</option><option>Caneca de porcelana</option><option>Caneca de polímero</option><option>Combinação de peças (MIX)</option></select>
 <label for="criae-modalidade">Tipo de criação</label><select id="criae-modalidade"><option value="">A definir</option><option>Peça em branco</option><option>Silhueta pré-estampada</option><option>Cenário pré-estampado</option></select>
 <label for="criae-cidade">Cidade do evento</label><input id="criae-cidade" maxlength="100" placeholder="Ex.: Itatiba/SP">
 <label for="corp-data">Data do evento</label><input id="corp-data" type="date">
-<label for="corp-detalhes">Tema, horário e detalhes</label><textarea id="corp-detalhes" rows="3" maxlength="1500" placeholder="Conte como imagina a experiência"></textarea>
+<label for="corp-detalhes">Tema, horário, quantidades por produto (se MIX) e detalhes</label><textarea id="corp-detalhes" rows="3" maxlength="1500" placeholder="Conte como imagina a experiência"></textarea>
 <button type="submit">Solicitar orçamento do Criaê</button>
 <p class="ac-note">Confira os detalhes antes de enviar. Nenhuma compra é feita pelo site.</p>
 </form></div></section></main>
