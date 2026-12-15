@@ -136,7 +136,7 @@ def criae_page(telefone: str, shell: str) -> str:
 .ac .ac-packages{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
 .ac .ac-pacote{background:#f6fbff;border:1px solid #dceaf7;border-radius:15px;padding:19px;min-width:0}
 .ac .ac-pacote h3{font-size:18px}.ac .ac-pacote strong{font-size:24px;color:#075a9c}.ac .ac-pacote p{font-size:14px;margin:8px 0 0}
-.ac .ac-products .ac-card{min-height:145px}.ac .ac-formats .ac-card{background:#eff8ff}.ac .ac-show{display:grid;grid-template-columns:minmax(0,1fr) 245px;gap:24px;align-items:center}
+.ac .ac-products .ac-card{min-height:145px}.ac .ac-3d-workshop{background:linear-gradient(120deg,#eef8ff,#fff)}.ac .ac-3d-package-note{margin-top:16px;padding:17px 20px;background:#edf7ff;border:1px solid #d6e8f6;border-radius:15px}.ac .ac-3d-package-note strong{color:#075a9c}.ac .ac-3d-package-note p{margin:5px 0 0}.ac .ac-formats .ac-card{background:#eff8ff}.ac .ac-show{display:grid;grid-template-columns:minmax(0,1fr) 245px;gap:24px;align-items:center}
 .ac .ac-mascote{display:block;width:100%;max-width:245px;height:auto;margin:0 auto}
 .ac .ac-note{color:#526e84;font-size:13px;margin:13px 0 0}
 /* História e mascotes: mesma largura, cards e azul das especialidades AlphaFest. */
@@ -205,7 +205,7 @@ __HISTORIA__
 </div></div></section>
 <section class="ac-section white" id="pecas"><div class="wrap">
 <h2>Escolha sua lembrança</h2>
-<p class="ac-intro">Seis opções de peças para criar uma lembrança do seu jeito. Modelos, superfícies e técnicas são definidos de acordo com a escolha e a segurança da oficina.</p>
+<p class="ac-intro">Duas experiências CRIAÊ: personalização de seis tipos de peças e montagem criativa de chaveiros 3D. Modelos, superfícies e técnicas são definidos conforme a oficina.</p>
 <div class="ac-grid ac-products">
 <article class="ac-card"><span class="ac-number">01 · TÊXTIL</span><h3>Camisetas</h3><p>Modelos e tamanhos definidos com antecedência. Personalização adequada ao tecido escolhido.</p></article>
 <article class="ac-card"><span class="ac-number">02 · ACESSÓRIOS</span><h3>Bonés</h3><p>Aplicação na área compatível com o modelo e sua estrutura.</p></article>
@@ -213,11 +213,23 @@ __HISTORIA__
 <article class="ac-card"><span class="ac-number">04 · ALGODÃO</span><h3>Ecobags</h3><p>Sacolas de algodão para escolher estampas, elementos e composições.</p></article>
 <article class="ac-card"><span class="ac-number">05 · SUBLIMAÇÃO</span><h3>Canecas de porcelana</h3><p>Peças com superfície própria para sublimação. A equipe executa a aplicação.</p></article>
 <article class="ac-card"><span class="ac-number">06 · SUBLIMAÇÃO</span><h3>Canecas de polímero</h3><p>Opção leve, com compatibilidade de material e equipamento verificada antes do evento.</p></article>
-</div><p class="ac-note">A personalização térmica é operada exclusivamente pela equipe. Imagens e exemplos são ilustrativos; os itens efetivos são confirmados no orçamento.</p>
+</div><p class="ac-note">A personalização térmica é operada exclusivamente pela equipe. As peças e técnicas são confirmadas no orçamento.</p>
+</div></section>
+<section class="ac-section ac-3d-workshop" id="monta-leva-3d"><div class="wrap">
+<span class="ac-kicker">NOVA EXPERIÊNCIA · IMPRESSÃO 3D</span>
+<h2>CRIAÊ Monta &amp; Leva 3D</h2>
+<p class="ac-intro">Uma estação de montagem para cada participante criar seu próprio chaveiro modular. Escolha uma base, combine letras e pequenos acessórios, selecione o cordão ou a argola e leve a peça montada. Os componentes são produzidos previamente pela AlphaFest.</p>
+<div class="ac-grid">
+<article class="ac-card"><span class="ac-number">01 · ESCOLHA</span><h3>Base e cores</h3><p>O participante escolhe o modelo de base 3D e as cores disponíveis.</p></article>
+<article class="ac-card"><span class="ac-number">02 · PERSONALIZE</span><h3>Letras e detalhes</h3><p>Monte nome curto, iniciais ou uma palavra usando módulos e enfeites do acervo.</p></article>
+<article class="ac-card"><span class="ac-number">03 · FINALIZE</span><h3>Cordão ou argola</h3><p>A equipe confere os encaixes, finaliza e entrega o chaveiro personalizado.</p></article>
+</div>
+<p class="ac-note">Modalidade em desenvolvimento: disponibilidade condicionada à validação de encaixes, resistência, peças pequenas, capacidade de produção e faixa etária. Não indicada para menores de três anos por conter peças pequenas.</p>
+<a class="btn" href="#orcamento">Solicitar proposta Monta &amp; Leva 3D</a>
 </div></section>
 <section class="ac-section" id="como-funciona"><div class="wrap"><h2>Você imagina. Você cria. Você leva!</h2>
 <div class="ac-steps">
-<div class="ac-step"><div class="ac-3d-visual ac-3d-step">__ICON_ESCOLHA__</div><b>01</b><h3>Escolha</h3><p>Camiseta, boné, nécessaire, ecobag ou caneca de porcelana ou polímero.</p></div>
+<div class="ac-step"><div class="ac-3d-visual ac-3d-step">__ICON_ESCOLHA__</div><b>01</b><h3>Escolha</h3><p>Camiseta, boné, nécessaire, ecobag, caneca ou acessórios da linha 3D.</p></div>
 <div class="ac-step"><div class="ac-3d-visual ac-3d-step">__ICON_MONTE__</div><b>02</b><h3>Monte</h3><p>Organize os desenhos da forma que preferir.</p></div>
 <div class="ac-step"><div class="ac-3d-visual ac-3d-step">__ICON_PERSONALIZE__</div><b>03</b><h3>Personalize</h3><p>A equipe confere e faz a aplicação em área reservada.</p></div>
 <div class="ac-step"><div class="ac-3d-visual ac-3d-step">__ICON_LEVE__</div><b>04</b><h3>Leve</h3><p>Uma lembrança personalizada da sua criação.</p></div></div></div></section>
@@ -233,8 +245,8 @@ __HISTORIA__
 <div class="ac-grid ac-formats">
 <article class="ac-card"><span class="ac-number">POR PRODUTO</span><h3>Uma lembrança para todos</h3><p>Uma opção entre camisetas, bonés, nécessaires, ecobags, canecas de porcelana e canecas de polímero.</p></article>
 <article class="ac-card"><span class="ac-number">POR UNIDADE · FLEX</span><h3>Quantidades personalizadas</h3><p>Eventos menores ou quantidades específicas, incluindo 10, 15, 20 e 25 participantes. Sujeito ao mínimo operacional.</p></article>
-<article class="ac-card"><span class="ac-number">COMBINAÇÃO · MIX</span><h3>Escolhas diferentes no evento</h3><p>Combine dois ou mais produtos no mesmo evento. Quantidade de cada item e capacidade da estação são definidas previamente.</p></article>
-</div><h3 style="margin-top:24px">Sugestões de porte</h3>
+<article class="ac-card"><span class="ac-number">COMBINAÇÃO · MIX</span><h3>Escolhas diferentes no evento</h3><p>Combine diferentes peças e, após a validação, inclua também o Monta &amp; Leva 3D. Quantidades e capacidade são confirmadas previamente.</p></article>
+</div><div class="ac-3d-package-note"><strong>CRIAÊ Monta &amp; Leva 3D</strong><p>Pacotes exclusivos ou MIX em quantidades Flex, Mini, Fun, Plus e Experience. Valores e disponibilidade sujeitos a protótipos e validação operacional.</p></div><h3 style="margin-top:24px">Sugestões de porte</h3>
 <div class="ac-packages">__PACOTES__</div><p class="ac-note">Valores sob consulta. Pacotes por unidade, MIX e encomendas sem oficina têm cálculo próprio. Antes de fechar, a equipe confirma material, técnica, quantidades, prazo, segurança e capacidade de atendimento.</p></div></section>
 <section class="ac-section ac-quote" id="orcamento"><div class="wrap ac-quote-grid"><div>
 <h2>Leve o Criaê para seu evento!</h2><p class="ac-intro">Conte para a AlphaFest a ocasião, a quantidade de convidados e o que gostaria de criar. Nossa equipe orienta o melhor formato.</p>
@@ -242,10 +254,10 @@ __HISTORIA__
 <p class="ac-note">Atendimento a partir de Itatiba/SP. Deslocamento para outras localidades e prazo sujeitos à consulta.</p></div>
 <form id="corp-form" class="ac-form">
 <label for="criae-evento">Tipo de evento</label><select id="criae-evento" required><option value="">Selecione</option><option>Aniversário</option><option>Casamento</option><option>Feira</option><option>Evento escolar</option><option>Evento corporativo</option><option>Outro evento</option></select>
-<label for="corp-item">Pacote</label><select id="corp-item" required><option value="">Selecione</option><option>CRIAÊ Flex - quantidade personalizada</option><option>CRIAÊ Mini - 30 participantes</option><option>CRIAÊ Fun - 50 participantes</option><option>CRIAÊ Plus - 70 participantes</option><option>CRIAÊ Experience - 100 participantes</option><option>CRIAÊ MIX - vários produtos</option><option>CRIAÊ Lembranças - somente encomenda, sem oficina</option></select>
+<label for="corp-item">Pacote</label><select id="corp-item" required><option value="">Selecione</option><option>CRIAÊ Flex - quantidade personalizada</option><option>CRIAÊ Mini - 30 participantes</option><option>CRIAÊ Fun - 50 participantes</option><option>CRIAÊ Plus - 70 participantes</option><option>CRIAÊ Experience - 100 participantes</option><option>CRIAÊ MIX - vários produtos</option><option>CRIAÊ Monta &amp; Leva 3D - chaveiros</option><option>CRIAÊ Lembranças - somente encomenda, sem oficina</option></select>
 <label for="corp-qtd">Participantes ou unidades aproximadas</label><input id="corp-qtd" type="number" min="1" max="10000" step="1" required>
-<label for="criae-peca">Peça de interesse</label><select id="criae-peca"><option value="">A definir</option><option>Camiseta</option><option>Boné</option><option>Nécessaire de algodão</option><option>Ecobag de algodão</option><option>Caneca de porcelana</option><option>Caneca de polímero</option><option>Combinação de peças (MIX)</option></select>
-<label for="criae-modalidade">Tipo de criação</label><select id="criae-modalidade"><option value="">A definir</option><option>Peça em branco</option><option>Silhueta pré-estampada</option><option>Cenário pré-estampado</option></select>
+<label for="criae-peca">Peça de interesse</label><select id="criae-peca"><option value="">A definir</option><option>Camiseta</option><option>Boné</option><option>Nécessaire de algodão</option><option>Ecobag de algodão</option><option>Caneca de porcelana</option><option>Caneca de polímero</option><option>Chaveiro modular 3D</option><option>Combinação de peças (MIX)</option><option>MIX com chaveiros 3D</option></select>
+<label for="criae-modalidade">Tipo de criação</label><select id="criae-modalidade"><option value="">A definir</option><option>Peça em branco</option><option>Silhueta pré-estampada</option><option>Cenário pré-estampado</option><option>Montagem de acessórios 3D</option></select>
 <label for="criae-cidade">Cidade do evento</label><input id="criae-cidade" maxlength="100" placeholder="Ex.: Itatiba/SP">
 <label for="corp-data">Data do evento</label><input id="corp-data" type="date">
 <label for="corp-detalhes">Tema, horário, quantidades por produto (se MIX) e detalhes</label><textarea id="corp-detalhes" rows="3" maxlength="1500" placeholder="Conte como imagina a experiência"></textarea>
