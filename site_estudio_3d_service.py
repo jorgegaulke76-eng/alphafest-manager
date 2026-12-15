@@ -68,7 +68,7 @@ def estudio_page(shell: str, entrada: str, *, api_path: str = "") -> str:
 <html lang="pt-BR"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Estúdio 3D | AlphaFest</title>
-<meta name="description" content="Crie cortador e carimbo com sua arte. Confira as peças em 3D, ajuste medidas e baixe os arquivos STL.">
+<meta name="description" content="Crie cortador e carimbo com sua arte, ajuste as medidas e confira as peças em 3D. Exporte STL com o plano Studio.">
 <meta name="robots" content="index,follow">
 <meta name="theme-color" content="#0760b9">
 <link rel="canonical" href="https://alphafest.com.br/estudio-3d/">
@@ -89,7 +89,7 @@ def estudio_page(shell: str, entrada: str, *, api_path: str = "") -> str:
     <div>
       <a href="/impressao-3d/">Impressão 3D</a>
       <h1>Estúdio 3D AlphaFest</h1>
-      <p>Transforme sua arte em um cortador e um carimbo. Ajuste as medidas, confira o encaixe e baixe os arquivos STL.</p>
+      <p>Transforme sua arte em um cortador e um carimbo. Ajuste as medidas e confira o encaixe em 3D. Os arquivos STL ficam disponíveis no plano Studio.</p>
     </div>
     <a class="af-estudio-quote" href="/impressao-3d/#afsp-quote-heading">Pedir fabricação</a>
   </div>

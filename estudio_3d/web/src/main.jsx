@@ -156,20 +156,20 @@ function Plans({billing,account,signUp,checkout,navigate}){
       <button type="button" className={cadence==='month'?'selected':''} aria-pressed={cadence==='month'} onClick={()=>setCadence('month')}>Mensal</button>
       <button type="button" className={cadence==='year'?'selected':''} aria-pressed={cadence==='year'} onClick={()=>setCadence('year')}>Anual</button>
     </div>
-    {sample&&<p className="billing-note">{integrated?'As assinaturas serão disponibilizadas nesta página.':'Valor ilustrativo. Assinaturas ainda em preparação.'}</p>}
+    {sample&&<p className="billing-note">O plano Grátis já está disponível. A assinatura do Studio está em preparação.</p>}
     <div className="plans-grid">
       <article className="panel plan-card">
         <span className="tool-icon"><Layers3 size={23}/></span><h2>Grátis</h2>
-        <p>Para criar e baixar seus modelos.</p>
+        <p>Para criar seus modelos e conferir a prévia em 3D.</p>
         <div className="price"><strong>{money(0)}</strong><span>/ mês</span></div>
-        <ul>{['Gerador Cortador + Carimbo','Prévia para conferir cada peça','STLs individuais e download em ZIP','Projetos salvos neste navegador'].map(item=><li key={item}><Check size={17}/>{item}</li>)}</ul>
+        <ul>{['Gerador Cortador + Carimbo','Prévia para conferir cada peça','Projetos salvos neste navegador'].map(item=><li key={item}><Check size={17}/>{item}</li>)}</ul>
         <button type="button" className="button outline" onClick={()=>navigate('/')}>Usar o editor <ArrowRight size={16}/></button>
       </article>
       <article className="panel plan-card studio-plan">
         <span className="tool-icon"><Sparkles size={23}/></span><h2>Studio</h2>
-        <p>Para guardar seus moldes na conta e reutilizar em outros dispositivos.</p>
-        <div className="price">{integrated&&sample?<strong>Em breve</strong>:<><strong>{money(amount)}</strong><span>/ {cadence==='month'?'mês':'ano'}</span></>}</div>
-        <ul>{['Tudo do plano Grátis','Até 100 projetos na conta','Sincronização entre dispositivos','Gerenciamento online da assinatura'].map(item=><li key={item}><Check size={17}/>{item}</li>)}</ul>
+        <p>Para baixar arquivos de impressão e guardar seus projetos na conta.</p>
+        <div className="price"><strong>{money(amount)}</strong><span>/ {cadence==='month'?'mês':'ano'}</span></div>
+        <ul>{['Tudo do plano Grátis','STLs individuais e download em ZIP','Até 100 projetos na conta','Sincronização entre dispositivos','Gerenciamento online da assinatura'].map(item=><li key={item}><Check size={17}/>{item}</li>)}</ul>
         {sample?<button type="button" className="button primary" disabled>Em preparação</button>:
           account?.plan==='studio'?<button type="button" className="button outline" onClick={()=>navigate('/conta')}>Gerenciar assinatura</button>:
           <button type="button" disabled={busy} className="button primary" onClick={choose}>{busy?<LoaderCircle className="spin" size={17}/>:<CreditCard size={17}/>} Assinar Studio</button>}
@@ -374,7 +374,8 @@ function App(){
           setSettings={update=>setDraft(old=>({...old,settings:update(old.settings)}))}
           art={draft.art} setArt={art=>setDraft(old=>({...old,art}))} result={result} pending={pending} embedded={integrated}
           modelError={modelError} dirty={dirty} generate={settings=>generate({...draft,settings})}
-          openSave={()=>setModal({type:'save'})} projectName={draft.project?.name} notify={notify}/>}
+          openSave={()=>setModal({type:'save'})} projectName={draft.project?.name} notify={notify}
+          canExport={account?.plan==='studio'} openPlans={()=>navigate('/planos')}/>}
         {page==='/projetos'&&<Projects local={local} cloud={cloud} busy={projectLoading} problem={projectError} newProject={newProject} openProject={openProject} removeProject={project=>setModal({type:'delete',project})}/>}
         {page==='/planos'&&<Plans billing={billing} account={account} signUp={()=>setAuth('register')} checkout={async cadence=>{window.location.assign((await api('/billing/checkout','POST',{cadence})).url);}} navigate={navigate}/>}
         {page==='/conta'&&<Account account={account} auth={setAuth} signOut={async()=>{await api('/account/logout','POST',{});setAccount(null);navigate('/');notify('Sessão encerrada.');}}
@@ -390,7 +391,7 @@ function App(){
         <button type="button" className="button danger" onClick={()=>removeProject(modal.project).catch(error=>notify(error.message))}>Excluir projeto</button></div>
     </Dialog>}
     {modal?.type==='help'&&<Dialog title="Do desenho ao molde" onClose={()=>setModal(null)}>
-      <ol className="help-list"><li>Envie uma arte ou comece pelo exemplo.</li><li>Escolha o formato, o tamanho e a folga do carimbo.</li><li>Gere o conjunto e gire a prévia para conferir as peças.</li><li>Baixe os STLs e importe no seu fatiador em milímetros.</li></ol>
+      <ol className="help-list"><li>Envie uma arte ou comece pelo exemplo.</li><li>Escolha o formato, o tamanho e a folga do carimbo.</li><li>Gere o conjunto e gire a prévia para conferir as peças.</li><li>Com o plano Studio, baixe os STLs e importe no seu fatiador em milímetros.</li></ol>
       <p className="field-hint"><Cloud size={15}/> Os projetos grátis são salvos neste navegador.</p>
       {integrated&&<p><a className="text-button" href="/assets/estudio-3d/licencas.txt">Licenças do editor</a></p>}
     </Dialog>}

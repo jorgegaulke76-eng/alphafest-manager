@@ -45,7 +45,9 @@ const billingEnabled=Boolean(
   process.env.STRIPE_SECRET_KEY && process.env.STRIPE_WEBHOOK_SECRET
 );
 const stripe=billingEnabled?new Stripe(process.env.STRIPE_SECRET_KEY):null;
-const paid=(member)=>['active','trialing'].includes(member?.subscription_status);
+const lifetimeMemberId=process.env.STUDIO_LIFETIME_MEMBER_ID?.trim();
+const hasLifetimeAccess=(member)=>Boolean(lifetimeMemberId && member?.id===lifetimeMemberId);
+const hasStudio=(member)=>hasLifetimeAccess(member)||['active','trialing'].includes(member?.subscription_status);
 const derive=promisify(scrypt);
 const sessionCookie='alphafest_studio_session';
 const life=30*24*60*60*1000;
@@ -54,7 +56,7 @@ const cookieOptions={httpOnly:true,secure:secureCookie,sameSite:'lax',path:'/'};
 const hashToken=(token)=>createHash('sha256').update(token).digest('hex');
 const publicMember=(member)=>({
   id:member.id,name:member.name,email:member.email,
-  plan:paid(member)?'studio':'free', billingAccount:Boolean(member.stripe_customer)
+  plan:hasStudio(member)?'studio':'free', lifetime:hasLifetimeAccess(member), billingAccount:Boolean(member.stripe_customer)
 });
 
 app.disable('x-powered-by');
@@ -109,7 +111,7 @@ function requireMember(req,res,next){
   next();
 }
 function requireStudio(req,res,next){
-  if(!paid(req.member)) return res.status(403).json({error:'O salvamento na nuvem está disponível no plano Studio.'});
+  if(!hasStudio(req.member)) return res.status(403).json({error:'O salvamento na nuvem está disponível no plano Studio.'});
   next();
 }
 function startSession(req,res,member){
@@ -224,6 +226,7 @@ app.get('/api/billing/plans',async(req,res)=>{
 const billingLimit=rateLimit({windowMs:10*60*1000,limit:20,standardHeaders:'draft-8',legacyHeaders:false});
 const checkoutInFlight=new Set();
 app.post('/api/billing/checkout',billingLimit,requireMember,async(req,res)=>{
+  if(hasLifetimeAccess(req.member)) return res.status(409).json({error:'Sua conta já tem acesso vitalício ao plano Studio.'});
   if(!stripe) return res.status(503).json({error:'A cobrança ainda não está configurada.'});
   const {cadence}=req.body;
   if(!['month','year'].includes(cadence)) return res.status(400).json({error:'Periodicidade inválida.'});

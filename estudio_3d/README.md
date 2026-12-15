@@ -1,6 +1,6 @@
 # AlphaFest Studio 3D
 
-O primeiro gerador é Cortador + Carimbo. O navegador converte a arte em contornos, monta as peças com Manifold e oferece STLs binários em milímetros. A prévia usa Three.js e oferece renderização em Canvas quando WebGL está indisponível. Os projetos grátis ficam no navegador. O plano Studio acrescenta uma biblioteca na conta.
+O primeiro gerador é Cortador + Carimbo. O navegador converte a arte em contornos e monta as peças com Manifold. A prévia usa Three.js e oferece renderização em Canvas quando WebGL está indisponível. O plano Grátis permite gerar modelos, visualizar as peças e guardar projetos no navegador. O plano Studio acrescenta arquivos STL em milímetros, exportação em ZIP e uma biblioteca na conta.
 
 ## Executar
 
@@ -35,7 +35,9 @@ Copie `env.example` para `.env` ou defina as variáveis no serviço de hospedage
 - Configure o webhook `POST /api/billing/webhook` com a assinatura `STRIPE_WEBHOOK_SECRET` e os eventos `checkout.session.completed`, `customer.subscription.created`, `customer.subscription.updated` e `customer.subscription.deleted`.
 - Habilite o Portal do Cliente no Stripe. Teste compra, cancelamento e confirmação de assinatura com as chaves de teste antes da publicação.
 
-Quando a integração está configurada, o site consulta os valores reais no Stripe. Na prévia os valores são explicitamente ilustrativos e a assinatura fica indisponível. A liberação do plano acontece pelo webhook com assinatura validada e consulta da assinatura no Stripe.
+O plano Studio tem preço de lançamento de R$ 39,90 por mês e R$ 399,00 por ano. Sem integração de pagamentos, a página exibe esses valores e sinaliza que a assinatura está em preparação. Com a integração ativa, o site consulta os valores no Stripe. A liberação do plano acontece pelo webhook com assinatura validada e consulta da assinatura no Stripe.
+
+Para conceder acesso vitalício ao titular, configure `STUDIO_LIFETIME_MEMBER_ID` no serviço de contas com o identificador interno de sua conta após verificar a identidade. Essa concessão libera os recursos do plano Studio sem gerar cobrança no Stripe.
 
 As contas da prévia usam senha e sessão local. Antes de oferecer cadastro público, inclua verificação de e-mail e recuperação de acesso.
 

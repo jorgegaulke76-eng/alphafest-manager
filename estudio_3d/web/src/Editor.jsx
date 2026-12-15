@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
   ArrowDownToLine, Bookmark, Check, ChevronDown, Circle, CloudUpload, Download,
-  Expand, FlipVertical, Flower, Heart, ImagePlus, Layers3, LoaderCircle, Minus, Plus, RectangleHorizontal, RotateCcw,
+  Expand, FlipVertical, Flower, Heart, ImagePlus, Layers3, LoaderCircle, LockKeyhole, Minus, Plus, RectangleHorizontal, RotateCcw,
   Scan, SlidersHorizontal, Sparkles, Square, TriangleAlert, X
 } from 'lucide-react';
 import { zipSync } from 'fflate';
@@ -56,7 +56,7 @@ function saveBlob(bytes,filename,mime){
 }
 
 export function Editor({generator, art, setArt, settings, setSettings, result, pending, modelError,
-  generate, dirty, openSave, projectName, notify, embedded=false}){
+  generate, dirty, openSave, projectName, notify, canExport=false, openPlans, embedded=false}){
   const [tab,setTab]=useState('medidas');
   const [view,setView]=useState('kit');
   const [threshold,setThreshold]=useState(145);
@@ -138,7 +138,7 @@ export function Editor({generator, art, setArt, settings, setSettings, result, p
     ++request.current;setReading(false);setArt(exampleArt);setArtError('');setThreshold(145);setNegative(false);
   }
   function download(part=null){
-    if(!validResult)return;
+    if(!validResult||!canExport)return;
     const name=safeFilename(projectName || art.name);
     if(part){
       const item=result.parts.find(p=>p.id===part);
@@ -310,15 +310,15 @@ export function Editor({generator, art, setArt, settings, setSettings, result, p
           </div>
         </div>
         {(modelError || result?.warnings.length>0 || dirty&&result)&&<div className={'preview-note'+(modelError?' is-error':'')} role={modelError?'alert':'status'}>
-          <TriangleAlert size={16}/><span>{modelError || (dirty?'Gere novamente para aplicar os ajustes e baixar os arquivos.':result.warnings.join(' '))}</span>
+          <TriangleAlert size={16}/><span>{modelError || (dirty?'Gere novamente para aplicar os ajustes.':result.warnings.join(' '))}</span>
         </div>}
         <div className="preview-footer">
           <div className="preview-info">
             {validResult?<><span className="check-chip"><Check size={15}/></span><div><strong>{activePart?activePart.label:`${partCount} peças prontas`}</strong><small>
-              {activePart?[activePart.width,activePart.depth,activePart.height].map(n=>millimeters.format(n)).join(' × ')+' mm':'Arquivos STL em milímetros'}
-            </small></div></>:<><SlidersHorizontal size={20}/><div><strong>{pending?'Geração em andamento':'Ajustes do projeto'}</strong><small>{pending?'Montando a geometria':'Aplique as medidas para exportar'}</small></div></>}
+              {activePart?[activePart.width,activePart.depth,activePart.height].map(n=>millimeters.format(n)).join(' × ')+' mm':canExport?'Arquivos STL em milímetros':'Prévia dos modelos em milímetros'}
+            </small></div></>:<><SlidersHorizontal size={20}/><div><strong>{pending?'Geração em andamento':'Ajustes do projeto'}</strong><small>{pending?'Montando a geometria':'Aplique as medidas para atualizar a prévia'}</small></div></>}
           </div>
-          <div className="download-wrap">
+          {canExport?<div className="download-wrap">
             <button disabled={!validResult} className="button outline download-main" onClick={()=>setDownloads(!downloads)} aria-expanded={downloads} type="button">
               <Download size={17}/> Baixar arquivos <ChevronDown size={15}/>
             </button>
@@ -326,7 +326,9 @@ export function Editor({generator, art, setArt, settings, setSettings, result, p
               <button type="button" onClick={()=>download()}><ArrowDownToLine size={16}/> {partCount===2?'Ambos os STLs em ZIP':'Todos os STLs em ZIP'}</button>
               {result.parts.map(part=><button key={part.id} type="button" onClick={()=>download(part.id)}><Download size={16}/> {part.label} · STL</button>)}
             </div>}
-          </div>
+          </div>:<button className="button outline download-main" type="button" onClick={openPlans}>
+            <LockKeyhole size={16}/> Downloads no Studio
+          </button>}
         </div>
       </section>
     </div>
