@@ -68,6 +68,27 @@ def criae_page(telefone: str, shell: str) -> str:
                  + '" alt="Logotipo oficial Criaê - Uma Experiência AlphaFest" width="230" height="230">') if logo else '<div class="ac-title-logo">CRIAÊ<span>Oficinas Personalizadas</span></div>'
     mascote_html = ('<img class="ac-mascote" src="' + html.escape(mascotes, quote=True)
                     + '" alt="Thu e Fox, mascotes oficiais AlphaFest" width="460" height="484" loading="lazy">') if mascotes else ''
+    # Artes comerciais aprovadas no chat, preservadas sem recompor logo ou mascotes.
+    def painel_visual(chave: str, descricao: str) -> str:
+        img = _imagem_oficial("assets/criae/catalogo/" + chave + ".webp")
+        if not img:
+            return ""
+        return (
+            '<figure class="ac-catalogo-fig"><img src="' + html.escape(img, quote=True)
+            + '" alt="' + html.escape(descricao, quote=True)
+            + '" width="720" height="1018" loading="lazy" decoding="async"></figure>'
+        )
+
+    visuais = {
+        "capa": painel_visual("capa", "Catálogo CRIAÊ Oficinas Personalizadas com apresentação das experiências"),
+        "produtos-1": painel_visual("produtos-1", "Camisetas, bonés e nécessaires da oficina CRIAÊ"),
+        "produtos-2": painel_visual("produtos-2", "Ecobags e canecas de porcelana e polímero CRIAÊ"),
+        "como-funciona": painel_visual("como-funciona", "Quatro etapas de participação na oficina CRIAÊ"),
+        "click-conecta": painel_visual("click-conecta", "CRIAÊ Click Conecta: escolha de bases, letras e acessórios de chaveiro"),
+        "pacotes": painel_visual("pacotes", "Formatos Flex, Mini, Fun, Plus, Experience e MIX da oficina CRIAÊ"),
+        "contato": painel_visual("contato", "Como contratar as experiências CRIAÊ na AlphaFest"),
+    }
+
     cards_pacotes = "".join(
         '<article class="ac-pacote"><h3>Criaê ' + nome.title() + '</h3>'
         '<p><strong>' + str(qtd) + ' participantes</strong></p>'
@@ -136,6 +157,10 @@ def criae_page(telefone: str, shell: str) -> str:
 .ac .ac-packages{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
 .ac .ac-pacote{background:#f6fbff;border:1px solid #dceaf7;border-radius:15px;padding:19px;min-width:0}
 .ac .ac-pacote h3{font-size:18px}.ac .ac-pacote strong{font-size:24px;color:#075a9c}.ac .ac-pacote p{font-size:14px;margin:8px 0 0}
+.ac .ac-catalogo-visuais{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;align-items:start;margin:20px auto 7px}
+.ac .ac-catalogo-visuais.single{grid-template-columns:minmax(0,1fr);max-width:520px}
+.ac .ac-catalogo-fig{padding:9px;margin:0;background:#f6fbff;border:1px solid #dceaf7;border-radius:16px;overflow:hidden;box-shadow:0 4px 14px #0b4d8120}
+.ac .ac-catalogo-fig img{display:block;width:100%;height:auto;border-radius:9px}
 .ac .ac-products .ac-card{min-height:145px}.ac .ac-3d-workshop{background:linear-gradient(120deg,#eef8ff,#fff)}.ac .ac-3d-package-note{margin-top:16px;padding:17px 20px;background:#edf7ff;border:1px solid #d6e8f6;border-radius:15px}.ac .ac-3d-package-note strong{color:#075a9c}.ac .ac-3d-package-note p{margin:5px 0 0}.ac .ac-formats .ac-card{background:#eff8ff}.ac .ac-show{display:grid;grid-template-columns:minmax(0,1fr) 245px;gap:24px;align-items:center}
 .ac .ac-mascote{display:block;width:100%;max-width:245px;height:auto;margin:0 auto}
 .ac .ac-note{color:#526e84;font-size:13px;margin:13px 0 0}
@@ -179,6 +204,8 @@ def criae_page(telefone: str, shell: str) -> str:
   .ac .ac-story-link{display:inline-flex;margin-left:0}
   .ac .ac-logo{max-width:220px;margin:10px 0 0}
   .ac .ac-mascote{max-width:215px;margin:10px 0}
+  .ac .ac-catalogo-visuais{grid-template-columns:minmax(0,1fr)}
+  .ac .ac-catalogo-visuais.single{max-width:440px}
   .ac .ac-grid{grid-template-columns:1fr}
   .ac .ac-steps,.ac .ac-packages{grid-template-columns:repeat(2,minmax(0,1fr))}
   .ac .ac-quote{padding:18px}
@@ -196,6 +223,9 @@ def criae_page(telefone: str, shell: str) -> str:
 <a class="btn" href="#orcamento">Levar o Criaê para meu evento</a><a class="ac-story-link" href="https://www.instagram.com/criaeoficinaspersonalizadas/" target="_blank" rel="noopener noreferrer" aria-label="Instagram oficial do CRIAÊ Oficinas Personalizadas">Instagram do CRIAÊ</a><a class="ac-story-link" href="#historia">Conheça nossa história</a></div>
 <div>__LOGO__</div></div></section>
 __HISTORIA__
+<section class="ac-section" id="catalogo-visual"><div class="wrap"><h2>O CRIAÊ em imagens</h2>
+<p class="ac-intro">Conheça as possibilidades de criação para festas, escolas e eventos. Veja a proposta visual e descubra os formatos de participação.</p>
+<div class="ac-catalogo-visuais single">__ARTE_CAPA__</div></div></section>
 <section class="ac-section white" id="modalidades"><div class="wrap">
 <h2>Três maneiras de criar</h2><p class="ac-intro">As coleções e os elementos são combinados com quem contrata. Cada convidado escolhe onde posicionar os desenhos.</p>
 <div class="ac-grid">
@@ -213,7 +243,8 @@ __HISTORIA__
 <article class="ac-card"><div class="ac-3d-visual">__ICON_ECOBAG__</div><span class="ac-number">04 · ALGODÃO</span><h3>Ecobags</h3><p>Sacolas de algodão para escolher estampas, elementos e composições.</p></article>
 <article class="ac-card"><div class="ac-3d-visual">__ICON_PORCELANA__</div><span class="ac-number">05 · SUBLIMAÇÃO</span><h3>Canecas de porcelana</h3><p>Peças com superfície própria para sublimação. A equipe executa a aplicação.</p></article>
 <article class="ac-card"><div class="ac-3d-visual">__ICON_POLIMERO__</div><span class="ac-number">06 · SUBLIMAÇÃO</span><h3>Canecas de polímero</h3><p>Opção leve, com compatibilidade de material e equipamento verificada antes do evento.</p></article>
-</div><p class="ac-note">A personalização térmica é operada exclusivamente pela equipe. As peças e técnicas são confirmadas no orçamento.</p>
+</div><div class="ac-catalogo-visuais">__ARTE_PRODUTOS_1____ARTE_PRODUTOS_2__</div>
+<p class="ac-note">A personalização térmica é operada exclusivamente pela equipe. As peças e técnicas são confirmadas no orçamento.</p>
 </div></section>
 <section class="ac-section ac-3d-workshop" id="monta-leva-3d"><div class="wrap">
 <span class="ac-kicker">NOVA EXPERIÊNCIA · IMPRESSÃO 3D</span>
@@ -225,6 +256,7 @@ __HISTORIA__
 <article class="ac-card"><div class="ac-3d-visual">__ICON_CLICK_CORDAO__</div><span class="ac-number">03 · FINALIZE</span><h3>Cordão ou argola</h3><p>A equipe confere os encaixes, finaliza e entrega o chaveiro personalizado.</p></article>
 </div>
 <p class="ac-note">Modalidade em desenvolvimento: disponibilidade condicionada à validação de encaixes, resistência, peças pequenas, capacidade de produção e faixa etária. Não indicada para menores de três anos por conter peças pequenas.</p>
+<div class="ac-catalogo-visuais single">__ARTE_CLICK__</div>
 <a class="btn" href="#orcamento">Solicitar proposta Click Conecta</a>
 </div></section>
 <section class="ac-section" id="como-funciona"><div class="wrap"><h2>Você imagina. Você cria. Você leva!</h2>
@@ -232,7 +264,7 @@ __HISTORIA__
 <div class="ac-step"><div class="ac-3d-visual ac-3d-step">__ICON_ESCOLHA__</div><b>01</b><h3>Escolha</h3><p>Camiseta, boné, nécessaire, ecobag, caneca ou acessórios da linha 3D.</p></div>
 <div class="ac-step"><div class="ac-3d-visual ac-3d-step">__ICON_MONTE__</div><b>02</b><h3>Monte</h3><p>Organize os desenhos da forma que preferir.</p></div>
 <div class="ac-step"><div class="ac-3d-visual ac-3d-step">__ICON_PERSONALIZE__</div><b>03</b><h3>Personalize</h3><p>A equipe confere e faz a aplicação em área reservada.</p></div>
-<div class="ac-step"><div class="ac-3d-visual ac-3d-step">__ICON_LEVE__</div><b>04</b><h3>Leve</h3><p>Uma lembrança personalizada da sua criação.</p></div></div></div></section>
+<div class="ac-step"><div class="ac-3d-visual ac-3d-step">__ICON_LEVE__</div><b>04</b><h3>Leve</h3><p>Uma lembrança personalizada da sua criação.</p></div></div><div class="ac-catalogo-visuais single">__ARTE_COMO__</div></div></section>
 <section class="ac-section white"><div class="wrap ac-show"><div><h2>Seu pequeno mundo, do seu jeito</h2>
 <p class="ac-intro">Pets, personagens originais, paisagens, quartos, jardins, brinquedos e muito mais. As coleções são definidas conforme o tema da festa.</p>
 <div class="ac-pills"><span class="ac-pill">Pets</span><span class="ac-pill">Casa e móveis</span><span class="ac-pill">Paisagens</span><span class="ac-pill">Personagens</span><span class="ac-pill">Acessórios</span></div></div>
@@ -247,10 +279,10 @@ __HISTORIA__
 <article class="ac-card"><div class="ac-3d-visual">__ICON_FORMATO_FLEX__</div><span class="ac-number">POR UNIDADE · FLEX</span><h3>Quantidades personalizadas</h3><p>Eventos menores ou quantidades específicas, incluindo 10, 15, 20 e 25 participantes. Sujeito ao mínimo operacional.</p></article>
 <article class="ac-card"><div class="ac-3d-visual">__ICON_FORMATO_MIX__</div><span class="ac-number">COMBINAÇÃO · MIX</span><h3>Escolhas diferentes no evento</h3><p>Combine diferentes peças e, após a validação, inclua também o Click Conecta. Quantidades e capacidade são confirmadas previamente.</p></article>
 </div><div class="ac-3d-package-note"><strong>CRIAÊ Click Conecta</strong><p>Pacotes exclusivos ou MIX em quantidades Flex, Mini, Fun, Plus e Experience. Valores e disponibilidade sujeitos a protótipos e validação operacional.</p></div><h3 style="margin-top:24px">Sugestões de porte</h3>
-<div class="ac-packages">__PACOTES__</div><p class="ac-note">Valores sob consulta. Pacotes por unidade, MIX e encomendas sem oficina têm cálculo próprio. Antes de fechar, a equipe confirma material, técnica, quantidades, prazo, segurança e capacidade de atendimento.</p></div></section>
+<div class="ac-packages">__PACOTES__</div><div class="ac-catalogo-visuais single">__ARTE_PACOTES__</div><p class="ac-note">Valores sob consulta. Pacotes por unidade, MIX e encomendas sem oficina têm cálculo próprio. Antes de fechar, a equipe confirma material, técnica, quantidades, prazo, segurança e capacidade de atendimento.</p></div></section>
 <section class="ac-section ac-quote" id="orcamento"><div class="wrap ac-quote-grid"><div>
 <h2>Leve o Criaê para seu evento!</h2><p class="ac-intro">Conte para a AlphaFest a ocasião, a quantidade de convidados e o que gostaria de criar. Nossa equipe orienta o melhor formato.</p>
-<a class="btn white" href="__WA__" target="_blank" rel="noopener noreferrer">Conversar pelo WhatsApp</a>
+<div class="ac-catalogo-visuais single">__ARTE_CONTATO__</div><a class="btn white" href="__WA__" target="_blank" rel="noopener noreferrer">Conversar pelo WhatsApp</a>
 <p class="ac-note">Atendimento a partir de Itatiba/SP. Deslocamento para outras localidades e prazo sujeitos à consulta.</p></div>
 <form id="corp-form" class="ac-form">
 <label for="criae-evento">Tipo de evento</label><select id="criae-evento" required><option value="">Selecione</option><option>Aniversário</option><option>Casamento</option><option>Feira</option><option>Evento escolar</option><option>Evento corporativo</option><option>Outro evento</option></select>
@@ -291,6 +323,13 @@ __SCRIPT__</body></html>"""
                   .replace("__ICON_FORMATO_PRODUTO__", icone_3d("escolha", tamanho=78, instancia="form-produto"))
                   .replace("__ICON_FORMATO_FLEX__", icone_3d("monte", tamanho=78, instancia="form-flex"))
                   .replace("__ICON_FORMATO_MIX__", icone_3d("chaveiro", tamanho=78, instancia="form-mix"))
+                  .replace("__ARTE_CAPA__", visuais["capa"])
+                  .replace("__ARTE_PRODUTOS_1__", visuais["produtos-1"])
+                  .replace("__ARTE_PRODUTOS_2__", visuais["produtos-2"])
+                  .replace("__ARTE_CLICK__", visuais["click-conecta"])
+                  .replace("__ARTE_COMO__", visuais["como-funciona"])
+                  .replace("__ARTE_PACOTES__", visuais["pacotes"])
+                  .replace("__ARTE_CONTATO__", visuais["contato"])
                   .replace("__PACOTES__", cards_pacotes)
                   .replace("__WA__", html.escape(wa, quote=True))
                   .replace("__SCRIPT__", quote_form_script(numero, "criae")))
