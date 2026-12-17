@@ -18,9 +18,10 @@ HTML.write_text(criae_page("11972949533", home), encoding="utf-8")
 
 def exercise(page, *, mobile: bool):
     page.goto(HTML.resolve().as_uri(), wait_until="domcontentloaded")
-    page.get_by_role("heading", name="CRIAÊ Oficinas Personalizadas").wait_for()
+    page.get_by_role("heading", name="CRIAÊ Oficinas Personalizadas", level=1, exact=True).wait_for()
     assert page.locator(".ac-pacote").count() == 4
-    assert page.locator(".ac-3d-icon").count() == 19
+    assert page.locator(".ac-3d-icon").count() == 22
+    assert page.locator("#historia .ac-3d-icon").count() == 3
     assert page.locator('nav.site-nav a[href="/estudio-3d/"]').count() == 1
     assert page.locator(".ac-card .ac-3d-icon").count() == 15
     assert page.locator("#modalidades .ac-3d-icon").count() == 3
