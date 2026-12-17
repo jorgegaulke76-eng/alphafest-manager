@@ -30,11 +30,32 @@ class CriaeStoryHF287(unittest.TestCase):
     def test_mascotes_ficam_exatamente_os_originais(self):
         mascote = _imagem_oficial("assets/mascotes/thu_fox_hero.webp")
         self.assertTrue(mascote.startswith("data:image/webp;base64,"))
-        self.assertEqual(self.page.count(mascote), 2)
+        # Dois <img> existentes e uma variável CSS reutilizada no catálogo.
+        self.assertEqual(self.page.count(mascote), 3)
+        self.assertIn("--ac-art-mascotes:url('" + mascote + "')", self.page)
         self.assertIn('aria-label="Mascotes oficiais Thu e Fox da AlphaFest"', self.page)
         self.assertIn("ac-story-mascots", self.page)
         self.assertIn("transform:rotate(-2deg)", self.page)
         self.assertNotIn("scaleX(-1)", self.page)
+
+    def test_catalogo_sete_paineis_paisagem_sem_deformar_arte(self):
+        from site_criae_catalogo_paisagem import _recorte
+        chaves = ("capa", "produtos-1", "produtos-2", "como-funciona",
+                  "click-conecta", "pacotes", "contato")
+        self.assertEqual(self.page.count('class="ac-catalogo-fig ac-art-paisagem"'), 7)
+        for chave in chaves:
+            self.assertEqual(self.page.count('class="ac-catalogo-fig ac-art-paisagem" data-catalogo="' + chave + '"'), 1)
+        for chave in ("produtos-1", "produtos-2", "como-funciona", "click-conecta", "pacotes"):
+            original = _imagem_oficial("assets/criae/catalogo/" + chave + ".webp")
+            self.assertTrue(original.startswith("data:image/webp;base64,"))
+            self.assertIn(original, self.page)
+        self.assertEqual(self.page.count('class="ac-art-crop"'), 20)
+        self.assertNotIn('width="720" height="1018"', self.page)
+        self.assertIn("aspect-ratio:240/140", _recorte(35,416,240,140))
+        self.assertIn("background-size:300.00000% 727.14286%", _recorte(35,416,240,140))
+        self.assertNotIn("__CATALOGO_CSS__", self.page)
+        with self.assertRaises(ValueError):
+            _recorte(700, 10, 50, 50)
 
     def test_svg_ids_exclusivos_ao_repetir_icons_3d(self):
         self.assertEqual(self.page.count('class="ac-3d-icon"'), 22)
@@ -75,3 +96,4 @@ class CriaeStoryHF287(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+

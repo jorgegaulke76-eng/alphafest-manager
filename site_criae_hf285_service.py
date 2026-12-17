@@ -12,6 +12,7 @@ from site_corporativo_service import _numero, _usar_cabecalho_rodape_da_home
 from site_quote_forms import quote_form_script
 from site_criae_3d_icons import icone_3d
 from site_criae_brand_service import CRIAE_BRAND, criae_historia_html
+from site_criae_catalogo_paisagem import catalogo_paisagem, catalogo_css
 
 CRIAE_URL = CRIAE_BRAND.url_atual
 PACOTES = (("MINI", 30, "#ffdc4e"), ("FUN", 50, "#37bbe9"),
@@ -68,26 +69,11 @@ def criae_page(telefone: str, shell: str) -> str:
                  + '" alt="Logotipo oficial Criaê - Uma Experiência AlphaFest" width="230" height="230">') if logo else '<div class="ac-title-logo">CRIAÊ<span>Oficinas Personalizadas</span></div>'
     mascote_html = ('<img class="ac-mascote" src="' + html.escape(mascotes, quote=True)
                     + '" alt="Thu e Fox, mascotes oficiais AlphaFest" width="460" height="484" loading="lazy">') if mascotes else ''
-    # Artes comerciais aprovadas no chat, preservadas sem recompor logo ou mascotes.
-    def painel_visual(chave: str, descricao: str) -> str:
-        img = _imagem_oficial("assets/criae/catalogo/" + chave + ".webp")
-        if not img:
-            return ""
-        return (
-            '<figure class="ac-catalogo-fig"><img src="' + html.escape(img, quote=True)
-            + '" alt="' + html.escape(descricao, quote=True)
-            + '" width="720" height="1018" loading="lazy" decoding="async"></figure>'
-        )
-
-    visuais = {
-        "capa": painel_visual("capa", "Catálogo CRIAÊ Oficinas Personalizadas com apresentação das experiências"),
-        "produtos-1": painel_visual("produtos-1", "Camisetas, bonés e nécessaires da oficina CRIAÊ"),
-        "produtos-2": painel_visual("produtos-2", "Ecobags e canecas de porcelana e polímero CRIAÊ"),
-        "como-funciona": painel_visual("como-funciona", "Quatro etapas de participação na oficina CRIAÊ"),
-        "click-conecta": painel_visual("click-conecta", "CRIAÊ Click Conecta: escolha de bases, letras e acessórios de chaveiro"),
-        "pacotes": painel_visual("pacotes", "Formatos Flex, Mini, Fun, Plus, Experience e MIX da oficina CRIAÊ"),
-        "contato": painel_visual("contato", "Como contratar as experiências CRIAÊ na AlphaFest"),
-    }
+    # Painéis horizontais com ilustrações dos WebP originais, sem deformação.
+    visuais = {chave: catalogo_paisagem(chave, _imagem_oficial(
+        "assets/criae/catalogo/" + chave + ".webp"))
+        for chave in ("capa", "produtos-1", "produtos-2", "como-funciona",
+                      "click-conecta", "pacotes", "contato")}
 
     cards_pacotes = "".join(
         '<article class="ac-pacote"><h3>Criaê ' + nome.title() + '</h3>'
@@ -157,10 +143,6 @@ def criae_page(telefone: str, shell: str) -> str:
 .ac .ac-packages{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
 .ac .ac-pacote{background:#f6fbff;border:1px solid #dceaf7;border-radius:15px;padding:19px;min-width:0}
 .ac .ac-pacote h3{font-size:18px}.ac .ac-pacote strong{font-size:24px;color:#075a9c}.ac .ac-pacote p{font-size:14px;margin:8px 0 0}
-.ac .ac-catalogo-visuais{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;align-items:start;margin:20px auto 7px}
-.ac .ac-catalogo-visuais.single{grid-template-columns:minmax(0,1fr);max-width:520px}
-.ac .ac-catalogo-fig{padding:9px;margin:0;background:#f6fbff;border:1px solid #dceaf7;border-radius:16px;overflow:hidden;box-shadow:0 4px 14px #0b4d8120}
-.ac .ac-catalogo-fig img{display:block;width:100%;height:auto;border-radius:9px}
 .ac .ac-products .ac-card{min-height:145px}.ac .ac-3d-workshop{background:linear-gradient(120deg,#eef8ff,#fff)}.ac .ac-3d-package-note{margin-top:16px;padding:17px 20px;background:#edf7ff;border:1px solid #d6e8f6;border-radius:15px}.ac .ac-3d-package-note strong{color:#075a9c}.ac .ac-3d-package-note p{margin:5px 0 0}.ac .ac-formats .ac-card{background:#eff8ff}.ac .ac-show{display:grid;grid-template-columns:minmax(0,1fr) 245px;gap:24px;align-items:center}
 .ac .ac-mascote{display:block;width:100%;max-width:245px;height:auto;margin:0 auto}
 .ac .ac-note{color:#526e84;font-size:13px;margin:13px 0 0}
@@ -204,8 +186,6 @@ def criae_page(telefone: str, shell: str) -> str:
   .ac .ac-story-link{display:inline-flex;margin-left:0}
   .ac .ac-logo{max-width:220px;margin:10px 0 0}
   .ac .ac-mascote{max-width:215px;margin:10px 0}
-  .ac .ac-catalogo-visuais{grid-template-columns:minmax(0,1fr)}
-  .ac .ac-catalogo-visuais.single{max-width:440px}
   .ac .ac-grid{grid-template-columns:1fr}
   .ac .ac-steps,.ac .ac-packages{grid-template-columns:repeat(2,minmax(0,1fr))}
   .ac .ac-quote{padding:18px}
@@ -215,6 +195,7 @@ def criae_page(telefone: str, shell: str) -> str:
   .ac .ac-pills{gap:7px}
   .ac .ac-pill{font-size:13px}
 }
+__CATALOGO_CSS__
 </style></head><body><header class="corp-hero"></header><main class="ac">
 <section class="ac-hero"><div class="wrap">
 <div><div class="ac-kicker">ALPHAFEST · ITATIBA/SP · OFICINAS PARA EVENTOS</div>
@@ -300,6 +281,7 @@ __HISTORIA__
 __SCRIPT__</body></html>"""
     page = (pagina.replace("__JSON__", structured)
                   .replace("__LOGO__", logo_html)
+                  .replace("__CATALOGO_CSS__", catalogo_css(logo, mascotes))
                   .replace("__HISTORIA__", criae_historia_html(mascote_html))
                   .replace("__CRIAE_CANONICAL__", html.escape(CRIAE_URL, quote=True))
                   .replace("__ICON_LIVRE__", icone_3d("livre", tamanho=92))
@@ -334,3 +316,4 @@ __SCRIPT__</body></html>"""
                   .replace("__WA__", html.escape(wa, quote=True))
                   .replace("__SCRIPT__", quote_form_script(numero, "criae")))
     return _usar_cabecalho_rodape_da_home(page, shell)
+
