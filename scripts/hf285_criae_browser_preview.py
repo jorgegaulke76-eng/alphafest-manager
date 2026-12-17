@@ -18,10 +18,15 @@ HTML.write_text(criae_page("11972949533", home), encoding="utf-8")
 
 def exercise(page, *, mobile: bool):
     page.goto(HTML.resolve().as_uri(), wait_until="domcontentloaded")
-    page.get_by_role("heading", name="Criaê: personalização ao vivo para eventos").wait_for()
+    page.get_by_role("heading", name="CRIAÊ Oficinas Personalizadas").wait_for()
     assert page.locator(".ac-pacote").count() == 4
-    assert page.locator(".ac-3d-icon").count() == 10
-    assert page.locator(".ac-card .ac-3d-icon").count() == 3
+    assert page.locator(".ac-3d-icon").count() == 19
+    assert page.locator('nav.site-nav a[href="/estudio-3d/"]').count() == 1
+    assert page.locator(".ac-card .ac-3d-icon").count() == 15
+    assert page.locator("#modalidades .ac-3d-icon").count() == 3
+    assert page.locator("#pecas .ac-3d-icon").count() == 6
+    assert page.locator("#monta-leva-3d .ac-3d-icon").count() == 3
+    assert page.locator("#pacotes .ac-3d-icon").count() == 3
     assert page.locator(".ac-step .ac-3d-icon").count() == 4
     assert page.locator('link[rel="canonical"]').get_attribute("href") == "https://alphafest.com.br/criae/"
     # Capturas visuais antes do preenchimento. Cabeçalho fixo só vira estático
@@ -31,7 +36,7 @@ def exercise(page, *, mobile: bool):
     page.screenshot(path=str(OUTPUT / ("mobile.png" if mobile else "desktop.png")),
                     full_page=True, animations="disabled")
     page.locator("#criae-evento").select_option(label="Aniversário")
-    page.locator("#corp-item").select_option(label="Criaê Fun - 50 participantes")
+    page.locator("#corp-item").select_option(label="CRIAÊ Fun - 50 participantes")
     page.locator("#corp-qtd").fill("50")
     page.locator("#criae-peca").select_option(label="Camiseta")
     page.locator("#criae-modalidade").select_option(label="Cenário pré-estampado")
@@ -43,7 +48,7 @@ def exercise(page, *, mobile: bool):
     assert dest and "wa.me/5511972949533" in dest, dest
     from urllib.parse import unquote
     msg = unquote(dest)
-    for label in ("Criaê Fun - 50", "Aniversário", "Cenário pré-estampado", "Itatiba", "floresta"):
+    for label in ("CRIAÊ Fun - 50", "Aniversário", "Cenário pré-estampado", "Itatiba", "floresta"):
         assert label in msg, label
     overflow = page.evaluate("document.documentElement.scrollWidth - document.documentElement.clientWidth")
     assert overflow <= 4, f"{'mobile' if mobile else 'desktop'} horizontal overflow: {overflow}px"
