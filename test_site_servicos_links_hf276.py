@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from html.parser import HTMLParser
 import inspect
+import re
 import unittest
 
 from site_completo_service import (
@@ -87,6 +88,19 @@ class TestLinksServicosHF276(unittest.TestCase):
             "baloes_decoracao.webp", "brindes_personalizados.webp", "kits_festa.webp", "grafica_rapida.webp",
             "category:personalizados.webp", "category:papel_arroz.webp", "impressao_3d.webp"
         })
+
+    def test_estudio_3d_visivel_uma_vez_na_navegacao(self):
+        empresa = {"nome": "AlphaFest", "cidade": "Itatiba", "uf": "SP"}
+        for incluir_galeria in (False, True):
+            with self.subTest(incluir_galeria=incluir_galeria):
+                pagina = gerar_html_site_completo(
+                    [], empresa, modo_preview=False,
+                    incluir_galeria=incluir_galeria,
+                )
+                nav = re.search(r'<nav class="site-nav"[^>]*>.*?</nav>', pagina, re.S)
+                self.assertIsNotNone(nav)
+                self.assertEqual(nav.group(0).count('href="/estudio-3d/"'), 1)
+                self.assertIn('>Estúdio 3D</a>', nav.group(0))
 
     def test_gerador_usa_versao_publicada_e_mantem_css_acessivel(self):
         fonte = inspect.getsource(gerar_html_site_completo)
