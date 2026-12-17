@@ -5,6 +5,7 @@ Catálogo e da Galeria. Não faz rede nem publica; falha antes do upload.
 """
 from __future__ import annotations
 
+from html.parser import HTMLParser
 import io
 import json
 import re
@@ -41,6 +42,26 @@ CRIAE_TEXTOS_HF288 = (
     'alt="Logotipo oficial Criaê',
     'Thu e Fox',
 )
+
+
+class _LinksEstudioMenu(HTMLParser):
+    """Conta somente links reais dentro da navegação principal."""
+    def __init__(self) -> None:
+        super().__init__(convert_charrefs=True)
+        self._navs: list[bool] = []
+        self.total = 0
+
+    def handle_starttag(self, tag, attrs):
+        atributos = dict(attrs)
+        if tag == "nav":
+            self._navs.append("site-nav" in (atributos.get("class") or "").split())
+        elif tag == "a" and any(self._navs):
+            if atributos.get("href") == "/estudio-3d/":
+                self.total += 1
+
+    def handle_endtag(self, tag):
+        if tag == "nav" and self._navs:
+            self._navs.pop()
 
 
 def validar_pacote_criae_hf288(
@@ -97,6 +118,14 @@ def validar_pacote_criae_hf288(
         raise ValueError(
             "Publicação bloqueada: falta o destaque ou link para Criaê na Home."
         )
+    menu_estudio = _LinksEstudioMenu()
+    menu_estudio.feed(home)
+    menu_estudio.close()
+    if menu_estudio.total != 1:
+        raise ValueError(
+            "Publicação bloqueada: o cabeçalho precisa ter exatamente um link para o Estúdio 3D. "
+            "Atualize o Manager e prepare uma nova prévia."
+        )
     if exigir_galeria and not re.search(r'galeria|trabalhos realizados', home, re.I):
         raise ValueError(
             "Publicação bloqueada: não foi encontrada a Galeria na Home atual."
@@ -122,4 +151,5 @@ def validar_pacote_criae_hf288(
         "arquivos_gerados": len(nomes),
         "pagina_criae_bytes": len(criae.encode("utf-8")),
         "sitemap_criae": True,
+        "estudio_3d_no_menu": True,
     }
