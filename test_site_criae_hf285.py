@@ -26,8 +26,8 @@ class TestCriaeHF285(unittest.TestCase):
         page = criae_page('11972949533', '<html></html>')
         for item in ('Criaê', '/criae/', 'canonical', 'corp-form',
                      'Silhueta pré-estampada', 'Cenário pré-estampado',
-                     'Criaê Fun - 50', 'Criaê Experience - 100',
-                     'Criaê - Oficinas e Experiências Personalizadas'):
+                     'CRIAÊ Fun - 50 participantes', 'CRIAÊ Experience - 100 participantes',
+                     'CRIAÊ Oficinas Personalizadas em Itatiba | AlphaFest'):
             self.assertIn(item, page)
         self.assertNotIn('R$ 2.490', page)
         self.assertNotIn('href="javascript:', page)
@@ -62,7 +62,7 @@ class TestCriaeHF285(unittest.TestCase):
 
     def test_componentes_seguem_especialidades_alfafest(self):
         page = criae_page('11972949533', '<html></html>')
-        self.assertIn('Criaê: personalização ao vivo para eventos', page)
+        self.assertIn('<h1>CRIAÊ Oficinas Personalizadas</h1>', page)
         self.assertIn('background:#f6fbff', page)
         self.assertIn('color:#075a9c', page)
         self.assertIn('Criaê Experience', page)
@@ -74,12 +74,13 @@ class TestCriaeHF285(unittest.TestCase):
     def test_icones_3d_sem_cdn_e_sem_alterar_logos(self):
         from site_criae_3d_icons import icone_3d
         from site_criae_3d_icons import _ICONS
-        self.assertEqual(len(_ICONS), 7)
+        expected = {"livre", "contorno", "cenario", "escolha", "monte", "personalize", "leve",
+                    "bone", "necessaire", "caneca-porcelana", "caneca-polimero", "chaveiro", "blocos-3d", "cordao"}
+        self.assertEqual(set(_ICONS), expected)
         page = criae_page('11972949533', '<html></html>')
-        self.assertEqual(page.count('class="ac-3d-icon"'), 10)
-        self.assertEqual(page.count('aria-hidden="true" focusable="false"'), 10)
-        for icon in ("livre", "contorno", "cenario", "escolha",
-                     "monte", "personalize", "leve"):
+        self.assertEqual(page.count('class="ac-3d-icon"'), 19)
+        self.assertEqual(page.count('aria-hidden="true" focusable="false"'), 19)
+        for icon in sorted(expected):
             self.assertIn('ac3d-' + icon, page)
             self.assertIn('<svg', icone_3d(icon))
         self.assertNotIn('__ICON_', page)
@@ -110,7 +111,7 @@ class TestCriaeHF285(unittest.TestCase):
             page = zf.read('criae/index.html').decode('utf-8')
             self.assertIn('class="ac-hero"', page)
             self.assertIn('name="description"', page)
-            self.assertIn('Criaê Experience - 100', page)
+            self.assertIn('CRIAÊ Experience - 100 participantes', page)
         assets, _ = extrair_pacote_publico(pack)
         manifest, _ = criar_manifesto(assets)
         self.assertIn('/criae/index.html', assets)
