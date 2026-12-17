@@ -50,9 +50,9 @@ _PRODUTOS_1 = (
     ("Nécessaires", "Lembrança prática e charmosa, no mesmo estilo da ecobag.", (35,731,240,140), "#e4a400"),
 )
 _PRODUTOS_2 = (
-    ("Ecobags", "Sacolas de algodão com ótimo espaço para personalização.", (307,473,124,107), "#62b700"),
-    ("Canecas de porcelana", "Peças clássicas para experiências especiais.", (307,606,124,105), "#df197c"),
-    ("Canecas de polímero", "Opção leve e resistente, ideal para propostas específicas.", (307,741,124,111), "#8134c9"),
+    ("Ecobags", "Sacolas de algodão com ótimo espaço para personalização.", (302,462,134,121), "#62b700"),
+    ("Canecas de porcelana", "Peças clássicas para experiências especiais.", (302,601,134,118), "#df197c"),
+    ("Canecas de polímero", "Opção leve e resistente, ideal para propostas específicas.", (302,736,134,122), "#8134c9"),
 )
 _ETAPAS = (
     ("1. Escolha a peça", "Camiseta, boné, nécessaire, ecobag, caneca ou Click Conecta.", (35,414,174,140), "#df197c"),
@@ -63,7 +63,7 @@ _ETAPAS = (
 _CLICK = (
     ("1. Escolha a base", "Selecione formato, cor e estilo do chaveiro.", (30,643,197,151), "#df197c"),
     ("2. Monte as letras", "Crie nome curto, iniciais ou combinações com enfeites.", (265,647,193,148), "#078bda"),
-    ("3. Finalize", "Escolha cordão, argola ou acessório para levar pronto.", (489,637,202,158), "#35a300"),
+    ("3. Finalize", "Escolha cordão, argola ou acessório para levar pronto.", (482,623,216,174), "#35a300"),
 )
 _PACOTES = (
     ("Por produto", "Uma peça escolhida para todos os participantes.", (287,394,73,59), "#df197c"),
@@ -125,6 +125,7 @@ def catalogo_css(logo: str, mascotes: str) -> str:
 .ac .ac-art-item{display:flex;flex-direction:column;align-items:center;gap:10px;min-width:0;padding:14px 12px;background:#fff;border:1px solid #dceaf7;border-top:3px solid var(--ac-item-color);border-radius:12px;text-align:center}
 .ac .ac-art-crop{width:100%;max-width:190px;background-image:var(--ac-art);background-repeat:no-repeat;border-radius:8px;flex-shrink:0}
 .ac .ac-art-grid-4 .ac-art-crop{max-width:124px}
+.ac [data-catalogo="produtos-2"] .ac-art-crop{max-width:132px}
 .ac .ac-art-item-copy{min-width:0}
 .ac .ac-art-item h3{font-size:17px;color:#075a9c;margin:0 0 5px;line-height:1.2}
 .ac .ac-art-item p{font-size:15px;color:#456179;margin:0;line-height:1.42;overflow-wrap:anywhere}
