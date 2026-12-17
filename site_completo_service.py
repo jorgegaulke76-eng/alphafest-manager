@@ -241,11 +241,11 @@ def gerar_html_site_completo(
     if incluir_galeria:
         galeria_nav = '<button type="button" data-site-scroll="galeria">Galeria</button>'
         nav = f'''<nav class="site-nav" aria-label="Navegação principal"><div class="site-nav-in">
-          <button type="button" data-site-scroll="inicio">Início</button><button type="button" data-site-scroll="produtos">Produtos</button><button type="button" data-site-scroll="servicos">Serviços</button><button type="button" data-site-scroll="quem-somos">Quem Somos</button><button type="button" data-site-scroll="contato">Contato</button>{galeria_nav}
+          <button type="button" data-site-scroll="inicio">Início</button><button type="button" data-site-scroll="produtos">Produtos</button><button type="button" data-site-scroll="servicos">Serviços</button><a href="/estudio-3d/">Estúdio 3D</a><button type="button" data-site-scroll="quem-somos">Quem Somos</button><button type="button" data-site-scroll="contato">Contato</button>{galeria_nav}
         </div></nav>'''
     else:
         nav = '''<nav class="site-nav" aria-label="Navegação principal"><div class="site-nav-in">
-          <a href="#inicio">Início</a><a href="#produtos">Produtos</a><a href="#servicos">Serviços</a><a href="#quem-somos">Quem Somos</a><a href="#contato">Contato</a>
+          <a href="#inicio">Início</a><a href="#produtos">Produtos</a><a href="#servicos">Serviços</a><a href="/estudio-3d/">Estúdio 3D</a><a href="#quem-somos">Quem Somos</a><a href="#contato">Contato</a>
         </div></nav>'''
     marcador_header = "</header>"
     pagina = pagina.replace(marcador_header, marcador_header + nav, 1)
