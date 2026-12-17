@@ -20,7 +20,7 @@ HOME_MINIMA = (
     '<!doctype html><html lang="pt-BR"><head><title>AlphaFest</title></head>'
     '<body><header class="header">AlphaFest</header>'
     '<nav class="site-nav"><div class="site-nav-in">'
-    '<a href="/">Início</a></div></nav>'
+    '<a href="/">Início</a><a href="/estudio-3d/">Estúdio 3D</a></div></nav>'
     '<main class="main" id="produtos"><h1>Catálogo</h1>'
     '<div id="galeria">Galeria AlphaFest</div></main></body></html>'
 )
@@ -44,6 +44,7 @@ class TestCriaeGateHF288(unittest.TestCase):
         )
         self.assertTrue(resumo["ok"])
         self.assertTrue(resumo["sitemap_criae"])
+        self.assertTrue(resumo["estudio_3d_no_menu"])
         self.assertEqual(resumo["produtos_snapshot"], 1)
         self.assertGreaterEqual(resumo["arquivos_gerados"], len(PAGINAS_OBRIGATORIAS_HF288))
 
@@ -96,6 +97,20 @@ class TestCriaeGateHF288(unittest.TestCase):
         ))
         with self.assertRaisesRegex(ValueError, "Home"):
             validar_pacote_criae_hf288(broken, total_produtos=1)
+
+    def test_estudio_3d_precisa_de_um_link_real_no_menu(self):
+        link = '<a href="/estudio-3d/">Estúdio 3D</a>'.encode("utf-8")
+        for nome, transformacao in (
+            ("ausente", lambda x: x.replace(link, b"")),
+            ("duplicado", lambda x: x.replace(link, link + link)),
+            ("fora do menu", lambda x: x.replace(link, b"").replace(
+                b"</nav>", b"</nav>" + link, 1)),
+            ("comentado", lambda x: x.replace(link, b"<!--" + link + b"-->")),
+        ):
+            with self.subTest(caso=nome):
+                broken = self._modificar("index.html", transformacao)
+                with self.assertRaisesRegex(ValueError, "cabeçalho.*Estúdio 3D"):
+                    validar_pacote_criae_hf288(broken, total_produtos=1)
 
     def test_sem_galeria_bloqueia_quando_esperada(self):
         broken = self._modificar("index.html", lambda x: x.replace(
