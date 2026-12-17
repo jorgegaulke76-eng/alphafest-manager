@@ -78,8 +78,8 @@ class TestCriaeHF285(unittest.TestCase):
                     "bone", "necessaire", "caneca-porcelana", "caneca-polimero", "chaveiro", "blocos-3d", "cordao"}
         self.assertEqual(set(_ICONS), expected)
         page = criae_page('11972949533', '<html></html>')
-        self.assertEqual(page.count('class="ac-3d-icon"'), 19)
-        self.assertEqual(page.count('aria-hidden="true" focusable="false"'), 19)
+        self.assertEqual(page.count('class="ac-3d-icon"'), 22)
+        self.assertEqual(page.count('aria-hidden="true" focusable="false"'), 22)
         for icon in sorted(expected):
             self.assertIn('ac3d-' + icon, page)
             self.assertIn('<svg', icone_3d(icon))
