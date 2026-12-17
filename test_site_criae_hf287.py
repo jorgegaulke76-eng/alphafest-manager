@@ -37,7 +37,7 @@ class CriaeStoryHF287(unittest.TestCase):
         self.assertNotIn("scaleX(-1)", self.page)
 
     def test_svg_ids_exclusivos_ao_repetir_icons_3d(self):
-        self.assertEqual(self.page.count('class="ac-3d-icon"'), 10)
+        self.assertEqual(self.page.count('class="ac-3d-icon"'), 22)
         ids = re.findall(r'<(?:linearGradient|filter) id="([^"]+)"', self.page)
         self.assertEqual(len(ids), len(set(ids)), "Gradientes SVG devem ter IDs distintos")
         self.assertIn('ac3d-livre-historia-livre-silver', self.page)
