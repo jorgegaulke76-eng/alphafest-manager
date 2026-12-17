@@ -30,6 +30,22 @@ def exercise(page, *, mobile: bool):
     assert page.locator("#pacotes .ac-3d-icon").count() == 3
     assert page.locator(".ac-step .ac-3d-icon").count() == 4
     assert page.locator('link[rel="canonical"]').get_attribute("href") == "https://alphafest.com.br/criae/"
+    # Catálogo horizontal: sete painéis e 20 ilustrações dos originais.
+    panels = page.locator(".ac-art-paisagem")
+    assert panels.count() == 7
+    assert page.locator(".ac-art-crop").count() == 20
+    for panel in panels.all():
+        box = panel.bounding_box()
+        assert box and box["width"] <= page.viewport_size["width"], box
+        if not mobile:
+            assert box["width"] > box["height"], (panel.get_attribute("data-catalogo"), box)
+        assert panel.evaluate("(el) => el.scrollWidth <= el.clientWidth + 1")
+    prod1 = page.locator('[data-catalogo="produtos-1"]')
+    prod2 = page.locator('[data-catalogo="produtos-2"]')
+    assert prod2.bounding_box()["y"] > prod1.bounding_box()["y"] + prod1.bounding_box()["height"]
+    assert abs(prod1.bounding_box()["width"] - prod2.bounding_box()["width"]) < 2
+    for panel in (prod1, prod2):
+        panel.screenshot(path=str(OUTPUT / (panel.get_attribute("data-catalogo") + ("-mobile.png" if mobile else "-desktop.png"))))
     # Capturas visuais antes do preenchimento. Cabeçalho fixo só vira estático
     # no navegador de teste para evitar o deslocamento do screenshot full-page.
     page.add_style_tag(content=".header,.site-nav{position:static!important;top:auto!important}")
