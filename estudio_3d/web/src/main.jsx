@@ -58,7 +58,7 @@ function Dialog({title,onClose,children}){
   </dialog>;
 }
 
-function SignIn({initial,onClose,onSuccess}){
+function SignIn({initial,onClose,onSuccess,onForgot}){
   const [mode,setMode]=useState(initial);
   const [busy,setBusy]=useState(false);
   const [error,setError]=useState('');
@@ -80,10 +80,41 @@ function SignIn({initial,onClose,onSuccess}){
       {mode==='register'&&<p className="field-hint">Use pelo menos 10 caracteres.</p>}
       {error&&<p className="form-error" role="alert">{error}</p>}
       <button type="submit" className="button primary" disabled={busy}>{busy&&<LoaderCircle size={17} className="spin"/>}{mode==='register'?'Criar conta':'Entrar'}</button>
+      {mode==='login'&&<button className="text-button" type="button" onClick={onForgot}>Esqueci minha senha</button>}
       <button className="text-button" type="button" onClick={()=>{setMode(mode==='register'?'login':'register');setError('');}}>
         {mode==='register'?'Já tenho conta':'Criar uma conta'}
       </button>
     </form>
+  </Dialog>;
+}
+
+function PasswordRecovery({token,onClose,onDone}){
+  const [busy,setBusy]=useState(false);
+  const [error,setError]=useState('');
+  const [message,setMessage]=useState('');
+  async function submit(e){
+    e.preventDefault();setBusy(true);setError('');
+    const inputs=Object.fromEntries(new FormData(e.currentTarget));
+    try{
+      if(token){
+        await api('/account/reset-password','POST',{token,password:inputs.password});
+        onDone();setMessage('Senha redefinida. Entre com a nova senha.');
+      }else{
+        const response=await api('/account/forgot-password','POST',{email:inputs.email});
+        setMessage(response.message);
+      }
+    }catch(err){setError(err.message);}
+    finally{setBusy(false);}
+  }
+  return <Dialog title={token?'Redefinir senha':'Recuperar senha'} onClose={onClose}>
+    {message?<div className="dialog-form"><p role="status">{message}</p><button className="button primary" type="button" onClick={onClose}>Voltar ao login</button></div>:
+    <form className="dialog-form" onSubmit={submit}>
+      {token?<label className="field"><span>Nova senha</span><input name="password" type="password" autoComplete="new-password" minLength={10} maxLength={128} required/></label>:
+      <label className="field"><span>E-mail cadastrado</span><input name="email" type="email" autoComplete="email" maxLength={254} required/></label>}
+      {token&&<p className="field-hint">Use pelo menos 10 caracteres.</p>}
+      {error&&<p className="form-error" role="alert">{error}</p>}
+      <button type="submit" className="button primary" disabled={busy}>{busy&&<LoaderCircle size={17} className="spin"/>}{token?'Salvar nova senha':'Enviar link de recuperação'}</button>
+    </form>}
   </Dialog>;
 }
 
@@ -221,6 +252,14 @@ function App(){
   const [account,setAccount]=useState(null);
   const [billing,setBilling]=useState(null);
   const [auth,setAuth]=useState('');
+  const [recovery,setRecovery]=useState(()=>{
+    const token=new URLSearchParams(window.location.search).get('redefinir');
+    if(!token)return null;
+    const url=new URL(window.location.href);
+    url.searchParams.delete('redefinir');
+    window.history.replaceState({},'',url.pathname+url.search+url.hash);
+    return {token};
+  });
   const [modal,setModal]=useState(null);
   const [toast,setToast]=useState('');
   const worker=useRef(null);
@@ -383,7 +422,8 @@ function App(){
         {!integrated&&<footer className="main-footer">AlphaFest Studio 3D</footer>}
       </div>
     </div>
-    {auth&&<SignIn initial={auth} onClose={()=>setAuth('')} onSuccess={member=>{setAccount(member);setAuth('');notify('Você entrou no estúdio.');}}/>}
+    {auth&&<SignIn initial={auth} onClose={()=>setAuth('')} onSuccess={member=>{setAccount(member);setAuth('');notify('Você entrou no estúdio.');}} onForgot={()=>{setAuth('');setRecovery({token:null});}}/>}
+    {recovery&&<PasswordRecovery token={recovery.token} onClose={()=>{setRecovery(null);setAuth('login');}} onDone={()=>{setAccount(null);}}/>}
     {modal?.type==='save'&&<SaveDialog draft={draft} account={account} onClose={()=>setModal(null)} onSave={saveProject}/>}
     {modal?.type==='delete'&&<Dialog title="Excluir projeto" onClose={()=>setModal(null)}>
       <p>Excluir “{modal.project.name}” da sua biblioteca?</p>

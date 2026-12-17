@@ -26,6 +26,11 @@ db.exec(`
   CREATE TABLE IF NOT EXISTS sessions (
     token_hash TEXT PRIMARY KEY, member_id TEXT NOT NULL REFERENCES members(id) ON DELETE CASCADE, expires INTEGER NOT NULL
   );
+  CREATE TABLE IF NOT EXISTS password_resets (
+    token_hash TEXT PRIMARY KEY, member_id TEXT NOT NULL REFERENCES members(id) ON DELETE CASCADE,
+    expires INTEGER NOT NULL
+  );
+  CREATE INDEX IF NOT EXISTS password_resets_member ON password_resets(member_id);
   CREATE TABLE IF NOT EXISTS projects (
     id TEXT PRIMARY KEY, member_id TEXT NOT NULL REFERENCES members(id) ON DELETE CASCADE,
     name TEXT NOT NULL, content TEXT NOT NULL, updated TEXT NOT NULL
@@ -166,6 +171,73 @@ app.post('/api/account/login',authLimit,async(req,res)=>{
   }
   startSession(req,res,member);
 });
+const resetLimit=rateLimit({
+  windowMs:15*60*1000,limit:5,standardHeaders:'draft-8',legacyHeaders:false,
+  message:{error:'Muitas tentativas. Aguarde alguns minutos.'}
+});
+app.post('/api/account/forgot-password',resetLimit,async(req,res)=>{
+  const message='Se existir uma conta com este e-mail, enviaremos instruções para redefinir a senha.';
+  const email=emailFrom(req.body?.email);
+  if(email.length>254 || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)){
+    return res.status(400).json({error:'Informe um e-mail válido.'});
+  }
+  const member=db.prepare('SELECT id FROM members WHERE email=?').get(email);
+  if(!member)return res.json({message});
+  if(!base?.startsWith('https://') || !process.env.RESEND_API_KEY ||
+     !process.env.STUDIO_EMAIL_FROM){
+    console.error('Studio password reset: email service not configured');
+    return res.status(503).json({error:'Serviço de recuperação temporariamente indisponível.'});
+  }
+  const token=randomBytes(32).toString('hex');
+  const tokenHash=hashToken(token);
+  db.prepare('DELETE FROM password_resets WHERE member_id=? OR expires<=?').run(member.id,Date.now());
+  db.prepare('INSERT INTO password_resets VALUES (?,?,?)').run(tokenHash,member.id,Date.now()+30*60*1000);
+  const url=new URL((mountedPath || '/')+'?redefinir='+encodeURIComponent(token),base+'/').toString();
+  try{
+    const response=await fetch('https://api.resend.com/emails',{
+      method:'POST',headers:{Authorization:'Bearer '+process.env.RESEND_API_KEY,'Content-Type':'application/json'},
+      body:JSON.stringify({
+        from:process.env.STUDIO_EMAIL_FROM,to:[email],
+        subject:'Redefinir senha - AlphaFest Studio',
+        text:'Recebemos uma solicitação para redefinir sua senha. Acesse o link em até 30 minutos: '+url+
+          '\\nSe você não solicitou, ignore esta mensagem.'
+      })
+    });
+    if(!response.ok)throw new Error('Resend HTTP '+response.status);
+  }catch(error){
+    db.prepare('DELETE FROM password_resets WHERE token_hash=?').run(tokenHash);
+    console.error('Studio password reset delivery failed',error.message);
+    return res.status(503).json({error:'Não foi possível enviar o e-mail agora. Tente novamente mais tarde.'});
+  }
+  res.json({message});
+});
+app.post('/api/account/reset-password',resetLimit,async(req,res)=>{
+  const token=req.body?.token,password=req.body?.password;
+  if(typeof token!=='string' || !/^[a-f0-9]{64}$/.test(token) ||
+     typeof password!=='string' || password.length<10 || password.length>128){
+    return res.status(400).json({error:'Link inválido ou senha fora do limite de 10 a 128 caracteres.'});
+  }
+  const tokenHash=hashToken(token);
+  const record=db.prepare('SELECT member_id FROM password_resets WHERE token_hash=? AND expires>?')
+    .get(tokenHash,Date.now());
+  if(!record)return res.status(400).json({error:'Link inválido ou expirado. Solicite outro.'});
+  const encrypted=await newPassword(password);
+  db.exec('BEGIN IMMEDIATE');
+  try{
+    const consumed=db.prepare('DELETE FROM password_resets WHERE token_hash=? AND expires>?')
+      .run(tokenHash,Date.now());
+    if(!consumed.changes)throw new Error('Reset token already consumed');
+    db.prepare('UPDATE members SET password=? WHERE id=?').run(encrypted,record.member_id);
+    db.prepare('DELETE FROM sessions WHERE member_id=?').run(record.member_id);
+    db.prepare('DELETE FROM password_resets WHERE member_id=?').run(record.member_id);
+    db.exec('COMMIT');
+  }catch(error){
+    db.exec('ROLLBACK');
+    return res.status(400).json({error:'Link inválido ou expirado. Solicite outro.'});
+  }
+  res.clearCookie(sessionCookie,cookieOptions).json({ok:true});
+});
+
 app.post('/api/account/logout',(req,res)=>{
   if(req.sessionHash) db.prepare('DELETE FROM sessions WHERE token_hash=?').run(req.sessionHash);
   res.clearCookie(sessionCookie,cookieOptions).json({ok:true});
