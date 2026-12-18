@@ -7,6 +7,7 @@ import mercadoPago, { addMonthsClamped } from '../mercado-pago.mjs';
 import planos from '../planos.mjs';
 import api from '../api.mjs';
 import {browserRequest,identify,channel,cleanMetrics} from '../metricas.mjs';
+import {ejector,buildEjector,flower} from '../ejetor.mjs';
 import central from '../central.mjs';
 
 const schema = await readFile(new URL('./schema.sql', import.meta.url), 'utf8');
@@ -499,10 +500,10 @@ test('cadastro, confirmação e login voltam à escolha sem criar pedido nem cob
   assert.equal(db.prepare('SELECT COUNT(*) n FROM studio_mp_checkout_intents').get().n,0);
 });
 
-function projectSetup(t){
+function projectSetup(t,generator='cortador-carimbo'){
  const f=fixture(t);
  f.enable();
- const project={id:crypto.randomUUID(),generator:'cortador-carimbo',paths:[[[0,0],[1,1],[0,1]]],example:false};
+ const project={id:crypto.randomUUID(),generator,paths:[[[0,0],[1,1],[0,1]]],example:false};
  const fields={plan:'project',project_id:project.id,artwork_hash:sha(JSON.stringify([project.generator,project.paths,false]))};
  const order={id:'ORDPROJECT12345',status:'created',user_id:seller,currency:'BRL',total_amount:'9.90',integration_data:{application_id:application}};
  const payment={id:'PAYPROJ123456',status:'processed',status_detail:'accredited',amount:'9.90',paid_amount:'9.90'};
@@ -702,4 +703,38 @@ test('origem da contratação, aprovação avulsa, reentrega do webhook, reembol
  payment.status='refunded';
  await notify();
  assert.deepEqual([counts().attempts,counts().converted,counts().revenue_cents],[1,0,0]);
+});
+
+test('ejetor mantém a autorização do avulso restrita ao gerador, arte e projeto contratados',async t=>{
+ const {open,fields,project,env,approve,notify,db}=projectSetup(t,ejector.id);
+ open();
+ const send=async (generator=ejector.id,id=project.id)=>api.fetch(new Request(host+studioApi+'/export/file',{
+  method:'POST',headers:{origin:host,'content-type':'application/json',...cookieHeaders('buyer')},
+  body:JSON.stringify({kind:'3mf',filename:'ejetor.3mf',project:{...project,generator,id},
+   parts:ejector.parts.map(({id})=>({id,positions:[0,0,0,10,0,0,0,10,0,0,0,10],indices:[0,2,1,0,1,3,1,2,3,2,0,3]}))})
+ }),env);
+ assert.equal((await send()).status,403);
+ assert.equal((await form('/checkout',env,fields)).status,303);
+ assert.equal((await send()).status,403);
+ approve();await notify();
+ const result=await send();
+ assert.equal(result.status,200);
+ assert.equal(result.headers.get('content-type'),'model/3mf');
+ assert.equal((await send('cortador-carimbo')).status,403);
+ assert.equal((await send('outro')).status,403);
+ assert.equal((await send(ejector.id,crypto.randomUUID())).status,403);
+ assert.equal((await send()).status,200);
+ db.exec('UPDATE studio_mp_project_orders SET starts_at=unixepoch()-86400,ends_at=unixepoch()');
+ assert.equal((await send()).status,403);
+ assert.equal(await access(env,'lifetime'),true);
+});
+
+test('ejetor usa três peças, exemplo estável e rejeita medidas incompatíveis antes de gerar',()=>{
+ const model=flower();
+ assert.equal(model.paths.length,9);
+ assert.deepEqual(model,flower());
+ assert.deepEqual(ejector.parts.map(x=>x.id),['cortador','carimbo','haste']);
+ for(const bad of [{fit:1},{size:0},{clearance:.65,inset:.8},{tip:.2},{wallHeight:80},{relief:Infinity}]){
+  assert.throws(()=>buildEjector({},{...model,settings:{...ejector.defaults,...bad}}),/ejetor|margem/);
+ }
 });

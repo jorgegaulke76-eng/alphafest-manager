@@ -49,3 +49,11 @@ O navegador recebe um identificador aleatório do Estúdio por 30 dias. O servid
 Ao mudar a versão do editor, confira também os marcadores de `measureModels`. Simule abertura sem geração manual e duas gerações válidas do mesmo projeto. Espere respectivamente zero e duas gerações com um só projeto. Uma falha de medição não pode bloquear a geração, o cadastro ou uma compra.
 
 As vendas comerciais usam somente pagamentos verificados do Mercado Pago da conta nova. Os recebimentos são datados pela confirmação no servidor e desconsideram estornos. A primeira cobrança e as renovações são separadas pelo primeiro período pago por referência. O Pix interno tem uma exclusão específica por plano e par de horários, sem edição do pagamento ou dos direitos de acesso. Os históricos de testes e da Stripe continuam no bloco administrativo.
+
+## Ejetor de brigadeiro
+
+Publique também `ejetor.mjs` com o editor. O endereço `/estudio-3d/?produto=ejetor` abre o exemplo de flor de 30 mm. O código adiciona um gerador ao módulo de geometria do próprio Estúdio. A referência do projeto e o hash da arte incluem o gerador. A troca de ferramenta mantém rascunhos separados.
+
+Ao atualizar os pacotes do editor ou do motor de modelagem, confira os marcadores de `ejectorEditor` e `ejectorWorker`. Teste o conjunto anterior, o novo exemplo e o envio de uma arte assimétrica com vazado. Salve e reabra cada projeto. Verifique a autorização pelo avulso, a prévia e as exportações em 3MF, ZIP e STL.
+
+O cortador tem guia de 3,2 mm, o êmbolo tem base de 5 mm e a haste tem raio de 4 mm. O avanço máximo deixa a superfície de apoio 0,6 mm além da lâmina. Valide o curso retraído, intermediário e estendido e as malhas fechadas antes da publicação. A folga lateral controla o deslizamento e a folga do pino controla o encaixe quadrado. A impressão e o ajuste físico dependem da calibração. A geração digital não certifica a segurança para contato com alimentos.

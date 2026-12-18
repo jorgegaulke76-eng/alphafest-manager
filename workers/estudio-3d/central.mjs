@@ -36,6 +36,8 @@ function help(req){
  const questions=[
  ['O que é o Estúdio 3D AlphaFest?','É uma ferramenta online para criar e personalizar modelos disponíveis no editor, com acesso direto pelo navegador.'],
  ['Posso experimentar gratuitamente?','Você pode acessar o Estúdio e conhecer a interface. Os downloads dos arquivos dependem de um plano habilitado.'],
+ ['Como faço um ejetor de brigadeiro?','No editor, escolha Ejetor de brigadeiro e envie uma arte com contorno definido. Ajuste o tamanho do aplique e a altura da marca. Clique em Gerar modelos. Confira o cortador, o êmbolo e a haste na prévia. Veja as instruções em Montagem e uso. Faça um teste de encaixe antes de usar.'],
+ ['Como montar o ejetor?','Passe a haste pela guia do cortador e encaixe o pino quadrado no verso do êmbolo. Puxe a haste antes de cortar. Pressione para marcar e soltar o aplique. A folga por lado regula o deslizamento, e a folga do pino regula a fixação. Para contato com alimentos, use um processo e material adequados.'],
  ['Quais arquivos posso baixar?','O plano Studio permite baixar peças em STL, todos os STLs em ZIP e o projeto em 3MF.'],
  ['O arquivo 3MF é oferecido?','Sim. Entre com a conta que tem acesso Studio, gere os modelos e selecione Baixar arquivos e depois Baixar projeto em 3MF.'],
  ['Como uso o projeto avulso?','Salve o projeto no editor antes da compra. Em Planos, escolha Avulso, entre na sua conta e selecione a arte salva. Após a aprovação, abra Meus projetos no mesmo navegador. Por 24 horas você pode ajustar medidas e configurações e baixar novamente em STL, ZIP e 3MF. A licença vale para a arte escolhida. Não apague os dados do navegador.'],

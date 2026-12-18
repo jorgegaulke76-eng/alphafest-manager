@@ -483,7 +483,7 @@ async function afExportFile(req,env){
  let data;try{data=await afReadBounded(req,AF_MAX_EXPORT_BODY)}catch(e){return afApiError(e?.message==='too_large'?'Arquivo muito grande':'Dados inválidos',e?.message==='too_large'?413:400)}
  if(scoped){
   const project=data?.project;
-  if(typeof project?.id!=='string'||project.id.length!==36||project.generator!=='cortador-carimbo'||
+  if(typeof project?.id!=='string'||project.id.length!==36||!['cortador-carimbo','ejetor-brigadeiro'].includes(project.generator)||
      !Array.isArray(project.paths)||!project.paths.length||typeof project.example!=='boolean')return afApiError('Abra o projeto contratado.',403);
   const hash=await digest(JSON.stringify([project.generator,project.paths,project.example]));
   const allowed=await env.STUDIO_DB.prepare('SELECT 1 FROM studio_mp_project_access WHERE user_id=? AND project_id=? AND artwork_hash=?').bind(u.id,project.id,hash).first();
