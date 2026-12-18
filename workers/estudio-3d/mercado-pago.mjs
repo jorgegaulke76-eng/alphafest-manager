@@ -242,7 +242,7 @@ async function initiateCheckout(req,env){
    const result=await getSubscription(env,open.provider_subscription_id,seller);
    if(result.status)return json({error:"existing_checkout_requires_review"},409);
    if(result.sub.status==='cancelled'){
-    await env.STUDIO_DB.batch([subscriptionWrite(env.STUDIO_DB,open,result.sub),env.STUDIO_DB.prepare("UPDATE studio_mp_checkout_intents SET status='completed' WHERE reference=? AND status IN ('created','review')").bind(open.reference)]);
+    await syncSubscription(env.STUDIO_DB,open,result.sub);
    }else if(result.sub.status==="pending"&&open.plan===plan&&open.status==="created"&&open.expires_at>now()){
     const target=safeCheckout(result.sub.init_point,result.sub.id,plan);
     if(target)return checkoutRedirect(target);
@@ -365,6 +365,17 @@ function subscriptionWrite(db,row,sub,end=null){
  cancel_at_period_end=CASE WHEN studio_mp_subscriptions.provider_status='cancelled' OR excluded.provider_status='cancelled' THEN 1 ELSE excluded.cancel_at_period_end END,updated_at=CURRENT_TIMESTAMP
  WHERE studio_mp_subscriptions.user_id=excluded.user_id AND studio_mp_subscriptions.plan=excluded.plan AND studio_mp_subscriptions.live_mode=1`).bind(sub.id,row.user_id,row.plan,sub.status,end==null?null:iso(end),sub.status==="cancelled"?1:0);
 }
+async function syncSubscription(db,row,sub){
+ const writes=[subscriptionWrite(db,row,sub)];
+ // Close the checkout only on a verified cancellation. Keep any paid period
+ // and the provider link so that subsequent invoice and refund events still work.
+ if(sub.status==="cancelled"){
+  writes.push(db.prepare(`UPDATE studio_mp_checkout_intents SET status='completed'
+   WHERE reference=? AND user_id=? AND provider_subscription_id=? AND status IN ('created','review')`
+  ).bind(row.reference,row.user_id,sub.id));
+ }
+ await db.batch(writes);
+}
 function paymentStatements(db,row,proof,sub=null){
  const id=proof.payment,inv=proof.invoice||null;
  if(!id||(!proof.approved&&!proof.terminal)||proof.approved&&(!proof.start||!proof.end||proof.end<=proof.start))throw Error("unverified_receipt");
@@ -458,7 +469,7 @@ async function getSubscription(env,id,seller){
 }
 async function settleSubscription(env,id,seller){
  const x=await getSubscription(env,id,seller);if(x.status)return x.status;
- await env.STUDIO_DB.batch([subscriptionWrite(env.STUDIO_DB,x.row,x.sub)]);
+ await syncSubscription(env.STUDIO_DB,x.row,x.sub);
  return "verified";
 }
 async function settleInvoice(env,id,seller){
@@ -468,7 +479,7 @@ async function settleInvoice(env,id,seller){
  const bill=b.data;if(paymentId(bill.id)!==id||!resource(bill.preapproval_id))return "review";
  const x=await getSubscription(env,bill.preapproval_id,seller);if(x.status)return x.status;
  const pid=paymentId(bill.payment?.id);
- if(!pid){await env.STUDIO_DB.batch([subscriptionWrite(env.STUDIO_DB,x.row,x.sub)]);return "verified"}
+ if(!pid){await syncSubscription(env.STUDIO_DB,x.row,x.sub);return "verified"}
  const tx=await api(env,"/v1/payments/"+pid);if(!tx.ok)return "failed";
  const p=invoiceProof(bill,x.sub,tx.data,x.row,seller);
  if(!p.linked||!p.value||!p.invoice)return "review";
@@ -532,7 +543,7 @@ async function cancelSubscription(req,env){
   }catch{return json({error:"cancellation_not_confirmed"},502)}finally{clearTimeout(timer)}
  }
  if(sub.id!==id||sub.status!=="cancelled"||!subscriptionIdentity(sub,row,String(me.data.id)))return json({error:"cancellation_not_confirmed"},502);
- await env.STUDIO_DB.batch([subscriptionWrite(env.STUDIO_DB,row,sub),env.STUDIO_DB.prepare("UPDATE studio_mp_checkout_intents SET status='completed' WHERE reference=? AND status IN ('created','review','completed')").bind(row.reference)]);
+ await syncSubscription(env.STUDIO_DB,row,sub);
  return new Response(null,{status:303,headers:{location:HOST+"/estudio-3d/pagamentos/planos/?retorno=mp_cancelado","cache-control":"no-store","referrer-policy":"no-referrer"}});
 }
 

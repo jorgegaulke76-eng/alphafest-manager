@@ -314,6 +314,32 @@ for (const [plan,amount,months] of [['monthly',39.90,1],['annual',399,12]]) {
   });
 }
 
+test('cancelamento no provedor antes da primeira cobrança encerra a pendência sem conceder acesso',async t=>{
+  const {db,env,remote,enable}=fixture(t);enable();
+  const id='sub_abandonada';
+  let subscription;
+  remote.set('/preapproval',opts=>{
+    const p=JSON.parse(opts.body);
+    subscription={id,application_id:application,collector_id:seller,external_reference:p.external_reference,
+      auto_recurring:p.auto_recurring,status:'pending',
+      init_point:'https://www.mercadopago.com/subscriptions/checkout?preapproval_id='+id};
+    remote.set('/preapproval/'+id,subscription);
+    return Response.json(subscription,{status:201});
+  });
+  assert.equal((await form('/checkout',env,{plan:'monthly'})).status,303);
+  // The local deadline and an unconfirmed notification cannot close the provider checkout.
+  db.exec("UPDATE studio_mp_checkout_intents SET created_at=unixepoch('now')-86401,expires_at=unixepoch('now')-1");
+  const page=async()=>await (await get(planos,plans,env,'buyer')).text();
+  await notice(env,'subscription_preapproval',id,{status:'cancelled'});
+  assert.doesNotMatch(await page(),/Contratar Semanal/);
+  subscription.status='cancelled';
+  for(let i=0;i<2;i++)assert.equal((await notice(env,'subscription_preapproval',id)).status,200);
+  assert.equal(await access(env,'buyer'),false);
+  assert.equal(db.prepare("SELECT count(*) AS n FROM studio_mp_payments").get().n,0);
+  assert.equal(db.prepare("SELECT count(*) AS n FROM studio_mp_checkout_intents WHERE status IN ('pending','created','review')").get().n,0);
+  assert.match(await page(),/Contratar Semanal · Mercado Pago/);
+});
+
 test('3MF exige sessão válida e origem autorizada; gera pacote com todos os objetos',async t=>{
   const {env,db}=fixture(t);
   assert.equal((await exportFile(env)).status,401);
