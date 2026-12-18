@@ -124,3 +124,15 @@ CREATE TABLE studio_export_rate(day TEXT NOT NULL,user_id TEXT NOT NULL REFERENC
 CREATE TABLE studio_export_deliveries(day TEXT NOT NULL,format TEXT NOT NULL CHECK(format IN ('stl','zip')),total INTEGER NOT NULL DEFAULT 0,PRIMARY KEY(day,format));
 
 CREATE TABLE studio_form_nonces (token_hash TEXT PRIMARY KEY, client_hash TEXT NOT NULL, expires_at INTEGER NOT NULL, used_at INTEGER);
+
+CREATE TABLE studio_usage_daily(day TEXT NOT NULL,event_type TEXT NOT NULL CHECK(event_type IN ('studio_visit','help_visit')),total INTEGER NOT NULL DEFAULT 0,PRIMARY KEY(day,event_type));
+
+CREATE TABLE studio_questions(id TEXT PRIMARY KEY,topic TEXT NOT NULL,name TEXT NOT NULL,message TEXT NOT NULL,contact TEXT,status TEXT NOT NULL DEFAULT 'new' CHECK(status IN ('new','answered')),created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,answered_at TEXT,answer_text TEXT);
+
+CREATE TABLE studio_visit_segments(day TEXT NOT NULL, segment TEXT NOT NULL CHECK(segment IN ('free','paid','lifetime')),total INTEGER NOT NULL DEFAULT 0,PRIMARY KEY(day,segment));
+
+CREATE TABLE studio_daily_members(day TEXT NOT NULL,user_id TEXT NOT NULL REFERENCES studio_users(id) ON DELETE CASCADE,segment TEXT NOT NULL CHECK(segment IN ('free','paid','lifetime')),first_seen TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,PRIMARY KEY(day,user_id));
+
+CREATE TABLE studio_editor_actions(day TEXT NOT NULL,event_type TEXT NOT NULL CHECK(event_type IN ('generate_click','export_stl_click','export_zip_click')),segment TEXT NOT NULL CHECK(segment IN ('free','paid','lifetime')),total INTEGER NOT NULL DEFAULT 0,PRIMARY KEY(day,event_type,segment));
+
+CREATE TABLE studio_qa_checks(id TEXT PRIMARY KEY,title TEXT NOT NULL,area TEXT NOT NULL CHECK(area IN ('acesso','exportacao','pagamento','reembolso','cadastro','seguranca','suporte')),environment TEXT NOT NULL CHECK(environment IN ('sandbox','producao')),result TEXT NOT NULL CHECK(result IN ('aprovado','falhou','pendente')),notes TEXT,source TEXT NOT NULL DEFAULT 'manual' CHECK(source IN ('manual','historico')),created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP);

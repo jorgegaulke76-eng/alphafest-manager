@@ -1,5 +1,4 @@
-// AlphaFest Studio 3D — API piloto isolada.
-// Somente autenticação do proprietário está habilitada. Nenhuma cobrança é criada.
+// AlphaFest Estúdio 3D — contas, permissões e exportações.
 const ROOT='/estudio-3d/api';
 const BASE='https://alphafest.com.br';
 const COOKIE='afstudio_session';
@@ -131,6 +130,15 @@ async function sendStudioEmail(env,mail){
  if(!res.ok){console.error('studio_resend_error',res.status);throw new Error('STUDIO_RESEND_SEND_FAILED')}
  return true;
 }
+async function publicBillingEnabled(env){
+ const row=await env.STUDIO_DB.prepare(`
+  SELECT EXISTS(SELECT 1 FROM studio_mp_merchant_config
+   WHERE application_id='3748340846476421' AND seller_id='188552618'
+   AND checkout_enabled=1 AND settlement_enabled=1)
+  OR EXISTS(SELECT 1 FROM studio_billing_config WHERE id=1 AND checkout_enabled=1) AS enabled
+ `).first();
+ return row?.enabled===1;
+}
 async function adminMailStatus(req,env){
  const u=await user(req,env);
  if(!u)return res({error:'Acesso restrito'},403);
@@ -139,7 +147,6 @@ async function adminMailStatus(req,env){
  const provider=env.STUDIO_EMAIL_PROVIDER||'cloudflare';
  const d=new Date().toLocaleDateString('en-CA',{timeZone:'America/Sao_Paulo'});
  const quota=await env.STUDIO_DB.prepare('SELECT attempts FROM studio_mail_daily WHERE day=?').bind(d).first();
- const billing=await env.STUDIO_DB.prepare('SELECT checkout_enabled FROM studio_billing_config WHERE id=1').first();
  const status={
   ok:true,
   provider,
@@ -149,7 +156,7 @@ async function adminMailStatus(req,env){
   resentEmailAttemptsToday:quota?.attempts||0,
   internalDailyCap:90,
   publicRegistrationEnabled:env.PUBLIC_REGISTRATION_ENABLED==='true',
-  publicCheckoutEnabled:billing?.checkout_enabled===1,
+  publicCheckoutEnabled:await publicBillingEnabled(env),
   note:'Nenhum segredo é mostrado. A confirmação do domínio e o teste de entrega devem ocorrer no provedor.'
  };
  if((req.headers.get('Accept')||'').includes('text/html')){
@@ -486,8 +493,10 @@ async function afExportFile(req,env){
    body=afZip(files);
   }
  }catch(e){console.error('studio-export-build-failed',String(e?.message||'unknown').slice(0,25));return afApiError('Não foi possível gerar o arquivo',400)}
- // Existing STL/ZIP counters are constrained to those two formats.
- if(kind!=='3mf')await env.STUDIO_DB.prepare("INSERT INTO studio_export_deliveries(day,format,total) VALUES(?,?,1) ON CONFLICT(day,format) DO UPDATE SET total=total+1").bind(day,kind).run();
+ const delivery=kind==='3mf'
+  ?env.STUDIO_DB.prepare("INSERT INTO studio_3mf_deliveries(day,total) VALUES(?,1) ON CONFLICT(day) DO UPDATE SET total=total+1").bind(day)
+  :env.STUDIO_DB.prepare("INSERT INTO studio_export_deliveries(day,format,total) VALUES(?,?,1) ON CONFLICT(day,format) DO UPDATE SET total=total+1").bind(day,kind);
+ await delivery.run().catch(()=>console.error('studio-export-count-failed',kind));
  return new Response(body,{status:200,headers:{'content-type':AF_EXPORT_TYPES[kind],'content-disposition':'attachment; filename="'+filename+'"','cache-control':'private, no-store','x-content-type-options':'nosniff'}});
 }
 
@@ -501,7 +510,10 @@ async function route(req,env){
   if(p===ROOT+'/auth/login'&&req.method==='POST')return passwordLogin(req,env);
   if(p===ROOT+'/auth/password'&&req.method==='POST')return updatePassword(req,env);
   if(p===ROOT+'/auth/register'&&req.method==='POST')return registerAccount(req,env);
-  if(p===ROOT+'/health'&&req.method==='GET')return res({ok:true,phase:'pilot',billingEnabled:false});
+  if(p===ROOT+'/health'&&req.method==='GET'){
+   const billingEnabled=await publicBillingEnabled(env);
+   return res({ok:true,phase:billingEnabled?'production':'pilot',billingEnabled});
+  }
   if(p===ROOT+'/admin/mail-status'&&req.method==='GET')return adminMailStatus(req,env);
   if(p===ROOT+'/admin/mail-test'&&req.method==='POST')return adminSendTestEmail(req,env);
   if(p===ROOT+'/auth/request'&&req.method==='POST')return login(req,env);
@@ -511,9 +523,18 @@ async function route(req,env){
   if(p===ROOT+'/session'&&req.method==='GET'){const u=await user(req,env);return res({account:u?{email:u.email,plan:plan(u),lifetime:u.access_level==='lifetime'&&!u.revoked_at,name:u.display_name||null,sessionStartedAt:u.session_started_at}:null})}
   if(p===ROOT+'/export/self-test'&&req.method==='GET'){const testUser=await user(req,env);if(!testUser||plan(testUser)!=='studio')return res({error:'Acesso restrito'},403);const p={positions:[0,0,0,10,0,0,0,10,0],indices:[0,1,2]};const stl=afMeshStl(p),zip=afZip([{name:'triangulo.stl',bytes:stl}]);const dv=new DataView(zip.buffer);return res({ok:true,stl_bytes:stl.length,stl_triangles:new DataView(stl.buffer).getUint32(80,true),zip_bytes:zip.length,zip_signature:dv.getUint32(0,true),zip_end_signature:dv.getUint32(zip.length-22,true),access_control:'server-checked'});}
   if(p===ROOT+'/export/file'&&req.method==='POST')return afExportFile(req,env);
-  if(p===ROOT+'/access'&&req.method==='GET'){const u=await user(req,env);const entitled=!!u&&plan(u)==='studio';return res({canExport:entitled,entitled,phase:'pilot',exportImplemented:entitled,formats:['stl','zip','3mf'],native3mf:true})}
-  if(p===ROOT+'/billing/plans'&&req.method==='GET')return res({enabled:false,amounts:{month:3990,year:39900}});
-  if((p===ROOT+'/billing/checkout'||p===ROOT+'/billing/portal')&&req.method==='POST')return res({error:'Assinaturas ainda em homologação'},503);
+  if(p===ROOT+'/access'&&req.method==='GET'){
+   const u=await user(req,env);
+   const entitled=!!u&&plan(u)==='studio';
+   const phase=await publicBillingEnabled(env)?'production':'pilot';
+   return res({canExport:entitled,entitled,phase,exportImplemented:entitled,formats:['stl','zip','3mf'],native3mf:true});
+  }
+  if(p===ROOT+'/billing/plans'&&req.method==='GET')return res({enabled:await publicBillingEnabled(env),amounts:{week:1490,month:3990,year:39900}});
+  if((p===ROOT+'/billing/checkout'||p===ROOT+'/billing/portal')&&req.method==='POST'){
+   if(!allowed(req))return res({error:'Origem inválida'},403);
+   if(p.endsWith('/checkout')&&!await publicBillingEnabled(env))return res({error:'Assinaturas ainda em homologação'},503);
+   return res({url:BASE+'/estudio-3d/pagamentos/planos/'});
+  }
   if(p===ROOT+'/stripe/webhook'&&req.method==='POST')return res({error:'Webhook não configurado'},503);
   if(p===ROOT+'/projects'&&req.method==='GET')return res({projects:[]});
   return res({error:'Não encontrado'},404);

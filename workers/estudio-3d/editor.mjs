@@ -30,6 +30,10 @@ async function studioLogMemberVisit(request,env,day){
 }
 
 function afStudioPilotTransform(src){const a="py(rx(ct),gt+\"-\"+j+\".stl\",\"model/stl\")",b="const ct=Object.fromEntries(u.parts.map(zt=>[gt+\"-\"+zt.id+\".stl\",rx(zt)]));py(XM(ct,{level:4}),gt+\"-modelos.zip\",\"application/zip\")",c='function py(o,e,i){';if(src.split(a).length!==2||src.split(b).length!==2||src.split(c).length!==2)return null;return src.replace(c,"async function afStudioServerExport(parts,filename,mime){try{const data={kind:mime===\"model/stl\"?\"stl\":\"zip\",filename:filename,parts:parts.map(function(p){return{id:p.id,label:p.label,positions:Array.from(p.positions),indices:Array.from(p.indices)}})};const r=await fetch(\"/estudio-3d/api/export/file\",{method:\"POST\",credentials:\"same-origin\",headers:{\"Content-Type\":\"application/json\"},body:JSON.stringify(data)});if(!r.ok){const info=await r.json().catch(function(){return{}});throw Error(info.error||\"Falha na autorização ou na geração do arquivo\")}const buf=await r.arrayBuffer();py(buf,filename,mime)}catch(err){console.error(\"afstudio-server-export-failed\",err?.name||\"unknown\");window.alert(\"Não foi possível exportar: \"+String(err?.message||\"tente novamente\").slice(0,120))}}"+c).replace(a,'afStudioServerExport([ct],gt+"-"+j+".stl","model/stl")').replace(b,'afStudioServerExport(u.parts,gt+"-modelos.zip","application/zip")')}
+function connectPlanButtons(source){
+  // The embedded editor uses pushState, which skips the page's hashchange listener.
+  return source.replaceAll('xt("/planos")','window.location.assign("/estudio-3d/pagamentos/planos/")');
+}
 function addProtected3mf(source){
   const menu='className:"download-menu"},w.createElement("button",';
   const download='function py(o,e,i){';
@@ -75,7 +79,7 @@ export default {
         headers.delete('ETag');
         headers.delete('Content-Encoding');
         headers.delete('Content-Length');
-        return new Response(code.replace(needle,'canExport:false'),{status:asset.status,headers});
+        return new Response(connectPlanButtons(code.replace(needle,'canExport:false')),{status:asset.status,headers});
       }
       return asset;
     }
@@ -91,7 +95,7 @@ export default {
       if(pilot&&!authorized)return new Response('Acesso ao teste de exportação restrito',{status:403,headers:{'cache-control':'no-store','content-type':'text/plain; charset=utf-8'}});
       if(matched!==1)console.error('studio-export-module-version-mismatch',matched);
       if(matched!==1)return new Response('Versão do editor indisponível',{status:503,headers:{'content-type':'text/plain; charset=utf-8','cache-control':'no-store'}});
-      let output=src.replace(marker,authorized?'canExport:true':'canExport:false');
+      let output=connectPlanButtons(src.replace(marker,authorized?'canExport:true':'canExport:false'));
       if(pilot){output=afStudioPilotTransform(output);if(!output)return new Response('Teste de exportação indisponível',{status:503,headers:{'cache-control':'no-store'}});}
       if(authorized)output=addProtected3mf(output);
       const headers=new Headers(asset.headers);

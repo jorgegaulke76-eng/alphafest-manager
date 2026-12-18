@@ -1,4 +1,4 @@
-// AlphaFest Studio 3D — cobranca isolada. Contratacao publica permanece desligada ate validacao.
+// AlphaFest Estúdio 3D — planos, checkout e gerenciamento de assinaturas.
 const BASE='https://alphafest.com.br';
 const ROOT='/estudio-3d/pagamentos';
 const DAY=86400;
@@ -71,12 +71,20 @@ async function planPage(req,env){
   const mpForPlan=config.mpReady||pilot===plan;
   const resumable=mpForPlan&&mpOpen?.plan===plan&&mpOpen.status==='created'&&mpOpen.expires_at>now()&&!!(mpOpen.provider_order_id||mpOpen.provider_subscription_id)&&mpSubs.every(sub=>sub.provider_status==='pending');
   const blocked=!!(lifetime||mpAccess?.ends_at||period||stripeActive||(!resumable&&(mpSubs.length||mpOpen)));
-  const enabled=!blocked&&!!user&&(mpForPlan||(!pilot&&config.ready&&configured));
+  const available=mpForPlan||(!pilot&&config.ready&&configured);
   const action=mpForPlan?'/estudio-3d/mercadopago-novo/checkout':ROOT+'/checkout/';
-  return '<article class="card"><h2>'+label+'</h2><div class="price">'+price+'</div><p>'+detail+'</p>'+(
-   enabled?'<form method="post" action="'+action+'"><input type="hidden" name="plan" value="'+plan+'">'+(mpForPlan?'<input type="hidden" name="csrf" value="'+esc(checkoutCsrf)+'">':'')+'<button class="action" type="submit">'+(resumable?'Continuar pagamento':'Contratar '+label)+(mpForPlan?' · Mercado Pago':' · Stripe')+'</button></form>'
-   :'<button class="action" type="button" disabled>'+(lifetime?'Seu acesso já é vitalício':blocked?'Seu plano ou pagamento está em andamento':!user&&(config.mpReady||config.ready)?'Entre para contratar':configured?'Em preparação':'Aguardando configuração')+'</button>'
-  )+'</article>';
+  let button;
+  if(blocked||!available){
+   const reason=lifetime?'Seu acesso já é vitalício':blocked?'Seu plano ou pagamento está em andamento':'Em preparação';
+   button='<button class="action" type="button" disabled>'+reason+'</button>';
+  }else if(!user){
+   button='<a class="action" style="display:inline-block;text-decoration:none" href="/estudio-3d/conta/">Entrar para contratar '+label+'</a>';
+  }else{
+   const csrfField=mpForPlan?'<input type="hidden" name="csrf" value="'+esc(checkoutCsrf)+'">':'';
+   const caption=(resumable?'Continuar pagamento':'Contratar '+label)+(mpForPlan?' · Mercado Pago':' · Stripe');
+   button='<form method="post" action="'+action+'"><input type="hidden" name="plan" value="'+plan+'">'+csrfField+'<button class="action" type="submit">'+caption+'</button></form>';
+  }
+  return '<article class="card"><h2>'+label+'</h2><div class="price">'+price+'</div><p>'+detail+'</p>'+button+'</article>';
  }).join('');
  const lifetimeNote=lifetime?'<br><strong>Seu Studio vitalício está ativo.</strong> Você não precisa contratar nenhum plano.':'';
  const lead=user
@@ -88,6 +96,8 @@ async function planPage(req,env){
  const mpPeriod=mpAccess?.ends_at?'<p class="notice">Seu acesso Mercado Pago está válido até <strong>'+esc(new Date(mpAccess.ends_at*1000).toLocaleString('pt-BR',{timeZone:'America/Sao_Paulo'}))+'</strong> (Brasília).</p>':'';
  const mpManage=(config.mpAccessEnabled?mpSubs:[]).map(sub=>'<div class="notice"><strong>Mercado Pago · '+(sub.plan==='monthly'?'Mensal':'Anual')+'</strong><p>Cancelamento interrompe renovações futuras, preservando o período pago.</p><form method="post" action="/estudio-3d/mercadopago-novo/cancelar"><input type="hidden" name="subscription" value="'+esc(sub.provider_subscription_id)+'"><input type="hidden" name="csrf" value="'+esc(cancelCsrf)+'"><button class="action" type="submit">Cancelar renovação automática</button></form></div>').join('');
  const mpCancelled=queryStatus==='mp_cancelado'?'<p class="notice"><strong>Renovação automática cancelada.</strong> O período já pago permanece disponível.</p>':'';
+ const stripeManage=stripeActive&&user?.stripe_customer_id
+  ?'<form method="post" action="'+ROOT+'/portal/"><button class="action" type="submit">Gerenciar assinatura na Stripe</button></form>':'';
  const waiting=mpOpen&&!mpSubs.length?'<div class="notice"><p>Existe uma contratação Mercado Pago em andamento. Não inicie outra compra.</p>'+'<p>Use o botão do plano quando a opção de continuar estiver disponível. Se o pagamento já foi feito, aguarde a confirmação.</p>'+'</div>':'';
  const trial=cards.find(([plan])=>plan===pilot);
  let note='';
@@ -96,7 +106,7 @@ async function planPage(req,env){
  }else if(!config.ready&&!config.mpReady&&!pilot){
   note='<p class="notice"><strong>Assinaturas ainda em homologação.</strong> Os preços estão publicados para consulta.</p>';
  }
- return html('Planos Studio','<h1>Planos do Estúdio 3D</h1><p>Crie seus modelos gratuitamente ou escolha o acesso Studio para exportar os arquivos de impressão.</p>'+lead+statusNote+weekly+mpCancelled+mpPeriod+mpManage+waiting+note+'<div class="cards">'+items+'</div>');
+ return html('Planos Studio','<h1>Planos do Estúdio 3D</h1><p>Crie seus modelos gratuitamente ou escolha o acesso Studio para exportar os arquivos de impressão.</p>'+lead+statusNote+weekly+mpCancelled+mpPeriod+mpManage+stripeManage+waiting+note+'<div class="cards">'+items+'</div>');
 }
 async function stripe(env,path,params=null,key=null){
  const access=env.STRIPE_RESTRICTED_KEY;
@@ -278,7 +288,17 @@ export default {async fetch(req,env){
  try{
   const path=new URL(req.url).pathname;
   if((path===ROOT||path===ROOT+'/planos/'||path===ROOT+'/planos')&&req.method==='GET')return await planPage(req,env);
-  if(path===ROOT+'/health'&&req.method==='GET'){const conf=await configuration(env);return json({ok:true,billingLive:conf.ready||conf.mpReady,mercadoPagoReady:conf.mpReady,plans:Object.fromEntries(Object.entries(conf.options).map(([k,v])=>[k,{configured:!!v.stripe_price_id,enabled:!!v.active}]))})}
+  if(path===ROOT+'/health'&&req.method==='GET'){
+   const conf=await configuration(env);
+   const plans={};
+   for(const plan of ['weekly','monthly','annual']){
+    const stripe=conf.options[plan];
+    const configured=conf.mpReady||!!stripe?.stripe_price_id;
+    const enabled=conf.mpReady||(conf.ready&&configured&&stripe?.active===1);
+    plans[plan]={configured,enabled};
+   }
+   return json({ok:true,billingLive:conf.ready||conf.mpReady,mercadoPagoReady:conf.mpReady,plans});
+  }
   if(path===ROOT+'/checkout/'&&req.method==='POST')return await createCheckout(req,env);
   if(path===ROOT+'/portal/'&&req.method==='POST')return await manage(req,env);
   if(path===ROOT+'/webhook'&&req.method==='POST')return await webhook(req,env);

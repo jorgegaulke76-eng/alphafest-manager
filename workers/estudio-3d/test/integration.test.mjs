@@ -6,9 +6,11 @@ import { test } from 'node:test';
 import mercadoPago, { addMonthsClamped } from '../mercado-pago.mjs';
 import planos from '../planos.mjs';
 import api from '../api.mjs';
+import central from '../central.mjs';
 
 const schema = await readFile(new URL('./schema.sql', import.meta.url), 'utf8');
 const merchantPilot = await readFile(new URL('../migrations/001_merchant_pilot.sql', import.meta.url), 'utf8');
+const deliveries = await readFile(new URL('../migrations/002_3mf_deliveries.sql', import.meta.url), 'utf8');
 const host = 'https://alphafest.com.br';
 const mp = '/estudio-3d/mercadopago-novo';
 const plans = '/estudio-3d/pagamentos/planos/';
@@ -28,6 +30,7 @@ function fixture(t) {
   t.after(() => db.close());
   db.exec(schema);
   db.exec(merchantPilot);
+  db.exec(deliveries);
   for (const [user,token] of Object.entries(tokens)) {
     db.prepare('INSERT INTO studio_users(id,email,email_verified_at) VALUES(?,?,CURRENT_TIMESTAMP)').run(user,user+'@example.org');
     db.prepare('INSERT INTO studio_sessions(session_hash,user_id,expires_at) VALUES(?,?,?)').run(sha(token),user,current+86400);
@@ -98,6 +101,7 @@ test('venda fechada, Stripe disponível como alternativa e acesso vitalício pre
   const {env,db,enable}=fixture(t);
   assert.equal((await form('/checkout',env,{plan:'weekly'})).status,503);
   const closed=await (await get(planos,plans,env,'buyer')).text();
+  assert.equal((await (await get(api,studioApi+'/health',env)).json()).billingEnabled,false);
   const account=await (await get(api,'/estudio-3d/conta/',env,'buyer')).text();
   assert.ok(account.includes('href="'+plans+'">Ver planos do Estúdio'));
   const lifetime=await (await get(api,'/estudio-3d/conta/',env,'lifetime')).text();
@@ -108,6 +112,16 @@ test('venda fechada, Stripe disponível como alternativa e acesso vitalício pre
   db.exec('UPDATE studio_billing_config SET checkout_enabled=1');
   assert.match(await (await get(planos,plans,env,'buyer')).text(), /Contratar Semanal · Stripe/);
   enable();
+  const guest=await (await get(planos,plans,env)).text();
+  assert.equal((guest.match(/Entrar para contratar/g)||[]).length,3);
+  assert.doesNotMatch(guest,/action="[^"]*checkout/);
+  const billing=await (await get(api,studioApi+'/billing/plans',env)).json();
+  assert.deepEqual(billing,{enabled:true,amounts:{week:1490,month:3990,year:39900}});
+  const health=await (await get(planos,'/estudio-3d/pagamentos/health',env)).json();
+  assert.ok(health.mercadoPagoReady&&Object.values(health.plans).every(plan=>plan.enabled));
+  const faq=await (await get(central,'/estudio-3d/central/ajuda/',env)).text();
+  assert.match(faq,/Baixar projeto em 3MF/);
+  assert.match(faq,/Cancelar renovação automática/);
   const open=await (await get(planos,plans,env,'buyer')).text();
   assert.match(open, /Contratar Semanal · Mercado Pago/);
   assert.match(open, /Contratar Mensal · Mercado Pago/);
@@ -227,6 +241,15 @@ test('passe semanal exige confirmação oficial, é idempotente e perde acesso a
   const paidExport=await exportFile(env,'buyer');
   assert.equal(paidExport.status,200);
   assert.equal(paidExport.headers.get('content-type'),'model/3mf');
+  const reportPath='/estudio-3d/central/relatorios/';
+  assert.equal((await get(central,reportPath,env,'buyer')).status,403);
+  db.exec("INSERT INTO studio_admins(user_id) VALUES('lifetime')");
+  const report=await get(central,reportPath,env,'lifetime');
+  assert.equal(report.status,200);
+  const html=await report.text();
+  for(const key of ['Passes semanais ativos','Checkouts pagos','3MF']){
+    assert.ok(html.includes('<small>'+key+'</small><strong>1</strong>'),key);
+  }
   order.status='refunded';
   assert.equal((await notice(env,'order',id,{live_mode:true})).status,200);
   assert.equal(await access(env,'buyer'),false);
@@ -296,8 +319,10 @@ test('3MF exige sessão válida e origem autorizada; gera pacote com todos os ob
   assert.equal((await exportFile(env)).status,401);
   assert.equal((await exportFile(env,'other')).status,403);
   assert.equal((await exportFile(env,'lifetime','https://example.org')).status,403);
+  assert.equal(db.prepare('SELECT COUNT(*) AS n FROM studio_3mf_deliveries').get().n,0);
   const response=await exportFile(env,'lifetime');
   assert.equal(response.status,200);
+  assert.equal(db.prepare('SELECT total FROM studio_3mf_deliveries').get().total,1);
   assert.equal(response.headers.get('cache-control'),'private, no-store');
   assert.match(response.headers.get('content-disposition'), /projeto\.3mf/);
   const body=Buffer.from(await response.arrayBuffer());
