@@ -66,13 +66,17 @@ function page(title,body,status=200){
  return new Response(html,{status,headers:{'content-type':'text/html; charset=utf-8','cache-control':'no-store','set-cookie':csrfCookie(csrfToken),'x-afstudio-form-issued':csrfToken,'referrer-policy':'no-referrer','x-content-type-options':'nosniff','content-security-policy':"default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'"}});
 }
 
+async function activeProject(db,userId){
+ return db.prepare('SELECT ends_at FROM studio_mp_project_access WHERE user_id=? ORDER BY ends_at DESC LIMIT 1').bind(userId).first();
+}
 async function accountPage(req,env){
  const u=await user(req,env);
  if(u){
    if(selection(req))return new Response(null,{status:303,headers:{location:BASE+afterLogin(req,ACCOUNT),'cache-control':'no-store'}});
    const adminRow=await env.STUDIO_DB.prepare('SELECT 1 AS ok FROM studio_admins WHERE user_id=?').bind(u.id).first();
    const adminLinks=adminRow?'<div class="notice" style="margin:12px 0;padding:12px;border-radius:10px;background:#e8f6ff"><strong>Administração do Estúdio 3D</strong><p><a href="/estudio-3d/central/relatorios/">Relatórios</a> · <a href="/estudio-3d/central/perguntas/">Perguntas recebidas</a> · <a href="/estudio-3d/central/testes/">Testes</a> · <a href="/estudio-3d/api/admin/mail-status">Diagnóstico do e-mail</a></p></div>':'';
-   const label=u.access_level==='lifetime'&&!u.revoked_at?'Studio vitalício':u.paid?'Studio':'Grátis';
+   const project=plan(u)==='free'?await activeProject(env.STUDIO_DB,u.id):null;
+   const label=project?'Projeto avulso':u.access_level==='lifetime'&&!u.revoked_at?'Studio vitalício':u.paid?'Studio':'Grátis';
    const started=u.session_started_at?u.session_started_at+' UTC':'Não informado';
    const lifetime=u.access_level==='lifetime'&&!u.revoked_at;
    const access=u.paid&&!lifetime?await env.STUDIO_DB.prepare(
@@ -80,7 +84,7 @@ async function accountPage(req,env){
    ).bind(u.id).first():null;
    const labels={weekly:'Semanal',monthly:'Mensal',annual:'Anual'};
    const expires=access?new Date(access.ends_at*1000).toLocaleString('pt-BR',{timeZone:'America/Sao_Paulo'}):null;
-   const period=access?'<p>Mercado Pago · '+labels[access.plan]+' · Acesso até '+safe(expires)+' (Brasília)</p>':'';
+   const period=project?'<p>Mercado Pago · Projeto avulso até '+safe(new Date(project.ends_at*1000).toLocaleString('pt-BR',{timeZone:'America/Sao_Paulo'}))+' (Brasília). <a href="/estudio-3d/#projetos">Abrir meus projetos</a></p>':access?'<p>Mercado Pago · '+labels[access.plan]+' · Acesso até '+safe(expires)+' (Brasília)</p>':'';
    const plansLink=lifetime?'':'<p><a href="/estudio-3d/pagamentos/planos/">'+(u.paid?'Gerenciar plano':'Ver planos do Estúdio')+'</a></p>';
    const first=!u.password_hash;
    const recovering=!first&&Number(u.password_recovery_until||0)>unix();
@@ -468,12 +472,21 @@ async function afExportFile(req,env){
  if(!afOriginOk(req))return afApiError('Origem inválida',403);
  const u=await user(req,env);
  if(!u)return afApiError('Entre na conta para exportar',401);
- if(plan(u)!=='studio')return afApiError('Plano Studio necessário',403);
+ const scoped=plan(u)!=='studio';
+ if(scoped&&!await activeProject(env.STUDIO_DB,u.id))return afApiError('Escolha um plano ativo para exportar.',403);
  if(!String(req.headers.get('Content-Type')||'').toLowerCase().includes('application/json'))return afApiError('Formato da requisição inválido',415);
  const day=new Date().toLocaleDateString('en-CA',{timeZone:'America/Sao_Paulo'});
  const quota=await env.STUDIO_DB.prepare("INSERT INTO studio_export_rate(day,user_id,total) VALUES(?,?,1) ON CONFLICT(day,user_id) DO UPDATE SET total=total+1 WHERE total<500 RETURNING total").bind(day,u.id).first();
  if(!quota)return afApiError('Limite de segurança atingido; contate o suporte',429);
  let data;try{data=await afReadBounded(req,AF_MAX_EXPORT_BODY)}catch(e){return afApiError(e?.message==='too_large'?'Arquivo muito grande':'Dados inválidos',e?.message==='too_large'?413:400)}
+ if(scoped){
+  const project=data?.project;
+  if(typeof project?.id!=='string'||project.id.length!==36||project.generator!=='cortador-carimbo'||
+     !Array.isArray(project.paths)||!project.paths.length||typeof project.example!=='boolean')return afApiError('Abra o projeto contratado.',403);
+  const hash=await digest(JSON.stringify([project.generator,project.paths,project.example]));
+  const allowed=await env.STUDIO_DB.prepare('SELECT 1 FROM studio_mp_project_access WHERE user_id=? AND project_id=? AND artwork_hash=?').bind(u.id,project.id,hash).first();
+  if(!allowed)return afApiError('O projeto ou a arte não corresponde à compra ativa.',403);
+ }
  const kind=data?.kind,parts=data?.parts;
  if(typeof kind!=='string'||!Object.hasOwn(AF_EXPORT_TYPES,kind)||!Array.isArray(parts)||parts.length<1||parts.length>8||(kind==='stl'&&parts.length!==1))return afApiError('Modelo inválido',400);
  const filename=String(data?.filename||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
@@ -522,7 +535,7 @@ async function route(req,env){
   if(p===ROOT+'/auth/code'&&req.method==='POST')return verifyEmailCode(req,env);
   if(p===ROOT+'/auth/verify'&&(req.method==='GET'||req.method==='POST'))return verify(req,env);
   if(p===ROOT+'/auth/logout'&&req.method==='POST')return logout(req,env);
-  if(p===ROOT+'/session'&&req.method==='GET'){const u=await user(req,env);return res({account:u?{email:u.email,plan:plan(u),lifetime:u.access_level==='lifetime'&&!u.revoked_at,name:u.display_name||null,sessionStartedAt:u.session_started_at}:null})}
+  if(p===ROOT+'/session'&&req.method==='GET'){const u=await user(req,env);return res({account:u?{email:u.email,plan:plan(u),projectUntil:plan(u)==='free'?(await activeProject(env.STUDIO_DB,u.id))?.ends_at:undefined,lifetime:u.access_level==='lifetime'&&!u.revoked_at,name:u.display_name||null,sessionStartedAt:u.session_started_at}:null})}
   if(p===ROOT+'/export/self-test'&&req.method==='GET'){const testUser=await user(req,env);if(!testUser||plan(testUser)!=='studio')return res({error:'Acesso restrito'},403);const p={positions:[0,0,0,10,0,0,0,10,0],indices:[0,1,2]};const stl=afMeshStl(p),zip=afZip([{name:'triangulo.stl',bytes:stl}]);const dv=new DataView(zip.buffer);return res({ok:true,stl_bytes:stl.length,stl_triangles:new DataView(stl.buffer).getUint32(80,true),zip_bytes:zip.length,zip_signature:dv.getUint32(0,true),zip_end_signature:dv.getUint32(zip.length-22,true),access_control:'server-checked'});}
   if(p===ROOT+'/export/file'&&req.method==='POST')return afExportFile(req,env);
   if(p===ROOT+'/access'&&req.method==='GET'){
@@ -531,7 +544,10 @@ async function route(req,env){
    const phase=await publicBillingEnabled(env)?'production':'pilot';
    return res({canExport:entitled,entitled,phase,exportImplemented:entitled,formats:['stl','zip','3mf'],native3mf:true});
   }
-  if(p===ROOT+'/billing/plans'&&req.method==='GET')return res({enabled:await publicBillingEnabled(env),amounts:{week:1490,month:3990,year:39900}});
+  if(p===ROOT+'/billing/plans'&&req.method==='GET'){
+   const project=await env.STUDIO_DB.prepare("SELECT 1 FROM studio_mp_project_config p JOIN studio_mp_merchant_config m WHERE p.id=1 AND p.checkout_enabled=1 AND m.application_id='3748340846476421' AND m.seller_id='188552618' AND m.checkout_enabled=1 AND m.settlement_enabled=1").first();
+   return res({enabled:await publicBillingEnabled(env),amounts:{...(project?{project:990}:{}),week:1490,month:3990,year:39900}});
+  }
   if((p===ROOT+'/billing/checkout'||p===ROOT+'/billing/portal')&&req.method==='POST'){
    if(!allowed(req))return res({error:'Origem inválida'},403);
    if(p.endsWith('/checkout')&&!await publicBillingEnabled(env))return res({error:'Assinaturas ainda em homologação'},503);

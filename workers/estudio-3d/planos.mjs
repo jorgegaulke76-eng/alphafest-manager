@@ -14,7 +14,7 @@ const random=()=>hex(crypto.getRandomValues(new Uint8Array(18)));
 const randomLetters=(n=8)=>Array.from(crypto.getRandomValues(new Uint8Array(n)),v=>'abcdefghijklmnopqrstuvwxyz'[v%26]).join('');
 const https=x=>{try{const u=new URL(x);return u.protocol==='https:'&&(u.hostname==='alphafest.com.br'||u.hostname==='www.alphafest.com.br')}catch{return false}};
 const sameOrigin=req=>{const origin=req.headers.get('Origin'),ref=req.headers.get('Referer'),fetchSite=req.headers.get('Sec-Fetch-Site');return https(req.url)&&fetchSite!=='cross-site'&&(!origin||https(origin))&&(!ref||https(ref))&&(!!origin||!!ref||fetchSite==='same-origin')};
-function html(title,content,status=200){
+function html(title,content,status=200,nonce=''){
  const support='<p class="support"><strong>Suporte:</strong> <a target="_blank" rel="noopener noreferrer" href="https://wa.me/5511974225044">WhatsApp (11) 97422-5044</a></p>';
  const css=`<style>
  *{box-sizing:border-box}
@@ -26,7 +26,7 @@ function html(title,content,status=200){
  h2 svg{color:#0878cf;background:#eaf5ff;border-radius:10px;padding:8px;width:38px;height:38px}
  a{color:#0864ac}
  p{margin:10px 0;color:#405e7b}
- .cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin-top:24px}
+ .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(208px,100%),1fr));gap:16px;margin-top:24px}
  .card{display:flex;flex-direction:column;padding:21px 18px;background:white;border:1px solid #ccdfef;border-radius:16px;box-shadow:0 5px 18px #0057a007;scroll-margin-top:200px}
  .card.selected{border-color:#0a80db;box-shadow:0 0 0 2px #0a80db,0 6px 25px #0057a014}
  .price{font-size:30px;line-height:1.1;font-weight:800;color:#103e67;letter-spacing:-.02em;margin-top:22px}
@@ -46,11 +46,17 @@ function html(title,content,status=200){
  .support a{color:inherit}
  .notice{background:#eaf4ff;color:#124b77;margin:16px 0}
  footer{margin-top:24px}
+ .card h2{font-size:20px;gap:7px}
+ .card select{width:100%;padding:9px 4px;border:1px solid #93badd;border-radius:7px;color:inherit;background:#fff;margin:4px 0 10px;font:14px Arial}
+ .card label,.card small{font-size:13px;display:block;margin-bottom:6px}
+ .card [hidden]{display:none}
+ .card h2 svg{flex-shrink:0}
+ @media(min-width:1031px) and (max-width:1143px){.cards{grid-template-columns:repeat(3,minmax(0,1fr))}}
  @media(max-width:1030px){.cards{grid-template-columns:repeat(2,minmax(0,1fr))}}
  @media(max-width:620px){main{padding:22px 15px}h2{font-size:20px}.cards{grid-template-columns:1fr;gap:14px;margin-top:18px}.card{padding:18px;scroll-margin-top:127px}.card p{min-height:0;margin-bottom:12px}.price{margin-top:14px;font-size:27px}.card ul{margin-bottom:12px}.card li{margin-bottom:4px}}
  </style>`;
  const body='<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>'+esc(title)+' — Estúdio 3D AlphaFest</title>'+css+headerStyle+'</head><body>'+studioHeader('Planos')+'<main>'+content+'<footer>'+support+'<p class="muted">O acesso é liberado após a confirmação do pagamento pelo provedor.</p></footer></main></body></html>';
- return new Response(body,{status,headers:{'content-type':'text/html; charset=utf-8','cache-control':'private, no-store','content-security-policy':"default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; form-action 'self' https://www.mercadopago.com.br https://www.mercadopago.com https://checkout.stripe.com https://billing.stripe.com; base-uri 'none'; frame-ancestors 'none'","referrer-policy":"same-origin"}});
+ return new Response(body,{status,headers:{'content-type':'text/html; charset=utf-8','cache-control':'private, no-store','content-security-policy':"default-src 'none'; "+(nonce?"script-src 'nonce-"+nonce+"'; ":"")+"img-src 'self'; style-src 'unsafe-inline'; form-action 'self' https://www.mercadopago.com.br https://www.mercadopago.com https://checkout.stripe.com https://billing.stripe.com; base-uri 'none'; frame-ancestors 'none'","referrer-policy":"same-origin"}});
 }
 function err(title,detail,status=400){return html(title,'<h1>'+esc(title)+'</h1><p>'+esc(detail)+'</p><p><a href="'+ROOT+'/planos/">Voltar aos planos</a></p>',status)}
 function redirect(url){return new Response(null,{status:303,headers:{location:url,'cache-control':'no-store','referrer-policy':'no-referrer'}})}
@@ -60,7 +66,8 @@ async function account(req,env){
  return env.STUDIO_DB.prepare("SELECT u.id,u.email,u.display_name,u.stripe_customer_id,e.access_level,e.revoked_at,u.email_verified_at FROM studio_sessions s JOIN studio_users u ON u.id=s.user_id LEFT JOIN studio_entitlements e ON e.user_id=u.id WHERE s.session_hash=? AND s.expires_at>? AND u.email_verified_at IS NOT NULL").bind(await sha(cookie[1]),now()).first();
 }
 async function configuration(env){
- const [c,weekly,recurring,mp]=await Promise.all([
+ const [project,c,weekly,recurring,mp]=await Promise.all([
+  env.STUDIO_DB.prepare('SELECT checkout_enabled FROM studio_mp_project_config WHERE id=1').first(),
   env.STUDIO_DB.prepare('SELECT checkout_enabled,portal_configuration_id FROM studio_billing_config WHERE id=1').first(),
   env.STUDIO_DB.prepare('SELECT stripe_price_id,active FROM studio_weekly_price WHERE id=1').first(),
   env.STUDIO_DB.prepare('SELECT plan_code,stripe_price_id,active FROM studio_price_map').all(),
@@ -71,16 +78,54 @@ async function configuration(env){
  const mpReady=mp?.checkout_enabled===1&&mp?.access_enabled===1;
  // Use Stripe as the fallback when Mercado Pago public checkout is closed.
  const ready=c?.checkout_enabled===1&&!mpReady;
- return {options,ready,mpReady,mpAccessEnabled:mp?.access_enabled===1,portal:c?.portal_configuration_id||null};
+ return {options,ready,mpReady,projectReady:mpReady&&project?.checkout_enabled===1,mpAccessEnabled:mp?.access_enabled===1,portal:c?.portal_configuration_id||null};
 }
 function planIcon(code){
  const icons={
   free:'<path d="M12 2 2 7l10 5 10-5-10-5ZM2 12l10 5 10-5M2 17l10 5 10-5"/>',
+  project:'<path d="M5 3h10l4 4v14H5zM14 3v5h5M9 13h6M9 17h4"/>',
   weekly:'<path d="M4 4h16v17H4zM8 2v4m8-4v4M4 9h16m-10 5 2 2 4-4"/>',
   monthly:'<path d="M3 11a9 9 0 0 1 15-6l3 3M21 3v5h-5m5 5a9 9 0 0 1-15 6l-3-3m0 5v-5h5"/>',
   annual:'<path d="m12 2 3 6 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1Z"/>'
  };
  return '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8">'+icons[code]+'</svg>';
+}
+// Runs on the member's device. Only the saved ID and SHA-256 artwork fingerprint go to checkout.
+function chooseProject(){
+ const form=document.getElementById('af-project-form');
+ if(!form)return;
+ const select=form.querySelector('select'),button=form.querySelector('button'),create=form.querySelector('a');
+ let projects=[];
+ try{projects=JSON.parse(localStorage.getItem('alphafest-studio-projects-v1')||'[]')}catch{}
+ if(!Array.isArray(projects))return;
+ const paid=new Set(form.dataset.paid.split(','));
+ const eligible=projects.filter(p=>p?.content?.generator==='cortador-carimbo'&&Array.isArray(p.content.paths)&&p.content.paths.length&&
+  /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/.test(p.id)&&!paid.has(p.id));
+ if(!eligible.length)return;
+ for(const p of eligible)select.add(new Option(String(p.name||'Sem nome').slice(0,100),p.id));
+ select.parentElement.hidden=false;
+ create.hidden=true;
+ button.hidden=false;
+ let generation=0;
+ async function update(){
+  const attempt=++generation;
+  button.disabled=true;
+  const item=eligible.find(p=>p.id===select.value);
+  if(!item)return;
+  const {generator,paths,example}=item.content;
+  const bytes=new TextEncoder().encode(JSON.stringify([generator,paths,!!example]));
+  const hash=await crypto.subtle.digest('SHA-256',bytes);
+  if(attempt!==generation)return;
+  form.elements.artwork_hash.value=Array.from(new Uint8Array(hash),v=>v.toString(16).padStart(2,'0')).join('');
+  button.disabled=false;
+ }
+ select.onchange=update;
+ window.addEventListener('pageshow',update);
+ form.addEventListener('submit',event=>{
+  if(button.disabled||!select.value)event.preventDefault();
+  else button.disabled=true;
+ });
+ update();
 }
 async function planPage(req,env){
  const chosen=selection(req);
@@ -89,10 +134,16 @@ async function planPage(req,env){
  const csrf=async purpose=>session?sha('afstudio-mp-v1:'+purpose+':'+session):'';
  const checkoutCsrf=user?await csrf('checkout'):'',cancelCsrf=user?await csrf('cancel'):'';
 
+ const nonce=crypto.randomUUID();
+ let projects=[],projectOpen=null;
+ if(user){
+  projects=(await env.STUDIO_DB.prepare('SELECT project_id,ends_at FROM studio_mp_project_access WHERE user_id=? ORDER BY ends_at DESC').bind(user.id).all()).results;
+  projectOpen=await env.STUDIO_DB.prepare("SELECT plan,project_id,artwork_hash,provider_order_id,status,expires_at FROM studio_mp_project_orders WHERE user_id=? AND status IN ('pending','created','review') LIMIT 1").bind(user.id).first();
+ }
  let pass=null,mpAccess=null,mpSubs=[],mpOpen=null,stripeActive=null,pilot=false;
  if(user)pass=await env.STUDIO_DB.prepare("SELECT MAX(expires_at) AS expires_at FROM studio_weekly_passes WHERE user_id=? AND status='active' AND expires_at>?").bind(user.id,now()).first();
  if(user){
-  const details=await Promise.all([env.STUDIO_DB.prepare('SELECT MAX(ends_at) AS ends_at FROM studio_mp_valid_access WHERE user_id=?').bind(user.id).first(),env.STUDIO_DB.prepare("SELECT provider_subscription_id,plan,provider_status,current_period_end FROM studio_mp_subscriptions WHERE user_id=? AND live_mode=1 AND provider_status IN ('pending','authorized','paused')").bind(user.id).all(),env.STUDIO_DB.prepare("SELECT reference,provider_order_id,provider_subscription_id,plan,status,expires_at FROM studio_mp_checkout_intents WHERE user_id=? AND application_id='3748340846476421' AND seller_id='188552618' AND status IN ('pending','created','review') LIMIT 1").bind(user.id).first(),env.STUDIO_DB.prepare("SELECT stripe_subscription_id FROM studio_subscriptions WHERE user_id=? AND status IN ('active','trialing','past_due','unpaid','incomplete') LIMIT 1").bind(user.id).first()]);mpAccess=details[0];mpSubs=details[1].results||[];mpOpen=details[2];stripeActive=details[3];
+  const details=await Promise.all([env.STUDIO_DB.prepare('SELECT MAX(ends_at) AS ends_at FROM studio_mp_valid_access WHERE user_id=?').bind(user.id).first(),env.STUDIO_DB.prepare("SELECT provider_subscription_id,plan,provider_status,current_period_end FROM studio_mp_subscriptions WHERE user_id=? AND live_mode=1 AND provider_status IN ('pending','authorized','paused')").bind(user.id).all(),env.STUDIO_DB.prepare("SELECT reference,provider_order_id,provider_subscription_id,plan,status,expires_at FROM studio_mp_checkout_intents WHERE user_id=? AND application_id='3748340846476421' AND seller_id='188552618' AND status IN ('pending','created','review') LIMIT 1").bind(user.id).first(),env.STUDIO_DB.prepare("SELECT stripe_subscription_id FROM studio_subscriptions WHERE user_id=? AND status IN ('active','trialing','past_due','unpaid','incomplete') LIMIT 1").bind(user.id).first()]);mpAccess=details[0];mpSubs=details[1].results||[];mpOpen=details[2]||projectOpen;stripeActive=details[3];
  }
  if(user&&config.mpAccessEnabled&&!config.mpReady){
   const invitation=await env.STUDIO_DB.prepare(`
@@ -108,13 +159,14 @@ async function planPage(req,env){
   ['monthly','Mensal','R$ 39,90','Assinatura com renovação mensal'],
   ['annual','Anual','R$ 399,00','Assinatura com renovação anual']
  ];
+ if(config.projectReady||projectOpen||projects.length)cards.unshift(['project','Avulso','R$ 9,90','Um projeto por 24 horas, sem renovação']);
  const freeCard='<article class="card"><h2>'+planIcon('free')+'Grátis</h2><div class="price">R$ 0,00</div><p>Para criar modelos e conferir a prévia em 3D.</p><ul><li>Cortador e carimbo</li><li>Projetos neste navegador</li></ul><a class="action free-action" href="/estudio-3d/">Usar o editor</a></article>';
  const items=freeCard+cards.map(([plan,label,price,detail])=>{
   const configured=!!config.options[plan]?.stripe_price_id&&config.options[plan]?.active===1;
-  const mpForPlan=config.mpReady||pilot===plan;
+  const mpForPlan=plan==='project'?config.projectReady:config.mpReady||pilot===plan;
   const resumable=mpForPlan&&mpOpen?.plan===plan&&mpOpen.status==='created'&&mpOpen.expires_at>now()&&!!(mpOpen.provider_order_id||mpOpen.provider_subscription_id)&&mpSubs.every(sub=>sub.provider_status==='pending');
   const blocked=!!(lifetime||mpAccess?.ends_at||period||stripeActive||(!resumable&&(mpSubs.length||mpOpen)));
-  const available=mpForPlan||(!pilot&&config.ready&&configured);
+  const available=mpForPlan||(plan!=='project'&&!pilot&&config.ready&&configured);
   const action=mpForPlan?'/estudio-3d/mercadopago-novo/checkout':ROOT+'/checkout/';
   let button;
   if(blocked||!available){
@@ -125,10 +177,16 @@ async function planPage(req,env){
   }else{
    const csrfField=mpForPlan?'<input type="hidden" name="csrf" value="'+esc(checkoutCsrf)+'">':'';
    const caption=(resumable?'Continuar pagamento':'Contratar '+label)+(mpForPlan?' · Mercado Pago':' · Stripe');
-   button='<form method="post" action="'+action+'"><input type="hidden" name="plan" value="'+plan+'">'+csrfField+'<button class="action" type="submit">'+caption+'</button></form>';
+   if(plan==='project'&&!resumable){
+    const picker='<small>Salve a arte no editor e use este mesmo navegador.</small><label hidden>Escolha o projeto<select name="project_id" required><option value="">Selecione…</option></select></label><input type="hidden" name="artwork_hash"><a class="action" href="/estudio-3d/">Criar e salvar projeto</a>';
+    button='<form method="post" id="af-project-form" data-paid="'+esc(projects.map(p=>p.project_id).join(','))+'" action="'+action+'"><input type="hidden" name="plan" value="project">'+csrfField+picker+'<button class="action" type="submit" hidden disabled>Pagar R$ 9,90 · Mercado Pago</button></form>';
+   }else{
+   const resume=plan==='project'?'<input type="hidden" name="project_id" value="'+esc(projectOpen.project_id)+'"><input type="hidden" name="artwork_hash" value="'+esc(projectOpen.artwork_hash)+'">':'';
+   button='<form method="post" action="'+action+'"><input type="hidden" name="plan" value="'+plan+'">'+csrfField+resume+'<button class="action" type="submit">'+caption+'</button></form>';
+   }
   }
   const selected=chosen?.plan===plan&&!blocked&&available;
-  const benefits='<ul><li>Recursos do plano Grátis</li><li>Downloads em STL e ZIP</li><li>Projeto completo em 3MF</li></ul>';
+  const benefits=plan==='project'?'<ul><li>Uma arte salva neste navegador</li><li>Ajustes e novos downloads por 24 h após a aprovação</li><li>STL, ZIP e 3MF</li></ul>':'<ul><li>Recursos do plano Grátis</li><li>Downloads em STL e ZIP</li><li>Projeto completo em 3MF</li></ul>';
   return '<article id="'+plan+'" class="card'+(selected?' selected':'')+'"><h2>'+planIcon(plan)+label+'</h2><div class="price">'+price+'</div><p>'+detail+'</p>'+benefits+button+'</article>';
  }).join('');
  const lifetimeNote=lifetime?'<br><strong>Seu Studio vitalício está ativo.</strong> Você não precisa contratar nenhum plano.':'';
@@ -136,7 +194,7 @@ async function planPage(req,env){
   ?'<p class="notice">Conta: <strong style="overflow-wrap:anywhere">'+esc(user.email)+'</strong> · <a href="/estudio-3d/conta/sair/">Trocar de conta</a>'+lifetimeNote+'</p>'
   :config.mpReady||config.ready?'<p class="notice">Escolha um plano e entre na sua conta para continuar. Você confirma a compra '+(config.mpReady?'no Mercado Pago':'na Stripe')+'.</p>':'';
  const queryStatus=new URL(req.url).searchParams.get('retorno');
- const statusNote=queryStatus==='mp_pagamento'&&!mpAccess?.ends_at?'<p class="notice">O Mercado Pago está confirmando o pagamento. Consulte o prazo de acesso nesta página ou na sua conta.</p>':queryStatus==='pagamento'?'<p class="notice"><strong>Retorno da Stripe:</strong> seu pagamento será conferido automaticamente. O acesso Studio só será liberado após a confirmação oficial da Stripe. Consulte Minha conta para acompanhar.</p>':queryStatus==='cancelado'?'<p class="notice">A contratação foi interrompida. Confira seu extrato na Stripe se tiver alguma dúvida.</p>':'';
+ const statusNote=queryStatus==='mp_pagamento'&&!mpAccess?.ends_at&&(!projects.length||mpOpen)?'<p class="notice">O Mercado Pago está confirmando o pagamento. Consulte o prazo de acesso nesta página ou na sua conta.</p>':queryStatus==='pagamento'?'<p class="notice"><strong>Retorno da Stripe:</strong> seu pagamento será conferido automaticamente. O acesso Studio só será liberado após a confirmação oficial da Stripe. Consulte Minha conta para acompanhar.</p>':queryStatus==='cancelado'?'<p class="notice">A contratação foi interrompida. Confira seu extrato na Stripe se tiver alguma dúvida.</p>':'';
  const weekly=period?'<p class="notice">Seu passe semanal está válido até <strong>'+esc(period)+'</strong> (Brasília).</p>':'';
  const mpPeriod=mpAccess?.ends_at?'<p class="notice">Seu acesso Mercado Pago está válido até <strong>'+esc(new Date(mpAccess.ends_at*1000).toLocaleString('pt-BR',{timeZone:'America/Sao_Paulo'}))+'</strong> (Brasília).</p>':'';
  const mpManage=(config.mpAccessEnabled?mpSubs:[]).map(sub=>'<div class="notice"><strong>Mercado Pago · '+(sub.plan==='monthly'?'Mensal':'Anual')+'</strong><p>Cancelamento interrompe renovações futuras, preservando o período pago.</p><form method="post" action="/estudio-3d/mercadopago-novo/cancelar"><input type="hidden" name="subscription" value="'+esc(sub.provider_subscription_id)+'"><input type="hidden" name="csrf" value="'+esc(cancelCsrf)+'"><button class="action" type="submit">Cancelar renovação automática</button></form></div>').join('');
@@ -151,7 +209,9 @@ async function planPage(req,env){
  }else if(!config.ready&&!config.mpReady&&!pilot){
   note='<p class="notice"><strong>Assinaturas ainda em homologação.</strong> Os preços estão publicados para consulta.</p>';
  }
- return html('Planos Studio','<h1>Planos do Estúdio 3D</h1><p>Crie seus modelos grátis ou escolha um plano Studio para baixar os arquivos de impressão.</p>'+lead+statusNote+weekly+mpCancelled+mpPeriod+mpManage+stripeManage+waiting+note+'<div class="cards">'+items+'</div>');
+ const projectNote=projects.map(p=>'<p class="notice"><strong>Projeto avulso ativo</strong> até '+esc(new Date(p.ends_at*1000).toLocaleString('pt-BR',{timeZone:'America/Sao_Paulo'}))+' (Brasília). Abra a arte comprada em <a href="/estudio-3d/#projetos">Meus projetos</a> neste navegador para ajustar e baixar os arquivos.</p>').join('');
+ const script=items.includes('id="af-project-form"')?'<script nonce="'+nonce+'">('+chooseProject.toString()+')()</script>':'';
+ return html('Planos Studio','<h1>Planos do Estúdio 3D</h1><p>Crie seus modelos grátis ou escolha um plano Studio para baixar os arquivos de impressão.</p>'+lead+statusNote+projectNote+weekly+mpCancelled+mpPeriod+mpManage+stripeManage+waiting+note+'<div class="cards">'+items+'</div>'+script,200,script?nonce:'');
 }
 async function stripe(env,path,params=null,key=null){
  const access=env.STRIPE_RESTRICTED_KEY;
@@ -179,7 +239,7 @@ async function createCheckout(req,env){
  if(!price?.stripe_price_id||price.active!==1)return err('Plano indisponível','Este plano ainda está em preparação.',503);
  const prior=await env.STUDIO_DB.prepare("SELECT stripe_subscription_id FROM studio_subscriptions WHERE user_id=? AND status IN ('active','trialing','past_due','unpaid','incomplete') LIMIT 1").bind(u.id).first();
  if(prior)return err('Você já tem uma assinatura','Abra Minha conta e gerencie seu plano, evitando cobranças duplicadas.',409);
- const mpConflict=await env.STUDIO_DB.prepare("SELECT 1 AS blocked WHERE EXISTS(SELECT 1 FROM studio_mp_valid_access WHERE user_id=?) OR EXISTS(SELECT 1 FROM studio_mp_checkout_intents WHERE user_id=? AND status IN ('pending','created','review')) OR EXISTS(SELECT 1 FROM studio_mp_subscriptions WHERE user_id=? AND provider_status IN ('authorized','pending','paused'))").bind(u.id,u.id,u.id).first();
+ const mpConflict=await env.STUDIO_DB.prepare("SELECT 1 AS blocked WHERE EXISTS(SELECT 1 FROM studio_mp_project_orders WHERE user_id=? AND status IN ('pending','created','review')) OR EXISTS(SELECT 1 FROM studio_mp_valid_access WHERE user_id=?) OR EXISTS(SELECT 1 FROM studio_mp_checkout_intents WHERE user_id=? AND status IN ('pending','created','review')) OR EXISTS(SELECT 1 FROM studio_mp_subscriptions WHERE user_id=? AND provider_status IN ('authorized','pending','paused'))").bind(u.id,u.id,u.id,u.id).first();
  if(mpConflict)return err('Contratação já existente','Gerencie seu plano Mercado Pago antes de contratar outro.',409);
  const createdCustomer=await (async()=>{
   if(u.stripe_customer_id)return u.stripe_customer_id;
@@ -335,7 +395,7 @@ export default {async fetch(req,env){
   if((path===ROOT||path===ROOT+'/planos/'||path===ROOT+'/planos')&&req.method==='GET')return await planPage(req,env);
   if(path===ROOT+'/health'&&req.method==='GET'){
    const conf=await configuration(env);
-   const plans={};
+   const plans=conf.projectReady?{project:{configured:true,enabled:true}}:{};
    for(const plan of ['weekly','monthly','annual']){
     const stripe=conf.options[plan];
     const configured=conf.mpReady||!!stripe?.stripe_price_id;

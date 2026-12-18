@@ -26,4 +26,16 @@ Os Workers de editor, planos, conta e central importam `./navegacao.mjs`. Ao pub
 
 O destino de contratação é `/estudio-3d/pagamentos/planos/`. Os links antigos com `#planos` e a aba dinâmica do editor apontam para essa página. Ao atualizar o pacote do editor, confira os marcadores em `connectPlanButtons` e teste o clique em Planos a partir de Editor 3D e Meus projetos, inclusive em tela pequena.
 
-O parâmetro `plano` aceita somente `weekly`, `monthly` e `annual`. Serve para destacar a escolha após a autenticação. A criação de pedido continua dependendo do envio do formulário pelo comprador.
+O parâmetro `plano` aceita somente `project`, `weekly`, `monthly` e `annual`. Serve para destacar a escolha após a autenticação. A criação de pedido continua dependendo do envio do formulário pelo comprador.
+
+## Projeto avulso
+
+Aplique `migrations/003_project.sql` antes de atualizar os Workers. O novo registro em `studio_mp_project_config` começa com vendas desligadas. O valor 1 de `checkout_enabled` nessa tabela permite a venda quando a conta do Mercado Pago também está aberta. Voltar para 0 oculta novas compras e preserva a conciliação dos pedidos e os direitos adquiridos.
+
+O preço é R$ 9,90 por um projeto durante 24 horas a partir da aprovação, sem renovação. O checkout recebe o identificador do projeto salvo localmente e o SHA-256 da arte e do gerador. O pedido usa a API Orders da conta atual, com referência própria. A autorização em `studio_mp_project_access` não concede Studio completo. A revisão de uma compra deve conferir o vínculo com o usuário, a duração de 86.400 segundos, o identificador do pedido, a transação confirmada e a situação de estorno.
+
+O comprador deve reabrir o projeto no mesmo navegador em Meus projetos. Ajustes de medidas e parâmetros de impressão preservam a arte. Arquivos STL, ZIP e 3MF do avulso passam pela autorização do servidor a cada exportação. A API verifica o identificador e recalcula a assinatura da arte enviada. A geração da malha continua a cargo do editor no dispositivo do cliente.
+
+## Cabeçalho da loja
+
+O Worker `alphafest-navegacao` usa `site/site.mjs` como entrada, `estudio-3d/navegacao.mjs` como módulo relativo e o serviço `MAIN_SITE` vinculado a `alphafest-novo`. O catálogo permanece sob a publicação do Manager. Na zona, mantenha as regras mais específicas do Estúdio e a exceção dos recursos estáticos em `/assets/*`. Para alterações visuais, publique a mesma versão do cabeçalho na loja e nos quatro Workers do Estúdio.
