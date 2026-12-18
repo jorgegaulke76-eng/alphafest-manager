@@ -1,0 +1,81 @@
+:host {
+  display:block;
+  font-family:inherit;
+  background:transparent;
+  color:#173759;
+  --paper:#fff;
+  --page:#f6fbff;
+  --ink:#173759;
+  --sub:#456179;
+  --muted:#526e84;
+  --line:#dceaf7;
+  --soft:#eaf6ff;
+  --accent:#086cb8;
+  --accent-dark:#075a9c;
+  --green:#246b4d;
+}
+
+:focus-visible{outline-color:#075a9c;}
+.studio-integrated.app-shell{display:block;min-height:0;}
+.studio-integrated .sidebar{
+  height:auto;position:static;display:flex;flex-direction:row;align-items:center;justify-content:space-between;
+  margin:0;padding:5px 0 11px;gap:8px;background:transparent;border:0;border-bottom:1px solid var(--line);
+}
+.studio-integrated .brand{display:none;}
+.studio-integrated .sidebar nav{display:flex;gap:5px;flex-wrap:wrap;}
+.studio-integrated .sidebar nav a{display:flex;height:38px;gap:6px;padding:0 10px;color:#456179;}
+.studio-integrated .sidebar nav a span{display:inline;}
+.studio-integrated .sidebar nav a .nav-chevron{display:none;}
+.studio-integrated .sidebar nav a.active,.studio-integrated .sidebar nav a:hover{
+  background:#e7f3fd;color:#075a9c;
+}
+.studio-integrated .integrated-actions{display:flex;align-items:center;gap:4px;}
+.studio-integrated .integrated-help{display:inline-flex;align-items:center;gap:5px;white-space:nowrap;color:#075a9c;}
+.studio-integrated .integrated-help:hover{background:#eff8ff;}
+.studio-integrated .main-content{width:100%;padding:0;margin:0;}
+.studio-integrated .workspace-title{margin-top:20px;}
+.studio-integrated :is(h1,h2,h3,h4){color:#075a9c;}
+.studio-integrated :is(.tool-icon,.minor-label,.stage-label){background:#eaf5fd;color:#075a9c;}
+.studio-integrated .stage-label span{background:#1383cc;}
+.studio-integrated :is(.button.outline,.number-input input,.field select,.shape-grid button,.icon-button.bordered,
+  .preview-tabs,.download-menu,.panel,.stage-controls){border-color:#d9e9f6;}
+.studio-integrated .button.outline{color:#075a9c;}
+.studio-integrated .button.outline:hover:not(:disabled),.studio-integrated .download-menu button:hover,
+.studio-integrated .stage-controls button:hover,.studio-integrated .icon-button:hover{background:#f1f9ff;color:#075a9c;}
+.studio-integrated .button.primary{color:#fff;background:#0968af;border-color:#0968af;}
+.studio-integrated .button.primary:hover:not(:disabled){background:#075a9c;border-color:#075a9c;}
+.studio-integrated .button.primary:disabled{background:#e4f0f9;border-color:#d6e8f6;color:#456179;}
+.studio-integrated :is(.text-button,.preview-tabs .selected,.preview-tabs button:hover,
+  .settings-tabs .selected,.settings-tabs button:hover,.download-menu button){color:#075a9c;}
+.studio-integrated .shape-grid button.selected{background:#e9f5fe;border-color:#72b5e7;color:#075a9c;}
+.studio-integrated .shape-grid button:hover{border-color:#72b5e7;}
+.studio-integrated .settings-tabs button.selected{border-color:#137cc4;}
+.studio-integrated :is(.preview-tabs,.settings-tabs){background:#f5faff;}
+.studio-integrated .preview-tabs .selected{background:white;border-color:#dceaf7;}
+.studio-integrated .art-upload{background:#f7fbff;border-color:#b6d8ef;}
+.studio-integrated .art-upload:hover,.studio-integrated .art-upload.is-dragging{background:#edf8ff;border-color:#459bd5;}
+.studio-integrated .art-button{color:#1178bc;}
+.studio-integrated .model-stage{background:radial-gradient(ellipse at 48% 31%,#fbfdff 10%,#eef7ff 68%,#e7f2fc 100%);border-color:#dceaf7;}
+.studio-integrated .model-stage :is(.stage-controls button,.stage-empty){color:#456179;}
+.studio-integrated .toggle:checked{background:#086cb8;}
+.studio-integrated .range-field input{accent-color:#086cb8;}
+.studio-integrated .plan-card.studio-plan{background:linear-gradient(150deg,#eff8ff,#fff 65%);border-color:#a8d1ef;}
+.studio-integrated :is(.plan-card li svg,.billing-note){color:#075a9c;}
+.studio-integrated .project-thumb{background:#eef8ff;border-color:#dceaf7;}
+.studio-integrated .editor-panel{min-width:0;}
+.studio-integrated .preview-expanded{border-color:#99c7e9;}
+.dialog{border-color:#dceaf7;}
+.dialog h2{color:#075a9c;}
+.dialog .button.primary{background:#0968af;border-color:#0968af;}
+.dialog .text-button{color:#075a9c;}
+.toast{background:#173759;}
+@media(max-width:680px){
+  .studio-integrated .sidebar{padding:5px 0 9px;}
+  .studio-integrated .sidebar nav{gap:2px;}
+  .studio-integrated .sidebar nav a{height:36px;padding:0 7px;font-size:11px;}
+  .studio-integrated .sidebar nav a svg{width:15px;}
+  .studio-integrated .account-link{font-size:0;padding:0 7px;}
+  .studio-integrated .account-link svg{width:16px;}
+  .studio-integrated .integrated-help{width:32px;justify-content:center;padding:0;font-size:0;}
+  .studio-integrated .workspace-title{margin-top:15px;}
+}
