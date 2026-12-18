@@ -98,6 +98,11 @@ test('venda fechada, Stripe disponível como alternativa e acesso vitalício pre
   const {env,db,enable}=fixture(t);
   assert.equal((await form('/checkout',env,{plan:'weekly'})).status,503);
   const closed=await (await get(planos,plans,env,'buyer')).text();
+  const account=await (await get(api,'/estudio-3d/conta/',env,'buyer')).text();
+  assert.ok(account.includes('href="'+plans+'">Ver planos do Estúdio'));
+  const lifetime=await (await get(api,'/estudio-3d/conta/',env,'lifetime')).text();
+  assert.match(lifetime,/Studio vitalício/);
+  assert.doesNotMatch(lifetime,/Ver planos do Estúdio/);
   for(const price of ['14,90','39,90','399,00'])assert.ok(closed.includes(price));
   assert.doesNotMatch(closed, /action="[^"]*checkout/);
   db.exec('UPDATE studio_billing_config SET checkout_enabled=1');
@@ -174,6 +179,9 @@ test('pedido antigo isolado, botão privado e retorno do checkout com confirmaç
   order.user_id=seller;
   await get(mercadoPago,callback,env,'buyer');
   assert.equal(await access(env,'buyer'),true);
+  const account=await (await get(api,'/estudio-3d/conta/',env,'buyer')).text();
+  assert.match(account,/Mercado Pago · Semanal · Acesso até/);
+  assert.match(account,/Gerenciar plano/);
   await notice(env,'order',orderId,{live_mode:true});
   assert.equal(db.prepare('SELECT count(*) AS n FROM studio_mp_paid_periods').get().n,1);
   assert.equal(db.prepare("SELECT status FROM studio_mp_checkout_intents WHERE reference='legacy'").get().status,'created');
