@@ -22,3 +22,18 @@ test('preserva arquivos e redirecionamentos da loja',()=>{
   assert.equal(transform(response,'/'),response);
  }
 });
+
+test('a busca do Estúdio volta à loja sem carregar um segundo cabeçalho',async()=>{
+ const {default:editor}=await import('../estudio-3d/editor.mjs');
+ const host='https://alphafest.com.br';
+ const url=new URL(host+'/estudio-3d/buscar/');
+ url.searchParams.set('busca','  balão & fita #  ');
+ url.searchParams.set('url','https://example.net/');
+ const response=await editor.fetch(new Request(url),{});
+ assert.equal(response.status,302);
+ const dest=new URL(response.headers.get('location'));
+ assert.equal(dest.origin,host);
+ assert.equal(dest.pathname,'/');
+ assert.equal(dest.hash,'#produtos');
+ assert.deepEqual([...dest.searchParams],[['busca','balão & fita #']]);
+});

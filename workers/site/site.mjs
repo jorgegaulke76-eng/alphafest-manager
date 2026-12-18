@@ -79,6 +79,14 @@ function navigation(){
  window.addEventListener('scroll',scroll,{passive:true});
  window.addEventListener('hashchange',()=>{tracking=false;fromHash()});
  nav.querySelector('form')?.addEventListener('submit',()=>{tracking=false;activate('produtos')});
+ const term=(new URLSearchParams(location.search).get('busca')||'').trim().slice(0,120);
+ if(term){
+  history.replaceState(null,'','/#produtos');
+  window.addEventListener('DOMContentLoaded',()=>{
+   const field=nav.querySelector('input[name=busca]');
+   if(field?.form){field.value=term;field.form.requestSubmit()}
+  },{once:true});
+ }
 }
 export function transform(response,path){
  if(!response.headers.get('content-type')?.includes('text/html')||![200,404].includes(response.status))return response;

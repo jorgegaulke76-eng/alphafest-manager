@@ -49,26 +49,13 @@ export function connectPlanButtons(source){
     .replace(event,'onClick:F==="/planos"?void 0:Tt=>{Tt.preventDefault(),xt(F)}');
 }
 
-// Use the homepage's own search handler. User input is read as text in the browser,
-// never interpolated into HTML. Only the public homepage is requested upstream.
-async function searchSite(request,env){
-  const response=await env.MAIN_SITE.fetch(new Request(new URL('/',request.url)));
-  if(!response.ok||!response.headers.get('content-type')?.includes('text/html'))return response;
-  const script=`<script>(function(){
-    const term=(new URLSearchParams(location.search).get('busca')||'').trim().slice(0,120);
-    history.replaceState(null,'','/#produtos');
-    window.addEventListener('DOMContentLoaded',function(){
-      const input=document.getElementById('hf48-header-search-input');
-      if(input&&input.form){input.value=term;input.form.requestSubmit()}
-    });
-  })();</script>`;
-  const headers=new Headers(response.headers);
-  headers.set('Cache-Control','private, no-store');
-  headers.set('Referrer-Policy','no-referrer');
-  headers.set('X-Robots-Tag','noindex');
-  for(const key of ['etag','content-length','last-modified'])headers.delete(key);
-  return new HTMLRewriter().on('head',{element(el){el.prepend(script,{html:true})}})
-    .transform(new Response(response.body,{headers}));
+// Keep the catalogue and its navigation on the canonical homepage.
+function searchSite(request){
+ const from=new URL(request.url),dest=new URL('/',from);
+ const term=(from.searchParams.get('busca')||'').trim().slice(0,120);
+ if(term)dest.searchParams.set('busca',term);
+ dest.hash='produtos';
+ return new Response(null,{status:302,headers:{location:dest.href,'cache-control':'private, no-store','referrer-policy':'no-referrer'}});
 }
 // This hook runs in the existing React editor. Settings can change without changing the artwork.
 function useProjectAccess(i){
@@ -136,7 +123,7 @@ function addProtected3mf(source){
 export default {
   async fetch(request, env, ctx) {
     const {pathname}=new URL(request.url);
-    if(request.method==='GET'&&pathname==='/estudio-3d/buscar/')return searchSite(request,env);
+    if(request.method==='GET'&&pathname==='/estudio-3d/buscar/')return searchSite(request);
     if(request.method==='GET'&&['/estudio-3d/planos','/estudio-3d/planos/'].includes(pathname))
       return Response.redirect(new URL(PLANS,request.url),302);
     if(pathname.startsWith('/assets/estudio-3d/')) {
