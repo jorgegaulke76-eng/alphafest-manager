@@ -1,3 +1,4 @@
+import {studioHeader,headerStyle,selection,ACCOUNT} from './navegacao.mjs';
 // AlphaFest Estúdio 3D — planos, checkout e gerenciamento de assinaturas.
 const BASE='https://alphafest.com.br';
 const ROOT='/estudio-3d/pagamentos';
@@ -15,9 +16,41 @@ const https=x=>{try{const u=new URL(x);return u.protocol==='https:'&&(u.hostname
 const sameOrigin=req=>{const origin=req.headers.get('Origin'),ref=req.headers.get('Referer'),fetchSite=req.headers.get('Sec-Fetch-Site');return https(req.url)&&fetchSite!=='cross-site'&&(!origin||https(origin))&&(!ref||https(ref))&&(!!origin||!!ref||fetchSite==='same-origin')};
 function html(title,content,status=200){
  const support='<p class="support"><strong>Suporte:</strong> <a target="_blank" rel="noopener noreferrer" href="https://wa.me/5511974225044">WhatsApp (11) 97422-5044</a></p>';
- const css='<style>body{background:#f1f7fe;color:#173d68;font:16px system-ui,Arial;margin:0}main{max-width:1100px;margin:35px auto;padding:26px;background:white;border:1px solid #dbe8f5;border-radius:17px}h1{color:#095fad}h2{font-size:20px}a{color:#0866b8}p{line-height:1.5}.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(205px,1fr));gap:16px}.card{border:1px solid #d4e5f3;border-radius:12px;padding:18px}.card p{font-size:14px}.price{font-size:26px;font-weight:800;color:#0569b9}.action{background:#0870ca;color:white;border:0;border-radius:9px;font:700 15px system-ui;padding:12px 15px;cursor:pointer}.free-action{display:inline-block;text-decoration:none;background:#eaf4ff;color:#095fad;border:1px solid #cfe3f6}.action:disabled{background:#8aa8c1;cursor:not-allowed}.muted{color:#617b92;font-size:13px}.support{background:#e9f8f0;border-radius:10px;padding:12px}.notice{padding:12px;border-left:3px solid #8daec9;background:#f4f8fc}footer{margin-top:24px}button{margin:6px 0}form{margin-top:8px}@media(max-width:650px){main{margin:12px;padding:16px}}</style>';
- const body='<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>'+esc(title)+' — Estúdio 3D AlphaFest</title>'+css+'</head><body><main><nav><a href="/estudio-3d/">Voltar ao editor</a> &nbsp;·&nbsp; <a href="/estudio-3d/conta/">Minha conta</a></nav>'+content+'<footer>'+support+'<p class="muted">O acesso é liberado após a confirmação do pagamento pelo provedor.</p></footer></main></body></html>';
- return new Response(body,{status,headers:{'content-type':'text/html; charset=utf-8','cache-control':'private, no-store','content-security-policy':"default-src 'none'; style-src 'unsafe-inline'; form-action 'self' https://www.mercadopago.com.br https://www.mercadopago.com https://checkout.stripe.com https://billing.stripe.com; base-uri 'none'; frame-ancestors 'none'","referrer-policy":"same-origin"}});
+ const css=`<style>
+ *{box-sizing:border-box}
+ body{background:#f7fbff;color:#193d61;font:16px/1.55 Inter,Arial,Helvetica,sans-serif;margin:0}
+ main{max-width:1180px;margin:auto;padding:32px 20px 44px}
+ h1,h2{line-height:1.16;color:#075da7;margin:0}
+ h1{font-size:clamp(28px,3.4vw,40px);letter-spacing:-.025em}
+ h2{display:flex;align-items:center;gap:10px;font-size:22px}
+ h2 svg{color:#0878cf;background:#eaf5ff;border-radius:10px;padding:8px;width:38px;height:38px}
+ a{color:#0864ac}
+ p{margin:10px 0;color:#405e7b}
+ .cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin-top:24px}
+ .card{display:flex;flex-direction:column;padding:21px 18px;background:white;border:1px solid #ccdfef;border-radius:16px;box-shadow:0 5px 18px #0057a007;scroll-margin-top:200px}
+ .card.selected{border-color:#0a80db;box-shadow:0 0 0 2px #0a80db,0 6px 25px #0057a014}
+ .price{font-size:30px;line-height:1.1;font-weight:800;color:#103e67;letter-spacing:-.02em;margin-top:22px}
+ .card p{font-size:14px;margin:8px 0 18px;min-height:44px}
+ .card ul{padding:14px 0 0;border-top:1px solid #e0ebf5;list-style:none;margin:0 0 20px;font-size:14px}
+ .card li{padding-left:21px;position:relative;margin-bottom:8px}
+ .card li:before{content:"✓";position:absolute;left:0;color:#0077c9;font-weight:bold}
+ .card form,.card>.action{margin-top:auto}
+ .action{display:inline-flex;justify-content:center;align-items:center;text-align:center;background:#0671c9;color:white;border:0;border-radius:10px;font:700 14px/1.35 Inter,Arial,Helvetica,sans-serif;min-height:46px;padding:10px 12px;cursor:pointer;text-decoration:none}
+ .card .action{width:100%}
+ .free-action{background:#eaf4ff;color:#095fad;border:1px solid #cfe3f6}
+ .action:hover:not(:disabled){background:#0758a0;color:white}
+ .action:disabled{background:#eaf0f6;color:#4b647b;cursor:default}
+ .muted{color:#526d88;font-size:14px}
+ .support,.notice{padding:14px 17px;border-radius:11px;font-size:15px}
+ .support{background:#e6f7ef;color:#175438}
+ .support a{color:inherit}
+ .notice{background:#eaf4ff;color:#124b77;margin:16px 0}
+ footer{margin-top:24px}
+ @media(max-width:1030px){.cards{grid-template-columns:repeat(2,minmax(0,1fr))}}
+ @media(max-width:620px){main{padding:22px 15px}h2{font-size:20px}.cards{grid-template-columns:1fr;gap:14px;margin-top:18px}.card{padding:18px;scroll-margin-top:127px}.card p{min-height:0;margin-bottom:12px}.price{margin-top:14px;font-size:27px}.card ul{margin-bottom:12px}.card li{margin-bottom:4px}}
+ </style>`;
+ const body='<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>'+esc(title)+' — Estúdio 3D AlphaFest</title>'+css+headerStyle+'</head><body>'+studioHeader('Planos')+'<main>'+content+'<footer>'+support+'<p class="muted">O acesso é liberado após a confirmação do pagamento pelo provedor.</p></footer></main></body></html>';
+ return new Response(body,{status,headers:{'content-type':'text/html; charset=utf-8','cache-control':'private, no-store','content-security-policy':"default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; form-action 'self' https://www.mercadopago.com.br https://www.mercadopago.com https://checkout.stripe.com https://billing.stripe.com; base-uri 'none'; frame-ancestors 'none'","referrer-policy":"same-origin"}});
 }
 function err(title,detail,status=400){return html(title,'<h1>'+esc(title)+'</h1><p>'+esc(detail)+'</p><p><a href="'+ROOT+'/planos/">Voltar aos planos</a></p>',status)}
 function redirect(url){return new Response(null,{status:303,headers:{location:url,'cache-control':'no-store','referrer-policy':'no-referrer'}})}
@@ -40,7 +73,17 @@ async function configuration(env){
  const ready=c?.checkout_enabled===1&&!mpReady;
  return {options,ready,mpReady,mpAccessEnabled:mp?.access_enabled===1,portal:c?.portal_configuration_id||null};
 }
+function planIcon(code){
+ const icons={
+  free:'<path d="M12 2 2 7l10 5 10-5-10-5ZM2 12l10 5 10-5M2 17l10 5 10-5"/>',
+  weekly:'<path d="M4 4h16v17H4zM8 2v4m8-4v4M4 9h16m-10 5 2 2 4-4"/>',
+  monthly:'<path d="M3 11a9 9 0 0 1 15-6l3 3M21 3v5h-5m5 5a9 9 0 0 1-15 6l-3-3m0 5v-5h5"/>',
+  annual:'<path d="m12 2 3 6 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1Z"/>'
+ };
+ return '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8">'+icons[code]+'</svg>';
+}
 async function planPage(req,env){
+ const chosen=selection(req);
  const user=await account(req,env),config=await configuration(env);
  const session=String(req.headers.get('Cookie')||'').match(/(?:^|;\s*)afstudio_session=([a-f0-9]{64})(?:;|$)/)?.[1]||null;
  const csrf=async purpose=>session?sha('afstudio-mp-v1:'+purpose+':'+session):'';
@@ -65,7 +108,7 @@ async function planPage(req,env){
   ['monthly','Mensal','R$ 39,90','Assinatura com renovação mensal'],
   ['annual','Anual','R$ 399,00','Assinatura com renovação anual']
  ];
- const freeCard='<article class="card"><h2>Grátis</h2><div class="price">R$ 0,00</div><p>Crie seus modelos e confira a prévia em 3D. Projetos salvos neste navegador.</p><p><a class="action free-action" href="/estudio-3d/">Usar o editor</a></p></article>';
+ const freeCard='<article class="card"><h2>'+planIcon('free')+'Grátis</h2><div class="price">R$ 0,00</div><p>Para criar modelos e conferir a prévia em 3D.</p><ul><li>Cortador e carimbo</li><li>Projetos neste navegador</li></ul><a class="action free-action" href="/estudio-3d/">Usar o editor</a></article>';
  const items=freeCard+cards.map(([plan,label,price,detail])=>{
   const configured=!!config.options[plan]?.stripe_price_id&&config.options[plan]?.active===1;
   const mpForPlan=config.mpReady||pilot===plan;
@@ -78,18 +121,20 @@ async function planPage(req,env){
    const reason=lifetime?'Seu acesso já é vitalício':blocked?'Seu plano ou pagamento está em andamento':'Em preparação';
    button='<button class="action" type="button" disabled>'+reason+'</button>';
   }else if(!user){
-   button='<a class="action" style="display:inline-block;text-decoration:none" href="/estudio-3d/conta/">Entrar para contratar '+label+'</a>';
+   button='<a class="action" href="'+ACCOUNT+'?plano='+plan+'">Entrar para contratar '+label+'</a>';
   }else{
    const csrfField=mpForPlan?'<input type="hidden" name="csrf" value="'+esc(checkoutCsrf)+'">':'';
    const caption=(resumable?'Continuar pagamento':'Contratar '+label)+(mpForPlan?' · Mercado Pago':' · Stripe');
    button='<form method="post" action="'+action+'"><input type="hidden" name="plan" value="'+plan+'">'+csrfField+'<button class="action" type="submit">'+caption+'</button></form>';
   }
-  return '<article class="card"><h2>'+label+'</h2><div class="price">'+price+'</div><p>'+detail+'</p>'+button+'</article>';
+  const selected=chosen?.plan===plan&&!blocked&&available;
+  const benefits='<ul><li>Recursos do plano Grátis</li><li>Downloads em STL e ZIP</li><li>Projeto completo em 3MF</li></ul>';
+  return '<article id="'+plan+'" class="card'+(selected?' selected':'')+'"><h2>'+planIcon(plan)+label+'</h2><div class="price">'+price+'</div><p>'+detail+'</p>'+benefits+button+'</article>';
  }).join('');
  const lifetimeNote=lifetime?'<br><strong>Seu Studio vitalício está ativo.</strong> Você não precisa contratar nenhum plano.':'';
  const lead=user
   ?'<p class="notice">Conta: <strong style="overflow-wrap:anywhere">'+esc(user.email)+'</strong> · <a href="/estudio-3d/conta/sair/">Trocar de conta</a>'+lifetimeNote+'</p>'
-  :'<p class="notice">Entre na sua conta para contratar qualquer plano. <a href="/estudio-3d/conta/">Fazer login</a>.</p>';
+  :config.mpReady||config.ready?'<p class="notice">Escolha um plano e entre na sua conta para continuar. Você confirma a compra '+(config.mpReady?'no Mercado Pago':'na Stripe')+'.</p>':'';
  const queryStatus=new URL(req.url).searchParams.get('retorno');
  const statusNote=queryStatus==='mp_pagamento'&&!mpAccess?.ends_at?'<p class="notice">O Mercado Pago está confirmando o pagamento. Consulte o prazo de acesso nesta página ou na sua conta.</p>':queryStatus==='pagamento'?'<p class="notice"><strong>Retorno da Stripe:</strong> seu pagamento será conferido automaticamente. O acesso Studio só será liberado após a confirmação oficial da Stripe. Consulte Minha conta para acompanhar.</p>':queryStatus==='cancelado'?'<p class="notice">A contratação foi interrompida. Confira seu extrato na Stripe se tiver alguma dúvida.</p>':'';
  const weekly=period?'<p class="notice">Seu passe semanal está válido até <strong>'+esc(period)+'</strong> (Brasília).</p>':'';
@@ -106,7 +151,7 @@ async function planPage(req,env){
  }else if(!config.ready&&!config.mpReady&&!pilot){
   note='<p class="notice"><strong>Assinaturas ainda em homologação.</strong> Os preços estão publicados para consulta.</p>';
  }
- return html('Planos Studio','<h1>Planos do Estúdio 3D</h1><p>Crie seus modelos gratuitamente ou escolha o acesso Studio para exportar os arquivos de impressão.</p>'+lead+statusNote+weekly+mpCancelled+mpPeriod+mpManage+stripeManage+waiting+note+'<div class="cards">'+items+'</div>');
+ return html('Planos Studio','<h1>Planos do Estúdio 3D</h1><p>Crie seus modelos grátis ou escolha um plano Studio para baixar os arquivos de impressão.</p>'+lead+statusNote+weekly+mpCancelled+mpPeriod+mpManage+stripeManage+waiting+note+'<div class="cards">'+items+'</div>');
 }
 async function stripe(env,path,params=null,key=null){
  const access=env.STRIPE_RESTRICTED_KEY;
