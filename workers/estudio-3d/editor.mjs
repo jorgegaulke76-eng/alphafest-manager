@@ -1,0 +1,152 @@
+async function studioCanExport(request,env){
+ try {
+  const cookie=request.headers.get('Cookie')||'';
+  const m=cookie.match(/(?:^|;\s*)afstudio_session=([a-f0-9]{64})(?:;|$)/);
+  if(!m)return false;
+  const input=new TextEncoder().encode(m[1]);
+  const hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',input))).map(v=>v.toString(16).padStart(2,'0')).join('');
+  const sql="SELECT CASE WHEN (e.access_level='lifetime' AND e.revoked_at IS NULL) OR EXISTS(SELECT 1 FROM studio_subscriptions sub JOIN studio_price_map prices ON sub.stripe_price_id=prices.stripe_price_id AND prices.active=1 WHERE sub.user_id=u.id AND sub.status IN ('active','trialing') AND sub.current_period_end IS NOT NULL AND strftime('%s',sub.current_period_end)>strftime('%s','now')) OR EXISTS(SELECT 1 FROM studio_weekly_passes wp WHERE wp.user_id=u.id AND wp.status='active' AND wp.expires_at>strftime('%s','now')) OR EXISTS(SELECT 1 FROM studio_mp_valid_access mp WHERE mp.user_id=u.id) THEN 1 ELSE 0 END AS can_export FROM studio_sessions ss JOIN studio_users u ON u.id=ss.user_id LEFT JOIN studio_entitlements e ON e.user_id=u.id WHERE ss.session_hash=? AND ss.expires_at>? AND u.email_verified_at IS NOT NULL LIMIT 1";
+  const row=await env.STUDIO_DB.prepare(sql).bind(hash,Math.floor(Date.now()/1000)).first();
+  return row?.can_export===1;
+ } catch(error) {
+  console.error('studio-export-entitlement-error',error?.name||'unknown');
+  return false;
+ }
+}
+
+async function studioLogMemberVisit(request,env,day){
+ try{
+  const m=(request.headers.get('Cookie')||'').match(/(?:^|;\s*)afstudio_session=([a-f0-9]{64})(?:;|$)/);
+  if(!m)return;
+  const input=new TextEncoder().encode(m[1]);
+  const hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',input))).map(v=>v.toString(16).padStart(2,'0')).join('');
+  const row=await env.STUDIO_DB.prepare("SELECT u.id,CASE WHEN e.access_level='lifetime' AND e.revoked_at IS NULL THEN 'lifetime' WHEN EXISTS(SELECT 1 FROM studio_subscriptions sub JOIN studio_price_map price ON price.stripe_price_id=sub.stripe_price_id AND price.active=1 WHERE sub.user_id=u.id AND sub.status IN ('active','trialing') AND sub.current_period_end IS NOT NULL AND unixepoch(sub.current_period_end)>unixepoch('now')) OR EXISTS(SELECT 1 FROM studio_weekly_passes w WHERE w.user_id=u.id AND w.status='active' AND w.expires_at>unixepoch('now')) OR EXISTS(SELECT 1 FROM studio_mp_valid_access mp WHERE mp.user_id=u.id) THEN 'paid' ELSE 'free' END AS segment FROM studio_sessions ss JOIN studio_users u ON ss.user_id=u.id LEFT JOIN studio_entitlements e ON e.user_id=u.id WHERE ss.session_hash=? AND ss.expires_at>unixepoch('now') AND u.email_verified_at IS NOT NULL LIMIT 1").bind(hash).first();
+  if(!row)return;
+  await env.STUDIO_DB.batch([
+   env.STUDIO_DB.prepare("INSERT INTO studio_visit_segments(day,segment,total) VALUES(?,?,1) ON CONFLICT(day,segment) DO UPDATE SET total=total+1").bind(day,row.segment),
+   env.STUDIO_DB.prepare("INSERT INTO studio_daily_members(day,user_id,segment) VALUES(?,?,?) ON CONFLICT(day,user_id) DO UPDATE SET segment=CASE WHEN excluded.segment='lifetime' THEN 'lifetime' WHEN excluded.segment='paid' THEN 'paid' ELSE studio_daily_members.segment END").bind(day,row.id,row.segment)
+  ]);
+ }catch(err){console.error('studio-member-analytics-error',err?.name||'unknown')}
+}
+
+function afStudioPilotTransform(src){const a="py(rx(ct),gt+\"-\"+j+\".stl\",\"model/stl\")",b="const ct=Object.fromEntries(u.parts.map(zt=>[gt+\"-\"+zt.id+\".stl\",rx(zt)]));py(XM(ct,{level:4}),gt+\"-modelos.zip\",\"application/zip\")",c='function py(o,e,i){';if(src.split(a).length!==2||src.split(b).length!==2||src.split(c).length!==2)return null;return src.replace(c,"async function afStudioServerExport(parts,filename,mime){try{const data={kind:mime===\"model/stl\"?\"stl\":\"zip\",filename:filename,parts:parts.map(function(p){return{id:p.id,label:p.label,positions:Array.from(p.positions),indices:Array.from(p.indices)}})};const r=await fetch(\"/estudio-3d/api/export/file\",{method:\"POST\",credentials:\"same-origin\",headers:{\"Content-Type\":\"application/json\"},body:JSON.stringify(data)});if(!r.ok){const info=await r.json().catch(function(){return{}});throw Error(info.error||\"Falha na autorização ou na geração do arquivo\")}const buf=await r.arrayBuffer();py(buf,filename,mime)}catch(err){console.error(\"afstudio-server-export-failed\",err?.name||\"unknown\");window.alert(\"Não foi possível exportar: \"+String(err?.message||\"tente novamente\").slice(0,120))}}"+c).replace(a,'afStudioServerExport([ct],gt+"-"+j+".stl","model/stl")').replace(b,'afStudioServerExport(u.parts,gt+"-modelos.zip","application/zip")')}
+function addProtected3mf(source){
+  const menu='className:"download-menu"},w.createElement("button",';
+  const download='function py(o,e,i){';
+  if(source.split(menu).length!==2||source.split(download).length!==2){
+    console.error('studio-3mf-editor-version-mismatch');
+    return source;
+  }
+  const button='className:"download-menu"},w.createElement("button",{type:"button",onClick:()=>afDownload3mf(u.parts)},"Baixar projeto em 3MF"),w.createElement("button",';
+  // This code runs inside the existing editor bundle and uses its download helper.
+  const client=`async function afDownload3mf(parts){
+    const filename="projeto-alpha-fest.3mf";
+    try{
+      const response=await fetch("/estudio-3d/api/export/file",{
+        method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({kind:"3mf",filename,parts:parts.map(({positions,indices})=>({positions:Array.from(positions),indices:Array.from(indices)}))})
+      });
+      if(!response.ok){
+        const error=await response.json().catch(()=>({}));
+        throw Error(error.error||"Tente novamente.");
+      }
+      py(await response.arrayBuffer(),filename,"model/3mf");
+    }catch(error){window.alert("Não foi possível baixar o 3MF. "+String(error.message||"").slice(0,120))}
+  }`;
+  return source.replace(menu,button).replace(download,client+download);
+}
+export default {
+  async fetch(request, env, ctx) {
+    const {pathname}=new URL(request.url);
+    if(pathname.startsWith('/assets/estudio-3d/')) {
+      const found=await env.ASSETS.fetch(request);
+      const asset=found.status===404?await env.MAIN_SITE.fetch(request):found;
+      if(pathname==='/assets/estudio-3d/estudio-BCrS_WZV.js'&&request.method==='GET'&&asset.ok){
+        const code=await asset.text();
+        const needle='canExport:z?.plan==="studio"';
+        const count=code.split(needle).length-1;
+        if(count!==1){
+          console.error('studio-public-editor-access-mismatch',count);
+          return new Response('Editor indisponível',{status:503,headers:{'content-type':'text/plain; charset=utf-8','cache-control':'no-store'}});
+        }
+        const headers=new Headers(asset.headers);
+        headers.set('Content-Type','application/javascript; charset=utf-8');
+        headers.set('Cache-Control','private, no-store, max-age=0');
+        headers.delete('ETag');
+        headers.delete('Content-Encoding');
+        headers.delete('Content-Length');
+        return new Response(code.replace(needle,'canExport:false'),{status:asset.status,headers});
+      }
+      return asset;
+    }
+    if(pathname==='/estudio-3d/editor-BCrS_WZV.js' && request.method==='GET') {
+      const originUrl=new URL('/assets/estudio-3d/estudio-BCrS_WZV.js',request.url);
+      const asset=await env.ASSETS.fetch(new Request(originUrl.toString()));
+      if(!asset.ok)return new Response('Módulo do editor indisponível',{status:503,headers:{'content-type':'text/plain; charset=utf-8','cache-control':'no-store'}});
+      const src=await asset.text();
+      const marker='canExport:z?.plan==="studio"';
+      const matched=src.split(marker).length-1;
+      const authorized=await studioCanExport(request,env);
+      const pilot=new URL(request.url).searchParams.get('af_export')==='server';
+      if(pilot&&!authorized)return new Response('Acesso ao teste de exportação restrito',{status:403,headers:{'cache-control':'no-store','content-type':'text/plain; charset=utf-8'}});
+      if(matched!==1)console.error('studio-export-module-version-mismatch',matched);
+      if(matched!==1)return new Response('Versão do editor indisponível',{status:503,headers:{'content-type':'text/plain; charset=utf-8','cache-control':'no-store'}});
+      let output=src.replace(marker,authorized?'canExport:true':'canExport:false');
+      if(pilot){output=afStudioPilotTransform(output);if(!output)return new Response('Teste de exportação indisponível',{status:503,headers:{'cache-control':'no-store'}});}
+      if(authorized)output=addProtected3mf(output);
+      const headers=new Headers(asset.headers);
+      headers.set('Content-Type','application/javascript; charset=utf-8');
+      headers.set('Cache-Control','private, no-store, max-age=0');
+      headers.set('Vary','Cookie');
+      headers.set('X-AFStudio-Gate',matched!==1?'unmatched':authorized?'studio':'free');
+      headers.delete('Content-Length');
+      headers.delete('Content-Encoding');
+      headers.delete('ETag');
+      return new Response(output,{status:asset.status,headers});
+    }
+    const original=await env.MAIN_SITE.fetch(request);
+    if(pathname==='/estudio-3d'||pathname.startsWith('/estudio-3d/')) {
+      const page=original.status===404 ? await env.ASSETS.fetch(request) : original;
+      const isLanding=pathname==='/estudio-3d'||pathname==='/estudio-3d/';
+      const serverPilot=new URL(request.url).searchParams.get('af_export')==='server'&&(await studioCanExport(request,env));
+      const moduleLink=serverPilot?'/estudio-3d/editor-BCrS_WZV.js?af_export=server&access=20261217pilot':'/estudio-3d/editor-BCrS_WZV.js?access=20261216b';
+      if(!isLanding||request.method!=='GET'||!page.ok||
+        !page.headers.get('content-type')?.includes('text/html')) return page;
+      if(ctx&&!/(?:bot|crawler|spider|headless|lighthouse|preview)/i.test(request.headers.get('User-Agent')||'')){
+        const day=new Date().toLocaleDateString('en-CA',{timeZone:'America/Sao_Paulo'});
+        ctx.waitUntil(env.STUDIO_DB.prepare("INSERT INTO studio_usage_daily(day,event_type,total) VALUES(?,'studio_visit',1) ON CONFLICT(day,event_type) DO UPDATE SET total=total+1").bind(day).run().catch(err=>console.error('studio-usage-log-error',err?.name||'unknown')));
+        ctx.waitUntil(studioLogMemberVisit(request,env,day));
+      }
+      const supportHTML="<div class=\"afstudio-support\" role=\"note\"><span>Precisa de ajuda no Estúdio 3D?</span><a target=\"_blank\" rel=\"noopener noreferrer\" href=\"https://wa.me/5511974225044?text=Ol%C3%A1%2C%20preciso%20de%20ajuda%20com%20o%20Est%C3%BAdio%203D%20AlphaFest.\" aria-label=\"Falar com suporte do Estúdio 3D no WhatsApp (11) 97422-5044\">Suporte WhatsApp: (11) 97422-5044</a></div>";
+      const path='/estudio-3d/conta/';
+      const navLink='<a class="afstudio-nav-access" href="'+path+'">Minha conta</a> <a class="afstudio-nav-access" href="/estudio-3d/pagamentos/planos/">Planos Studio</a> <a class="afstudio-nav-access" href="/estudio-3d/central/ajuda/">Perguntas e dúvidas</a>';
+      const strip="<section class=\"afstudio-login-strip\" aria-label=\"Conta, plano, data e horário do Estúdio 3D\">\n  <div class=\"afstudio-session-main\">\n    <span id=\"afstudio-session-dot\" class=\"afstudio-session-dot afstudio-pending\" aria-hidden=\"true\"></span>\n    <div class=\"afstudio-session-copy\">\n      <strong id=\"afstudio-session-status\" role=\"status\" aria-live=\"polite\">Verificando acesso...</strong>\n      <span id=\"afstudio-session-email\">Consultando sua sessão no Estúdio.</span>\n      <small id=\"afstudio-session-plan\"></small>\n      <small id=\"afstudio-session-start\"></small>\n    </div>\n  </div>\n  <div class=\"afstudio-clock\" aria-label=\"Data e hora atual, horário de Brasília\">\n    <span class=\"afstudio-clock-label\">Data e hora</span>\n    <strong id=\"afstudio-today\">--/--/----</strong>\n    <span id=\"afstudio-now\">--:--</span>\n    <small>Horário de Brasília (SP)</small>\n  </div>\n  <div class=\"afstudio-account-actions\"><a id=\"afstudio-account-action\" class=\"afstudio-login-btn\" href=\"/estudio-3d/conta/\">Entrar</a><a id=\"afstudio-signup-action\" class=\"afstudio-login-btn afstudio-signup-btn\" href=\"/estudio-3d/conta/cadastro/\" hidden>Criar conta grátis</a><a id=\"afstudio-logout-action\" class=\"afstudio-logout-btn\" href=\"/estudio-3d/conta/sair/\" hidden>Sair da conta</a></div>\n</section>";
+      const supportCSS="<style>.afstudio-support{display:flex;align-items:center;gap:12px;justify-content:space-between;flex-wrap:wrap;padding:7px 12px;margin:-10px 0 16px;border-radius:9px;background:#edf8f1;border:1px solid #cbead7;font:600 13px system-ui,Arial;color:#24563b}.afstudio-support a{color:#086a3e;font-weight:800;text-decoration:underline;text-underline-offset:2px}.afstudio-support a:focus-visible{outline:3px solid #e8c15c;outline-offset:3px}@media(max-width:650px){.afstudio-support{flex-direction:column;align-items:flex-start;gap:5px}}</style>";
+      const style="<style>\n.afstudio-nav-access{color:#0b67c6!important;font-weight:850!important}\n.afstudio-login-strip{box-sizing:border-box;width:100%;display:flex;align-items:center;justify-content:space-between;gap:18px;margin:10px auto 22px;padding:15px 18px;border:1px solid #d2e7fa;background:linear-gradient(115deg,#f0f8ff,#fff);border-radius:14px}\n.afstudio-session-main{flex:1;min-width:190px;display:flex;gap:11px;align-items:flex-start}\n.afstudio-session-dot{flex:none;width:11px;height:11px;margin-top:5px;border-radius:50%;background:#e49c2f;box-shadow:0 0 0 4px rgba(228,156,47,.12)}\n.afstudio-session-dot.afstudio-online{background:#1aaf62;box-shadow:0 0 0 4px rgba(26,175,98,.12)}\n.afstudio-session-dot.afstudio-offline{background:#8195a9;box-shadow:0 0 0 4px rgba(129,149,169,.13)}\n.afstudio-session-dot.afstudio-error{background:#dd684f;box-shadow:0 0 0 4px rgba(221,104,79,.12)}\n.afstudio-session-copy{display:flex;flex-direction:column;gap:3px;min-width:0;font-size:13px;color:#526985}\n.afstudio-session-copy strong{font-size:15px;color:#174b7d}\n#afstudio-session-email{font-weight:600;overflow-wrap:anywhere}\n.afstudio-session-copy small:empty{display:none}\n.afstudio-session-copy small{color:#647991;font-size:12px}\n.afstudio-clock{display:flex;flex-direction:column;gap:3px;align-items:flex-start;border-left:1px solid #d5e7f6;padding:0 18px;min-width:190px;color:#54718d}\n.afstudio-clock-label{font-size:11px;font-weight:750;letter-spacing:.025em;text-transform:uppercase}\n#afstudio-today{font-size:13px;color:#194776;text-transform:capitalize}\n#afstudio-now{font-size:22px;line-height:1.1;font-weight:850;color:#0b67c6;font-variant-numeric:tabular-nums}\n.afstudio-clock small{font-size:11px;color:#617b97}\n.afstudio-login-btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:10px 18px;border-radius:10px;background:#0b67c6;color:#fff!important;font-weight:800;text-decoration:none;white-space:nowrap;box-shadow:0 6px 16px rgba(11,103,198,.15)}\n.afstudio-login-btn:hover{background:#084f99}\n.afstudio-login-btn:focus-visible,.afstudio-nav-access:focus-visible{outline:3px solid #f5c94a;outline-offset:3px}\n@media(max-width:740px){.afstudio-login-strip{flex-wrap:wrap;padding:14px 15px;gap:15px}.afstudio-clock{min-width:125px;padding:0 0 0 12px}.afstudio-login-btn{width:100%}}\n@media(max-width:450px){.afstudio-session-main{flex-basis:100%}.afstudio-clock{border:0;padding:0}.afstudio-login-btn{width:100%}}\n\n.afstudio-account-actions{display:flex;align-items:center;justify-content:flex-end;gap:8px;flex-wrap:wrap}\n.afstudio-account-actions .afstudio-login-btn,.afstudio-logout-btn{box-sizing:border-box}\n.afstudio-logout-btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:10px 14px;border:1px solid #a8bfd3;border-radius:10px;background:#fff;color:#405e77!important;font-weight:800;text-decoration:none;white-space:nowrap}\n.afstudio-logout-btn:hover{background:#e8f1fa}\n.afstudio-logout-btn:focus-visible{outline:3px solid #f5c94a;outline-offset:3px}\n.afstudio-logout-btn[hidden]{display:none!important}\n@media(max-width:740px){.afstudio-account-actions{width:100%;justify-content:stretch}.afstudio-account-actions .afstudio-login-btn,.afstudio-logout-btn{flex:1;width:auto}}\n\n.afstudio-signup-btn{background:#07549e}\n.afstudio-signup-btn[hidden]{display:none!important}\n</style>";
+      const statusScript="<script>\n(function(){\n  var api='/estudio-3d/api/session';\n  var tz='America/Sao_Paulo';\n  var clockDate=new Intl.DateTimeFormat('pt-BR',{timeZone:tz,weekday:'long',day:'2-digit',month:'2-digit',year:'numeric'});\n  var clockHour=new Intl.DateTimeFormat('pt-BR',{timeZone:tz,hour:'2-digit',minute:'2-digit',hour12:false});\n  var startedFormat=new Intl.DateTimeFormat('pt-BR',{timeZone:tz,day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit',hour12:false});\n  var checking=false;\n  function node(id){return document.getElementById(id)}\n  function show(id,value){var el=node(id);if(el)el.textContent=value}\n  function showLogout(visible){var el=node('afstudio-logout-action');if(el)el.hidden=!visible;var signup=node('afstudio-signup-action');if(signup)signup.hidden=visible}\n  function updateClock(){\n    var now=new Date();\n    show('afstudio-today',clockDate.format(now));\n    show('afstudio-now',clockHour.format(now));\n  }\n  function setStatus(state){var el=node('afstudio-session-dot');if(el)el.className='afstudio-session-dot afstudio-'+state}\n  function startedAt(value){\n    if(!value)return '';\n    var d=new Date(value.replace(' ','T')+'Z');\n    return isNaN(d.getTime())?'':'Sessão iniciada: '+startedFormat.format(d).replace(',',' às');\n  }\n  async function refresh(){\n    if(checking)return;\n    checking=true;\n    try{\n      var response=await fetch(api,{method:'GET',credentials:'same-origin',cache:'no-store',headers:{'Accept':'application/json'}});\n      if(!response.ok)throw new Error('Sessão indisponível');\n      var data=await response.json();\n      var account=data&&data.account;\n      if(account&&typeof account.email==='string'&&account.email){\n        setStatus('online');show('afstudio-session-status','Conectado');\n        show('afstudio-session-email',account.email);\n        show('afstudio-session-plan',account.lifetime?'Plano: Studio vitalício':account.plan==='studio'?'Plano: Studio':'Plano: Grátis');\n        show('afstudio-session-start',startedAt(account.sessionStartedAt));\n        show('afstudio-account-action','Minha conta');showLogout(true);\n      }else{\n        setStatus('offline');show('afstudio-session-status','Não conectado');\n        show('afstudio-session-email','Entre para consultar sua conta e o seu plano.');\n        show('afstudio-session-plan','');show('afstudio-session-start','');\n        show('afstudio-account-action','Entrar');showLogout(false);\n      }\n      var nav=document.querySelector('.afstudio-nav-access');\n      if(nav)nav.textContent=account?'Minha conta':'Entrar';\n    }catch(error){\n      setStatus('error');show('afstudio-session-status','Não foi possível verificar o acesso');\n      show('afstudio-session-email','Abra Minha conta para entrar ou conferir sua sessão.');\n      show('afstudio-session-plan','');show('afstudio-session-start','');\n      show('afstudio-account-action','Entrar');showLogout(false);\n    }finally{\n      checking=false;\n      var label=node('afstudio-session-status');if(label)label.dataset.ready='true';\n    }\n  }\n  function start(){\n    if(!node('afstudio-session-status'))return;\n    updateClock();refresh();\n    setInterval(updateClock,15000);\n    document.addEventListener('visibilitychange',function(){if(!document.hidden){updateClock();refresh()}});\n    window.addEventListener('focus',refresh);\n    window.addEventListener('pageshow',function(e){if(e.persisted)refresh()});\n  }\n  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});\n  else start();\n})();\n</script>";
+      const analyticsScript="<script>(function(){const endpoint='/estudio-3d/central/evento/';document.addEventListener('click',function(e){const btn=e.target&&e.target.closest&&e.target.closest('button');if(!btn||btn.disabled)return;const t=String(btn.textContent||'').replace(/\\s+/g,' ').trim().toLowerCase();let event=null;if(t.includes('gerar modelos'))event='generate_click';else if(btn.closest('.download-menu')){if(t.includes('zip'))event='export_zip_click';else if(t.includes('stl'))event='export_stl_click'}if(!event)return;const data=new URLSearchParams({event});try{if(navigator.sendBeacon)navigator.sendBeacon(endpoint,data);else fetch(endpoint,{method:'POST',credentials:'same-origin',body:data,keepalive:true}).catch(()=>{})}catch(_){}},true)})();</script>";
+      const unifiedPlansScript='<script>(function(){const target="/estudio-3d/pagamentos/planos/";function sync(){if(location.hash.toLowerCase()==="#planos")location.replace(target);}sync();window.addEventListener("hashchange",sync);document.addEventListener("click",function(e){const a=e.target&&e.target.closest&&e.target.closest("a[href]");if(!a||e.defaultPrevented||e.button!==0||e.ctrlKey||e.metaKey||e.altKey||e.shiftKey)return;let u;try{u=new URL(a.getAttribute("href"),location.href);}catch{return;}if(u.origin===location.origin&&u.pathname.replace(/\\/$/,"")==="/estudio-3d"&&u.hash.toLowerCase()==="#planos"){e.preventDefault();location.assign(target);}},true);})();</script>';
+      const personalizedHeaders=new Headers(page.headers);
+      personalizedHeaders.set('Cache-Control','private, no-store, max-age=0');
+      personalizedHeaders.set('Vary','Cookie');
+      const personalizedPage=new Response(page.body,{status:page.status,headers:personalizedHeaders});
+      return new HTMLRewriter()
+        .on('.site-nav-in',{element(el){el.append(navLink,{html:true});}})
+        .on('#alphafest-studio-root',{element(el){el.before(strip+supportHTML+(serverPilot?'<p style="padding:9px 14px;background:#e7f6ff;color:#06508c;border-radius:9px"><strong>Teste de exportação no servidor:</strong> use STL ou ZIP normalmente e confira o arquivo. Esta prévia não altera o editor padrão.</p>':''),{html:true});}})
+        .on('head',{element(el){el.append(style+supportCSS+unifiedPlansScript+statusScript+analyticsScript,{html:true});}})
+        .on('script[src="/assets/estudio-3d/estudio-BCrS_WZV.js"]',{element(el){el.setAttribute('src',moduleLink);}})
+        .transform(personalizedPage);
+    }
+    if(request.method!=='GET'||!original.ok||
+      !original.headers.get('content-type')?.includes('text/html')) return original;
+    let linked=false;
+    return new HTMLRewriter()
+      .on('.site-nav-in a[href="/estudio-3d/"]', {element(){linked=true;}})
+      .on('.site-nav-in', {element(nav){
+        nav.onEndTag(end=>{
+          if(!linked) end.before('<a href="/estudio-3d/">Estúdio 3D</a>',{html:true});
+        });
+      }})
+      .transform(original);
+  }
+};

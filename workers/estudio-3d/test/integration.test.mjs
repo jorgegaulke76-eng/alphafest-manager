@@ -1,0 +1,273 @@
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import { DatabaseSync } from 'node:sqlite';
+import { createHash, createHmac } from 'node:crypto';
+import { test } from 'node:test';
+import mercadoPago, { addMonthsClamped } from '../mercado-pago.mjs';
+import planos from '../planos.mjs';
+import api from '../api.mjs';
+
+const schema = await readFile(new URL('./schema.sql', import.meta.url), 'utf8');
+const host = 'https://alphafest.com.br';
+const mp = '/estudio-3d/mercadopago-novo';
+const plans = '/estudio-3d/pagamentos/planos/';
+const studioApi = '/estudio-3d/api';
+const application = '3748340846476421';
+const seller = '188552618';
+const secret = 'local-webhook-test-secret';
+const current = Math.floor(Date.now() / 1000);
+const iso = t => new Date(t * 1000).toISOString();
+const sha = s => createHash('sha256').update(s).digest('hex');
+const tokens = { buyer:'a'.repeat(64), other:'b'.repeat(64), lifetime:'c'.repeat(64) };
+const cookie = u => 'afstudio_session=' + tokens[u];
+const cookieHeaders = u => u ? { cookie:cookie(u) } : {};
+
+function fixture(t) {
+  const db = new DatabaseSync(':memory:');
+  t.after(() => db.close());
+  db.exec(schema);
+  for (const [user,token] of Object.entries(tokens)) {
+    db.prepare('INSERT INTO studio_users(id,email,email_verified_at) VALUES(?,?,CURRENT_TIMESTAMP)').run(user,user+'@example.org');
+    db.prepare('INSERT INTO studio_sessions(session_hash,user_id,expires_at) VALUES(?,?,?)').run(sha(token),user,current+86400);
+  }
+  db.exec("INSERT INTO studio_entitlements(user_id,access_level) VALUES('lifetime','lifetime')");
+  db.prepare("INSERT INTO studio_mp_merchant_config(application_id,seller_id) VALUES(?,?)").run(application,seller);
+  db.exec("INSERT INTO studio_mp_config(id,access_enabled) VALUES(1,1); INSERT INTO studio_billing_config(id,stripe_account_id) VALUES(1,'stripe_fixture')");
+  db.exec("INSERT INTO studio_weekly_price(id,stripe_price_id,active) VALUES(1,'price_test_fixture',1)");
+  const d1 = {
+    prepare(sql) {
+      return { bind(...params) {
+        return { async first(){return db.prepare(sql).get(...params)},
+          async all(){return {results:db.prepare(sql).all(...params)}},
+          async run(){return {meta:db.prepare(sql).run(...params)}} };
+      }, first: async () => db.prepare(sql).get(), all: async () => ({results:db.prepare(sql).all()}) };
+    },
+    async batch(statements) {
+      db.exec('BEGIN');
+      try {
+        const results = [];
+        for (const statement of statements) results.push(await statement.run());
+        db.exec('COMMIT');
+        return results;
+      } catch (err) { db.exec('ROLLBACK'); throw err; }
+    }
+  };
+  const env = { STUDIO_DB:d1, MP_PRODUCTION_ACCESS_TOKEN:'APP_USR-local-fixture',
+    MP_PRODUCTION_WEBHOOK_SECRET:secret, MP_PRODUCTION_APP_ID:application, MP_PRODUCTION_SELLER_ID:seller };
+  const remote = new Map([['/users/me',{id:seller,site_id:'MLB'}]]);
+  t.mock.method(globalThis, 'fetch', async (url, opts) => {
+    const target = new URL(url);
+    assert.equal(target.origin,'https://api.mercadopago.com');
+    assert.equal(opts.headers.authorization,'Bearer APP_USR-local-fixture');
+    const handler = remote.get(target.pathname);
+    if (typeof handler === 'function') return handler(opts);
+    return handler ? Response.json(handler) : Response.json({}, {status:404});
+  });
+  return {db,env,remote,enable:() => db.exec('UPDATE studio_mp_merchant_config SET settlement_enabled=1,checkout_enabled=1')};
+}
+
+function get(worker,path,env,u) {
+  return worker.fetch(new Request(host+path,{headers:cookieHeaders(u)}),env);
+}
+function form(path,env,fields,user='buyer',purpose='checkout') {
+  const csrf=sha('afstudio-mp-v1:'+purpose+':'+tokens[user]);
+  return mercadoPago.fetch(new Request(host+mp+path,{method:'POST',
+    headers:{origin:host,...cookieHeaders(user)},body:new URLSearchParams({csrf,...fields})}),env);
+}
+function notice(env,topic,id,body={},valid=true) {
+  const ts=Date.now(), requestId='integration-fixture';
+  const signature=createHmac('sha256',secret).update('id:'+id.toLowerCase()+';request-id:'+requestId+';ts:'+ts+';').digest('hex');
+  const qs=new URLSearchParams({'data.id':id,type:topic});
+  return mercadoPago.fetch(new Request(host+mp+'/webhook?'+qs,{method:'POST',headers:{
+    'x-request-id':requestId,'x-signature':'ts='+ts+',v1='+(valid?signature:'0'.repeat(64))
+  },body:JSON.stringify({data:{id},type:topic,application_id:application,user_id:seller,...body})}),env);
+}
+async function access(env,user) {
+  return (await (await get(api,studioApi+'/access',env,user)).json()).canExport;
+}
+function exportFile(env,user,origin=host) {
+  const mesh={positions:[0,0,0,10,0,0,0,10,0,0,0,10],indices:[0,2,1,0,1,3,1,2,3,2,0,3]};
+  return api.fetch(new Request(host+studioApi+'/export/file',{method:'POST',headers:{
+    origin,'content-type':'application/json',...cookieHeaders(user)
+  },body:JSON.stringify({kind:'3mf',filename:'projeto.3mf',parts:[mesh,mesh]})}),env);
+}
+
+test('venda fechada, Stripe disponível como alternativa e acesso vitalício preservado', async t => {
+  const {env,db,enable}=fixture(t);
+  assert.equal((await form('/checkout',env,{plan:'weekly'})).status,503);
+  const closed=await (await get(planos,plans,env,'buyer')).text();
+  for(const price of ['14,90','39,90','399,00'])assert.ok(closed.includes(price));
+  assert.doesNotMatch(closed, /action="[^"]*checkout/);
+  db.exec('UPDATE studio_billing_config SET checkout_enabled=1');
+  assert.match(await (await get(planos,plans,env,'buyer')).text(), /Contratar Semanal · Stripe/);
+  enable();
+  const open=await (await get(planos,plans,env,'buyer')).text();
+  assert.match(open, /Contratar Semanal · Mercado Pago/);
+  assert.match(open, /Contratar Mensal · Mercado Pago/);
+  assert.match(open, /Contratar Anual · Mercado Pago/);
+  assert.doesNotMatch(open, /Contratar Semanal · Stripe/);
+  assert.match(await (await get(planos,plans,env,'lifetime')).text(), /Seu Studio vitalício está ativo/);
+  assert.equal((await form('/checkout',env,{plan:'weekly'},'lifetime')).status,409);
+  assert.equal(await access(env,'lifetime'),true);
+});
+
+test('piloto privado restrito ao semanal e à conta autorizada', async t => {
+  const {env,db}=fixture(t);
+  db.exec("UPDATE studio_mp_merchant_config SET settlement_enabled=1; INSERT INTO studio_mp_pilot(id,user_id,expires_at,enabled) VALUES(1,'buyer',unixepoch('now')+3600,1)");
+  assert.equal((await form('/checkout',env,{plan:'weekly'},'other')).status,503);
+  assert.equal((await form('/checkout',env,{plan:'annual'})).status,503);
+  const html = await (await get(planos,plans,env,'buyer')).text();
+  assert.match(html,/Contratar Semanal · Mercado Pago/);
+  assert.doesNotMatch(html,/Contratar Mensal · Mercado Pago/);
+});
+
+test('passe semanal exige confirmação oficial, é idempotente e perde acesso após reembolso', async t => {
+  const {db,env,remote,enable}=fixture(t);enable();
+  const id='ORD10000000000000';
+  let order;
+  remote.set('/v1/orders',opts=>{
+    const payload=JSON.parse(opts.body);
+    assert.equal(payload.total_amount,'14.90');
+    assert.equal(payload.auto_recurring,undefined);
+    order={id,external_reference:payload.external_reference,user_id:seller,currency:'BRL',
+      integration_data:{application_id:application},total_amount:'14.90',status:'action_required'};
+    remote.set('/v1/orders/'+id,order);
+    return Response.json(order,{status:201});
+  });
+  assert.equal((await form('/checkout',env,{plan:'weekly'})).status,303);
+  assert.equal((await form('/checkout',env,{plan:'weekly'})).status,303);
+  assert.equal(db.prepare('SELECT count(*) AS n FROM studio_mp_checkout_intents').get().n,1);
+  assert.equal((await notice(env,'order',id,{live_mode:true,approved:true},false)).status,401);
+  assert.equal((await notice(env,'order',id,{live_mode:true,approved:true})).status,200);
+  assert.equal(await access(env,'buyer'),false);
+  Object.assign(order,{status:'processed',status_detail:'accredited',total_paid_amount:'14.90',
+    last_updated_date:iso(current),transactions:{payments:[{id:'PAYPRODUCTION',status:'processed',
+      status_detail:'accredited',amount:'14.90',paid_amount:'14.90'}]}});
+  assert.equal((await notice(env,'order',id,{live_mode:false})).status,200);
+  assert.equal(await access(env,'buyer'),false);
+  for(let i=0;i<2;i++)assert.equal((await notice(env,'order',id,{live_mode:true})).status,200);
+  const period=db.prepare('SELECT * FROM studio_mp_paid_periods').get();
+  assert.equal(period.ends_at-period.starts_at,7*86400);
+  assert.equal(db.prepare('SELECT count(*) AS n FROM studio_mp_paid_periods').get().n,1);
+  assert.equal(await access(env,'buyer'),true);
+  assert.equal(await access(env,'other'),false);
+  const paidExport=await exportFile(env,'buyer');
+  assert.equal(paidExport.status,200);
+  assert.equal(paidExport.headers.get('content-type'),'model/3mf');
+  order.status='refunded';
+  assert.equal((await notice(env,'order',id,{live_mode:true})).status,200);
+  assert.equal(await access(env,'buyer'),false);
+  order.status='processed';
+  assert.equal((await notice(env,'order',id,{live_mode:true})).status,200);
+  assert.equal(await access(env,'buyer'),false);
+  assert.equal((await exportFile(env,'buyer')).status,403);
+  assert.equal(await access(env,'lifetime'),true);
+});
+
+for (const [plan,amount,months] of [['monthly',39.90,1],['annual',399,12]]) {
+  test(plan+' concede acesso na cobrança, renova por ciclo e mantém o período pago ao cancelar',async t=>{
+    const {db,env,remote,enable}=fixture(t);enable();
+    const id='sub_fixture_'+plan;
+    let subscription;
+    remote.set('/preapproval',opts=>{
+      const payload=JSON.parse(opts.body);
+      assert.equal(payload.auto_recurring.transaction_amount,amount);
+      assert.equal(payload.auto_recurring.frequency,months);
+      subscription={id,application_id:application,collector_id:seller,external_reference:payload.external_reference,
+        auto_recurring:payload.auto_recurring,status:'pending',payer_id:90001,
+        init_point:'https://www.mercadopago.com/subscriptions/checkout?preapproval_id='+id};
+      remote.set('/preapproval/'+id,request=>{
+        if(request.method==='PUT')subscription.status='cancelled';
+        return Response.json(subscription);
+      });
+      return Response.json(subscription,{status:201});
+    });
+    assert.equal((await form('/checkout',env,{plan})).status,303);
+    subscription.status='authorized';
+    assert.equal((await notice(env,'subscription_preapproval',id)).status,200);
+    assert.equal(await access(env,'buyer'),false);
+    const first=addMonthsClamped(current-86400,-months), second=addMonthsClamped(first,months);
+    db.prepare('UPDATE studio_mp_checkout_intents SET created_at=?').run(first-60);
+    for(const [i,debit] of [first,second].entries()){
+      const invoiceId=String(i+200),paymentId=i+450;
+      subscription.next_payment_date=iso(addMonthsClamped(debit,months));
+      remote.set('/authorized_payments/'+invoiceId,{id:Number(invoiceId),preapproval_id:id,
+        debit_date:iso(debit),currency_id:'BRL',transaction_amount:amount,status:'processed',
+        payment:{id:paymentId,status:'approved'}});
+      const tx={id:paymentId,payer:{id:90001},collector_id:seller,transaction_amount:amount,currency_id:'BRL',
+        live_mode:false,status:'approved',status_detail:'accredited',date_approved:iso(debit),date_last_updated:iso(debit)};
+      remote.set('/v1/payments/'+paymentId,tx);
+      assert.equal((await notice(env,'subscription_authorized_payment',invoiceId)).status,200);
+      assert.equal(db.prepare('SELECT count(*) AS n FROM studio_mp_paid_periods').get().n,i);
+      tx.live_mode=true;
+      assert.equal((await notice(env,'subscription_authorized_payment',invoiceId)).status,200);
+      assert.equal(db.prepare('SELECT count(*) AS n FROM studio_mp_paid_periods').get().n,i+1);
+    }
+    const end=(await get(api,studioApi+'/session',env,'buyer'));
+    assert.equal((await end.json()).account.plan,'studio');
+    assert.equal((await form('/cancelar',env,{subscription:id},'other','cancel')).status,404);
+    assert.equal((await form('/cancelar',env,{subscription:id},'buyer','cancel')).status,303);
+    assert.equal((await notice(env,'subscription_preapproval',id)).status,200);
+    assert.equal(await access(env,'buyer'),true);
+    const sub=db.prepare('SELECT provider_status,cancel_at_period_end,current_period_end FROM studio_mp_subscriptions').get();
+    assert.equal(sub.provider_status,'cancelled');
+    assert.equal(sub.cancel_at_period_end,1);
+    assert.equal(sub.current_period_end,subscription.next_payment_date);
+    db.exec("UPDATE studio_mp_paid_periods SET starts_at=unixepoch('now')-2, ends_at=unixepoch('now')-1");
+    assert.equal(await access(env,'buyer'),false);
+  });
+}
+
+test('3MF exige sessão válida e origem autorizada; gera pacote com todos os objetos',async t=>{
+  const {env,db}=fixture(t);
+  assert.equal((await exportFile(env)).status,401);
+  assert.equal((await exportFile(env,'other')).status,403);
+  assert.equal((await exportFile(env,'lifetime','https://example.org')).status,403);
+  const response=await exportFile(env,'lifetime');
+  assert.equal(response.status,200);
+  assert.equal(response.headers.get('cache-control'),'private, no-store');
+  assert.match(response.headers.get('content-disposition'), /projeto\.3mf/);
+  const body=Buffer.from(await response.arrayBuffer());
+  const files=new Map();
+  for(let offset=0;body.readUInt32LE(offset)===0x04034b50;){
+    const size=body.readUInt32LE(offset+18),nameLength=body.readUInt16LE(offset+26);
+    const start=offset+30+nameLength;
+    files.set(body.toString('utf8',offset+30,start),body.toString('utf8',start,start+size));
+    offset=start+size;
+  }
+  assert.deepEqual([...files.keys()],['[Content_Types].xml','_rels/.rels','3D/3dmodel.model']);
+  const model=files.get('3D/3dmodel.model');
+  assert.match(model,/<model unit="millimeter"/);
+  assert.equal((model.match(/<object id=/g)||[]).length,2);
+  assert.equal((model.match(/<triangle /g)||[]).length,8);
+  assert.match(model,/<item objectid="2"\/>/);
+  db.exec("UPDATE studio_sessions SET expires_at=0 WHERE user_id='lifetime'");
+  assert.equal((await exportFile(env,'lifetime')).status,401);
+});
+
+test('Resend recebe mensagem de teste apenas de administrador e falhas são reportadas',async t=>{
+  const {env,db}=fixture(t);
+  db.exec("INSERT INTO studio_admins(user_id) VALUES('lifetime')");
+  env.STUDIO_EMAIL_PROVIDER='resend';
+  env.RESEND_API_KEY='resend-local-fixture';
+  const send=t.mock.method(globalThis,'fetch',async (url,options)=>{
+    assert.equal(url,'https://api.resend.com/emails');
+    assert.equal(options.headers.authorization,'Bearer resend-local-fixture');
+    assert.match(options.headers['idempotency-key'],/^afstudio-[a-f0-9]+$/);
+    const mail=JSON.parse(options.body);
+    assert.deepEqual(mail.to,['lifetime@example.org']);
+    assert.match(mail.subject,/Teste de e-mail/);
+    return Response.json({id:'fixture'});
+  });
+  const post=user=>api.fetch(new Request(host+studioApi+'/admin/mail-test',{
+    method:'POST', headers:{origin:host,...cookieHeaders(user)},body:new URLSearchParams({csrf:'f'.repeat(64)})
+  }),env);
+  assert.equal((await post('buyer')).status,403);
+  assert.equal(send.mock.callCount(),0);
+  assert.match(await (await post('lifetime')).text(),/Solicitação de envio aceita/);
+  assert.equal(send.mock.callCount(),1);
+  send.mock.mockImplementation(async ()=>Response.json({}, {status:503}));
+  const failed=await post('lifetime');
+  assert.equal(failed.status,503);
+  assert.match(await failed.text(),/Falha no teste/);
+});
