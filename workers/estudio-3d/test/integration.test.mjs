@@ -396,3 +396,79 @@ test('Resend recebe mensagem de teste apenas de administrador e falhas são repo
   assert.equal(failed.status,503);
   assert.match(await failed.text(),/Falha no teste/);
 });
+
+test('a aba dinâmica do editor e as chamadas diretas usam a página oficial de planos',async()=>{
+  const {connectPlanButtons}=await import('../editor.mjs');
+  const source='function xt(F){hp()!==F&&window.history.pushState({},"",pp(F)),e(F)};'+
+    'const link={href:pp(F),onClick:Tt=>{Tt.preventDefault(),xt(F)}};';
+  const transformed=connectPlanButtons(source);
+  assert.ok(transformed.includes('href:F==="/planos"?'+JSON.stringify(plans)));
+  assert.ok(transformed.includes('onClick:F==="/planos"?void 0:'));
+  assert.ok(transformed.includes('if(F==="/planos")return window.location.assign('+JSON.stringify(plans)+')'));
+  assert.ok(transformed.includes('window.history.pushState({},"",pp(F))'));
+});
+
+test('menu do site, contexto do plano e contratação separada em cada conta',async t=>{
+  const {env,enable}=fixture(t);enable();
+  env.PUBLIC_REGISTRATION_ENABLED='true';
+  const guest=await (await get(planos,plans,env)).text();
+  const account='/estudio-3d/conta/';
+  for(const [key,label] of [['weekly','Semanal'],['monthly','Mensal'],['annual','Anual']]){
+    const query='?plano='+key;
+    assert.ok(guest.includes('href="'+account+query+'">Entrar para contratar '+label));
+    const login=await (await get(api,account+query,env)).text();
+    assert.ok(login.includes('Plano '+label));
+    for(const end of ['login','request','code'])assert.ok(login.includes('action="'+studioApi+'/auth/'+end+query+'"'));
+    assert.ok(login.includes('href="'+account+'cadastro/'+query+'"'));
+    const signedIn=await get(api,account+query,env,'buyer');
+    assert.equal(signedIn.headers.get('location'),host+plans+query+'#'+key);
+    const selection=await (await get(planos,plans+query,env,'buyer')).text();
+    assert.ok(selection.includes('id="'+key+'" class="card selected"'));
+    assert.ok(selection.includes('Contratar '+label+' · Mercado Pago'));
+    const lifetime=await (await get(planos,plans+query,env,'lifetime')).text();
+    assert.doesNotMatch(lifetime,/action="[^"]*checkout|card selected/);
+  }
+  const accountHtml=await (await get(api,account+'?plano=https%3A%2F%2Fexample.org',env)).text();
+  const help=await (await get(central,'/estudio-3d/central/ajuda/',env)).text();
+  assert.doesNotMatch(accountHtml,/example.org|Assinaturas indisponíveis|em homologação/);
+  for(const html of [guest,accountHtml,help]){
+    assert.match(html,/aria-current="location">Estúdio 3D/);
+    assert.match(html,/aria-current="page"/);
+    assert.match(html,/<summary>Mais<\/summary>/);
+    assert.ok(html.indexOf('>Serviços</a>')<html.indexOf('>Estúdio 3D</a>'));
+    assert.ok(html.indexOf('>Estúdio 3D</a>')<html.indexOf('>Quem Somos</a>'));
+  }
+});
+
+test('cadastro, confirmação e login voltam à escolha sem criar pedido nem cobrança', async t=>{
+  const {db,env,enable}=fixture(t);enable();
+  let mail;
+  env.PUBLIC_REGISTRATION_ENABLED='true';
+  env.STUDIO_PASSWORD_PEPPER='1'.repeat(64);
+  env.STUDIO_MAIL={async send(message){mail=message}};
+  const email='checkout@example.org',password='local-fixture-1234';
+  async function submit(html,endpoint,fields){
+    const action=html.match(new RegExp('action="('+studioApi+'/auth/'+endpoint+'[^"]*)"'))?.[1];
+    const csrf=html.match(/name="csrf" value="([a-f0-9]+)"/)?.[1];
+    assert.ok(action&&csrf);
+    return api.fetch(new Request(host+action,{method:'POST',headers:{origin:host,cookie:'__Host-afstudio_csrf='+csrf},body:new URLSearchParams({...fields,csrf})}),env);
+  }
+  const signup=await (await get(api,'/estudio-3d/conta/cadastro/?plano=annual',env)).text();
+  const registration=await submit(signup,'register',{email,display_name:'Comprador teste',password,password_confirmation:password});
+  assert.equal(registration.status,200);
+  const link=new URL(mail.text.match(/https:\/\/\S+/)[0]);
+  assert.equal(link.searchParams.get('plano'),'annual');
+  const confirm=await (await get(api,link.pathname+link.search,env)).text();
+  const activated=await submit(confirm,'verify',{token:link.searchParams.get('token')});
+  assert.equal(activated.headers.get('location'),host+plans+'?plano=annual#annual');
+  const login=await (await get(api,'/estudio-3d/conta/?plano=weekly',env)).text();
+  const signedIn=await submit(login,'login',{email,password});
+  assert.equal(signedIn.headers.get('location'),host+plans+'?plano=weekly#weekly');
+  const codeLogin=await (await get(api,'/estudio-3d/conta/?plano=monthly',env)).text();
+  const challenge=await (await submit(codeLogin,'request',{email})).text();
+  const code=mail.text.match(/\b[0-9]{8}\b/)?.[0];
+  assert.ok(code);
+  const verified=await submit(challenge,'code',{email,code});
+  assert.equal(verified.headers.get('location'),host+plans+'?plano=monthly#monthly');
+  assert.equal(db.prepare('SELECT COUNT(*) n FROM studio_mp_checkout_intents').get().n,0);
+});

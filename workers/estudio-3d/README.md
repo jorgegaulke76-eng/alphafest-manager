@@ -19,3 +19,11 @@ A contratação pública depende de `checkout_enabled` e `settlement_enabled` no
 Use a conta compradora legítima no checkout hospedado e confira o evento assinado, a conferência do pagamento pela API, o período na conta e a exportação com sessão. Confira o recebimento do teste em uma caixa autorizada pelo painel Resend. A confirmação administrativa de envio indica aceitação pela API. O estado de entrega deve ser verificado no Resend ou na caixa de entrada. Os estados das assinaturas devem ser conferidos incluindo um novo ciclo, cancelamento e o término do acesso pago.
 
 A Stripe conserva as assinaturas existentes e o portal. A opção de contratação na Stripe usa sua configuração existente como alternativa quando o checkout público do Mercado Pago estiver fechado. As credenciais ficam nos bindings já configurados na Cloudflare.
+
+## Navegação do Estúdio
+
+Os Workers de editor, planos, conta e central importam `./navegacao.mjs`. Ao publicar no Cloudflare, inclua o arquivo de entrada como `main.js` e `navegacao.mjs` como segundo módulo JavaScript no mesmo envio. Preserve os bindings existentes. O Worker do Mercado Pago continua independente.
+
+O destino de contratação é `/estudio-3d/pagamentos/planos/`. Os links antigos com `#planos` e a aba dinâmica do editor apontam para essa página. Ao atualizar o pacote do editor, confira os marcadores em `connectPlanButtons` e teste o clique em Planos a partir de Editor 3D e Meus projetos, inclusive em tela pequena.
+
+O parâmetro `plano` aceita somente `weekly`, `monthly` e `annual`. Serve para destacar a escolha após a autenticação. A criação de pedido continua dependendo do envio do formulário pelo comprador.

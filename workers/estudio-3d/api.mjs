@@ -1,3 +1,4 @@
+import {studioHeader,headerStyle,selection,afterLogin,ACCOUNT,PLANS} from './navegacao.mjs';
 // AlphaFest Estúdio 3D — contas, permissões e exportações.
 const ROOT='/estudio-3d/api';
 const BASE='https://alphafest.com.br';
@@ -61,13 +62,14 @@ async function limit(env,key,max){
 function page(title,body,status=200){
  const csrfToken=token();
  body=body.replace(/(<form\b[^>]*>)/gi,m=>m+'<input type="hidden" name="csrf" value="'+csrfToken+'">');
- const html=`<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>${safe(title)} — AlphaFest</title><style>body{font:16px system-ui,Arial;background:#f3f9ff;margin:0;color:#1b3553}main{max-width:580px;margin:8vh auto;background:white;padding:30px;border:1px solid #d6e8f8;border-radius:18px;box-shadow:0 16px 42px #0e4e871a}h1{color:#0762bd}input,button{box-sizing:border-box;width:100%;padding:12px;border-radius:9px;margin-top:8px}input{border:1px solid #aac8e1}button{background:#086acb;color:#fff;border:0;font-weight:bold;cursor:pointer}a{color:#0762bd}.muted{color:#60778c;font-size:14px}hr{border:0;border-top:1px solid #deebf7;margin:25px 0}</style></head><body><main><p><a href="/estudio-3d/">← Voltar ao Estúdio 3D</a></p>${body}<hr><p style="font-size:14px"><strong>Suporte Estúdio 3D:</strong> <a href="https://wa.me/5511974225044?text=Ol%C3%A1%2C%20preciso%20de%20ajuda%20com%20o%20Est%C3%BAdio%203D%20AlphaFest." target="_blank" rel="noopener noreferrer">WhatsApp (11) 97422-5044</a></p><p class="muted">AlphaFest · Estúdio 3D — área de contas em homologação. Assinaturas indisponíveis.</p></main></body></html>`;
- return new Response(html,{status,headers:{'content-type':'text/html; charset=utf-8','cache-control':'no-store','set-cookie':csrfCookie(csrfToken),'x-afstudio-form-issued':csrfToken,'referrer-policy':'no-referrer','x-content-type-options':'nosniff','content-security-policy':"default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'"}});
+ const html=`<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>${safe(title)} — AlphaFest</title><style>body{font:16px/1.5 Inter,Arial,Helvetica,sans-serif;background:#f7fbff;margin:0;color:#1b3553}main{max-width:640px;box-sizing:border-box;margin:28px auto;background:white;padding:30px;border:1px solid #d6e8f8;border-radius:18px;box-shadow:0 16px 42px #0e4e871a}h1{color:#075ea8;font-size:clamp(25px,4vw,32px);line-height:1.15;margin:0 0 18px}main input,main button{box-sizing:border-box;width:100%;padding:12px;border-radius:9px;margin-top:8px}main label{display:block;margin:12px 0}main input{font-size:16px;border:1px solid #aac8e1}main button{font-size:15px;background:#086acb;color:#fff;border:0;font-weight:bold;cursor:pointer}a{color:#0762bd}.muted{color:#60778c;font-size:14px}hr{border:0;border-top:1px solid #deebf7;margin:25px 0}.choice{background:#e8f5ff;color:#124d81;border-radius:10px;margin:0 0 18px;padding:12px 15px;font-size:14px}@media(max-width:680px){main{margin:15px;padding:19px}}</style>${headerStyle}</head><body>${studioHeader('Minha conta')}<main>${body}<hr><p style="font-size:14px"><strong>Suporte Estúdio 3D:</strong> <a href="https://wa.me/5511974225044?text=Ol%C3%A1%2C%20preciso%20de%20ajuda%20com%20o%20Est%C3%BAdio%203D%20AlphaFest." target="_blank" rel="noopener noreferrer">WhatsApp (11) 97422-5044</a></p><p class="muted"><a href="/estudio-3d/pagamentos/planos/">Consultar planos do Estúdio 3D</a></p></main></body></html>`;
+ return new Response(html,{status,headers:{'content-type':'text/html; charset=utf-8','cache-control':'no-store','set-cookie':csrfCookie(csrfToken),'x-afstudio-form-issued':csrfToken,'referrer-policy':'no-referrer','x-content-type-options':'nosniff','content-security-policy':"default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'"}});
 }
 
 async function accountPage(req,env){
  const u=await user(req,env);
  if(u){
+   if(selection(req))return new Response(null,{status:303,headers:{location:BASE+afterLogin(req,ACCOUNT),'cache-control':'no-store'}});
    const adminRow=await env.STUDIO_DB.prepare('SELECT 1 AS ok FROM studio_admins WHERE user_id=?').bind(u.id).first();
    const adminLinks=adminRow?'<div class="notice" style="margin:12px 0;padding:12px;border-radius:10px;background:#e8f6ff"><strong>Administração do Estúdio 3D</strong><p><a href="/estudio-3d/central/relatorios/">Relatórios</a> · <a href="/estudio-3d/central/perguntas/">Perguntas recebidas</a> · <a href="/estudio-3d/central/testes/">Testes</a> · <a href="/estudio-3d/api/admin/mail-status">Diagnóstico do e-mail</a></p></div>':'';
    const label=u.access_level==='lifetime'&&!u.revoked_at?'Studio vitalício':u.paid?'Studio':'Grátis';
@@ -104,7 +106,7 @@ function signupPage(req,env,feedback={}){
  if(env.PUBLIC_REGISTRATION_ENABLED!=='true')return page('Novos cadastros','<h1>Cadastros externos em preparação</h1><p>O envio de e-mails para destinatários ainda não verificados precisa ser liberado antes da abertura pública de contas.</p><p><a href="/estudio-3d/conta/">Voltar para entrar</a></p>');
  const errors=Array.isArray(feedback.errors)?feedback.errors:[];
  const alert=errors.length?'<div role="alert" style="padding:12px 16px;margin:15px 0;border:1px solid #e8b9ad;border-radius:10px;background:#fff5f2;color:#8b3827"><strong>Confira os campos abaixo:</strong><ul style="margin:8px 0;padding-left:20px">'+errors.map(e=>'<li>'+safe(e)+'</li>').join('')+'</ul><p style="margin:8px 0 0">Por segurança, digite as duas senhas novamente.</p></div>':'';
- return page('Criar conta','<h1>Criar conta Grátis</h1><p class="muted">Confirme seu e-mail para ativar a conta. Nenhum pagamento é necessário para o cadastro. O plano Grátis não permite baixar arquivos STL/ZIP.</p>'+alert+'<form method="post" action="'+ROOT+'/auth/register"><label>Nome<input name="display_name" autocomplete="name" minlength="2" maxlength="80" required value="'+safe(feedback.name||'')+'"></label><label>E-mail<input name="email" type="email" autocomplete="email" maxlength="254" required value="'+safe(feedback.email||'')+'"></label><label>Senha (mínimo 12 caracteres)<input name="password" type="password" minlength="12" maxlength="128" autocomplete="new-password" required></label><label>Confirmar senha<input name="password_confirmation" type="password" minlength="12" maxlength="128" autocomplete="new-password" required></label><p class="muted">As duas senhas precisam ser exatamente iguais, inclusive maiúsculas, minúsculas e espaços.</p><button type="submit">Criar conta e confirmar e-mail</button></form><p><a href="/estudio-3d/conta/">Já tenho conta — Entrar</a></p>',errors.length?400:200);
+ return page('Criar conta','<h1>Criar conta Grátis</h1><p class="muted">Confirme seu e-mail para ativar a conta. Nenhum pagamento é necessário para o cadastro. Os downloads em STL, ZIP e 3MF estão disponíveis nos planos Studio.</p>'+alert+'<form method="post" action="'+ROOT+'/auth/register"><label>Nome<input name="display_name" autocomplete="name" minlength="2" maxlength="80" required value="'+safe(feedback.name||'')+'"></label><label>E-mail<input name="email" type="email" autocomplete="email" maxlength="254" required value="'+safe(feedback.email||'')+'"></label><label>Senha (mínimo 12 caracteres)<input name="password" type="password" minlength="12" maxlength="128" autocomplete="new-password" required></label><label>Confirmar senha<input name="password_confirmation" type="password" minlength="12" maxlength="128" autocomplete="new-password" required></label><p class="muted">As duas senhas precisam ser exatamente iguais, inclusive maiúsculas, minúsculas e espaços.</p><button type="submit">Criar conta e confirmar e-mail</button></form><p><a href="/estudio-3d/conta/">Já tenho conta — Entrar</a></p>',errors.length?400:200);
 }
 function recoveryPage(req,env){
  return page('Recuperar senha','<h1>Recuperar senha</h1><p class="muted">Confirme seu e-mail com um código de 8 números. Depois você poderá definir uma nova senha, sem precisar da anterior.</p><form method="post" action="'+ROOT+'/auth/request"><label>E-mail cadastrado<input type="email" name="email" autocomplete="email" maxlength="254" required></label><button type="submit">Enviar código de recuperação</button></form><p><a href="/estudio-3d/conta/">Voltar ao login</a></p>');
@@ -244,7 +246,7 @@ async function verifyEmailCode(req,env){
  const used=await env.STUDIO_DB.prepare('UPDATE studio_email_codes SET used_at=? WHERE id=? AND used_at IS NULL AND expires_at>? AND attempts<=5').bind(unix(),row.id,unix()).run();
  if(used.meta?.changes!==1)return message('Código utilizado','Solicite um novo código.',400);
  await env.STUDIO_DB.prepare('UPDATE studio_users SET email_verified_at=COALESCE(email_verified_at,CURRENT_TIMESTAMP),updated_at=CURRENT_TIMESTAMP WHERE id=?').bind(row.user_id).run();
- return newSession(env,row.user_id,true);
+ return newSession(req,env,row.user_id,true);
 }
 async function verify(req,env){
  if(req.method==='POST'&&!(await permitted(req,env)))return page('Formulário expirado','<h1>Formulário expirado</h1><p>Abra novamente seu link de acesso.</p>',403);
@@ -259,7 +261,7 @@ async function verify(req,env){
  await env.STUDIO_DB.prepare('UPDATE studio_users SET email_verified_at=COALESCE(email_verified_at,CURRENT_TIMESTAMP),updated_at=CURRENT_TIMESTAMP WHERE id=?').bind(row.user_id).run();
  const sess=token();
  await env.STUDIO_DB.prepare('INSERT INTO studio_sessions(session_hash,user_id,expires_at,password_recovery_until) VALUES(?,?,?,?)').bind(await digest(sess),row.user_id,n+30*86400,n+900).run();
- const hds=new Headers({'location':BASE+'/estudio-3d/conta/','cache-control':'no-store','referrer-policy':'no-referrer'});
+ const hds=new Headers({'location':BASE+afterLogin(req,ACCOUNT),'cache-control':'no-store','referrer-policy':'no-referrer'});
  hds.append('set-cookie',cookie(sess,30*86400));
  return new Response(null,{status:303,headers:hds});
 }
@@ -296,11 +298,11 @@ async function checkForm(req,env){
  if(Number(req.headers.get('content-length')||0)>8192)return message('Formulário inválido','Solicitação muito grande.',413);
  return null;
 }
-async function newSession(env,id,showPasswordSetup=false){
+async function newSession(req,env,id,showPasswordSetup=false){
  const raw=token();
  await env.STUDIO_DB.prepare('INSERT INTO studio_sessions(session_hash,user_id,expires_at,password_recovery_until) VALUES(?,?,?,?)').bind(await digest(raw),id,unix()+SESSION_AGE,showPasswordSetup?unix()+900:null).run();
  await env.STUDIO_DB.prepare('UPDATE studio_users SET last_login_at=CURRENT_TIMESTAMP WHERE id=?').bind(id).run();
- const h=new Headers({'location':BASE+'/estudio-3d/conta/'+(showPasswordSetup?'#criar-senha':''),'cache-control':'no-store','referrer-policy':'no-referrer'});
+ const h=new Headers({'location':BASE+afterLogin(req,ACCOUNT+(showPasswordSetup?'#criar-senha':'')),'cache-control':'no-store','referrer-policy':'no-referrer'});
  h.append('set-cookie',cookie(raw,SESSION_AGE));
  return new Response(null,{status:303,headers:h});
 }
@@ -312,7 +314,7 @@ async function passwordLogin(req,env){
  if(!(await limit(env,'passip:'+ip,16))||!(await limit(env,'passemail:'+email,8)))return message('Muitas tentativas','Tente novamente mais tarde.',429);
  const row=await env.STUDIO_DB.prepare('SELECT id,email_verified_at,password_hash,password_salt,password_iterations FROM studio_users WHERE email=?').bind(email).first();
  if(!row||!row.email_verified_at||!(await matchPass(password,row,env)))return message('Não foi possível entrar','E-mail ou senha incorretos. No primeiro acesso, utilize o link enviado por e-mail.',401);
- return newSession(env,row.id);
+ return newSession(req,env,row.id);
 }
 async function updatePassword(req,env){
  const rejected=await checkForm(req,env);if(rejected)return rejected;
@@ -345,7 +347,7 @@ async function registerAccount(req,env){
  if(!(await limit(env,'signupip:'+ip,6))||!(await limit(env,'signupemail:'+email,3)))return message('Limite atingido','Tente mais tarde.',429);
  const old=await env.STUDIO_DB.prepare('SELECT id FROM studio_users WHERE email=?').bind(email).first();
  if(old)return message('Confira sua conta','Se já tem uma conta, utilize Entrar ou Primeiro acesso.',200);
- const hashed=await makePass(pass,env),id=crypto.randomUUID(),t=token(),link=BASE+ROOT+'/auth/verify?token='+t;
+ const hashed=await makePass(pass,env),id=crypto.randomUUID(),t=token(),link=BASE+ROOT+'/auth/verify?token='+t+(selection(req)?'&plano='+selection(req).plan:'');
  try{
   await env.STUDIO_DB.prepare('INSERT INTO studio_users(id,email,display_name,password_hash,password_salt,password_iterations) VALUES(?,?,?,?,?,?)').bind(id,email,name,hashed.hash,hashed.salt,hashed.iterations).run();
   await env.STUDIO_DB.prepare("INSERT INTO studio_entitlements(user_id,access_level,granted_by) VALUES(?,'free','registration')").bind(id).run();
@@ -540,6 +542,15 @@ async function route(req,env){
   return res({error:'Não encontrado'},404);
  }catch(e){console.error('studio-api-failure',e?.name);return res({error:'Falha interna'},500)}
 }
+// Carry only a recognized product code through the login, registration and
+// email confirmation forms. No external return URL or checkout is accepted.
+function keepPlan(html,chosen){
+ const note='<p class="choice"><strong>Plano '+chosen.label+'</strong> · Você voltará aos planos para confirmar a contratação. <a href="'+PLANS+'">Trocar plano</a></p>';
+ return html.replace('<main>','<main>'+note)
+  .replace(/action="(\/estudio-3d\/api\/auth\/(?:login|request|code|register|verify))"/g,'action="$1'+chosen.query+'"')
+  .replace(/href="(\/estudio-3d\/conta\/(?:cadastro\/)?)"/g,'href="$1'+chosen.query+'"')
+  .replaceAll('Confirmar código e abrir minha conta','Confirmar código e voltar aos planos');
+}
 export default {async fetch(req,env){
  try{
   const response=await route(req,env);
@@ -549,7 +560,9 @@ export default {async fetch(req,env){
   await env.STUDIO_DB.prepare('INSERT OR IGNORE INTO studio_form_nonces(token_hash,client_hash,expires_at) VALUES (?,?,?)').bind(await digest(issued),fingerprint,unix()+1800).run();
   const headers=new Headers(response.headers);
   headers.delete('x-afstudio-form-issued');
-  return new Response(response.body,{status:response.status,statusText:response.statusText,headers});
+  const chosen=selection(req);
+  const body=chosen?keepPlan(await response.text(),chosen):response.body;
+  return new Response(body,{status:response.status,statusText:response.statusText,headers});
  }catch(err){
   console.error('studio-account-render-error',err?.name||'unknown');
   const body='<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Área de contas — AlphaFest</title></head><body style="font:16px Arial,sans-serif;background:#f2f8ff;color:#174b7d;margin:0;padding:10vh 20px"><main style="max-width:580px;margin:auto;padding:30px;background:#fff;border-radius:16px"><h1>Não foi possível abrir a área de contas</h1><p>O Estúdio encontrou uma falha temporária. Sua conta e seu plano foram preservados.</p><p><a href="/estudio-3d/conta/">Tentar novamente</a> · <a href="/estudio-3d/">Voltar ao Estúdio</a></p></main></body></html>';

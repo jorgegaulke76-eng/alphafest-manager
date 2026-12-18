@@ -136,3 +136,9 @@ CREATE TABLE studio_daily_members(day TEXT NOT NULL,user_id TEXT NOT NULL REFERE
 CREATE TABLE studio_editor_actions(day TEXT NOT NULL,event_type TEXT NOT NULL CHECK(event_type IN ('generate_click','export_stl_click','export_zip_click')),segment TEXT NOT NULL CHECK(segment IN ('free','paid','lifetime')),total INTEGER NOT NULL DEFAULT 0,PRIMARY KEY(day,event_type,segment));
 
 CREATE TABLE studio_qa_checks(id TEXT PRIMARY KEY,title TEXT NOT NULL,area TEXT NOT NULL CHECK(area IN ('acesso','exportacao','pagamento','reembolso','cadastro','seguranca','suporte')),environment TEXT NOT NULL CHECK(environment IN ('sandbox','producao')),result TEXT NOT NULL CHECK(result IN ('aprovado','falhou','pendente')),notes TEXT,source TEXT NOT NULL DEFAULT 'manual' CHECK(source IN ('manual','historico')),created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP);
+
+CREATE TABLE studio_auth_attempts (subject_hash TEXT NOT NULL, window_start INTEGER NOT NULL, attempts INTEGER NOT NULL DEFAULT 0, PRIMARY KEY(subject_hash,window_start));
+
+CREATE TABLE studio_email_codes (id TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES studio_users(id) ON DELETE CASCADE, code_hash TEXT NOT NULL, salt TEXT NOT NULL, expires_at INTEGER NOT NULL, attempts INTEGER NOT NULL DEFAULT 0, used_at INTEGER, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP);
+
+CREATE TABLE studio_login_tokens (token_hash TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES studio_users(id) ON DELETE CASCADE, expires_at INTEGER NOT NULL, used_at INTEGER, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, purpose TEXT NOT NULL DEFAULT 'login');
