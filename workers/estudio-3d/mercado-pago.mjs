@@ -21,11 +21,13 @@ async function validFormCsrf(req,token,purpose){
 const numeric=v=>/^\d{1,20}$/.test(String(v??""));
 const resource=v=>/^[A-Za-z0-9_-]{1,100}$/.test(String(v??""));
 const QA_IDS=new Set(["3947671968","3947671970","3943843961","3943843963","219378039"]);
-const QA_APP="5123696215354105";
 const TOPICS=new Set(["order","orders","orders_v2","subscription_preapproval","subscription_authorized_payment","subscription_preapproval_plan","payment"]);
 const json=(v,status=200)=>Response.json(v,{status,headers:{"cache-control":"no-store","x-content-type-options":"nosniff","referrer-policy":"no-referrer","x-robots-tag":"noindex, nofollow"}});
 const config=async env=>await env.STUDIO_DB.prepare("SELECT checkout_enabled,settlement_enabled AS access_enabled FROM studio_mp_merchant_config WHERE application_id=? AND seller_id=?").bind(APP,SELLER).first();
-const pilotFor=(db,userId)=>db.prepare("SELECT id FROM studio_mp_pilot WHERE id=1 AND user_id=? AND enabled=1 AND expires_at>unixepoch('now')").bind(userId).first();
+const pilotFor=(db,userId,plan)=>db.prepare(`
+ SELECT 1 FROM studio_mp_merchant_pilot
+ WHERE application_id=? AND user_id=? AND plan=? AND enabled=1 AND expires_at>unixepoch('now')
+`).bind(APP,userId,plan).first();
 const cred=env=>typeof env.MP_PRODUCTION_ACCESS_TOKEN==="string"&&env.MP_PRODUCTION_ACCESS_TOKEN.trim().startsWith("APP_USR-")&&typeof env.MP_PRODUCTION_WEBHOOK_SECRET==="string"&&env.MP_PRODUCTION_WEBHOOK_SECRET.trim().length>=16&&env.MP_PRODUCTION_APP_ID===APP&&env.MP_PRODUCTION_SELLER_ID===SELLER;
 async function boundedText(req,maxBytes){
  if(!req.body)return "";
@@ -145,6 +147,10 @@ async function inspectPendingOrder(req,env){
 const PLANS=Object.freeze({weekly:{cents:1490,label:"Passe semanal",months:0},monthly:{cents:3990,label:"Assinatura mensal",months:1},annual:{cents:39900,label:"Assinatura anual",months:12}});
 const cents=v=>/^\d{1,9}(?:\.\d{1,2})?$/.test(String(v))?Math.round(Number(v)*100):null;
 const realOrder=id=>/^ORD[A-Z0-9]{8,100}$/.test(String(id??""))&&!String(id).startsWith("ORDTST");
+const payableOrder=o=>["created","action_required"].includes(o.status)&&
+ !(o.transactions?.payments||[]).some(payment=>["processed","processing","in_process","pending"].includes(payment.status));
+const planReturn=()=>checkoutRedirect(HOST+"/estudio-3d/pagamentos/planos/?retorno=mp_pagamento");
+const orderCheckout=o=>safeCheckout(o.checkout_url||"https://www.mercadopago.com.br/checkout/v1/redirect?order_id="+o.id,o.id,"weekly");
 const amt=p=>(p.cents/100).toFixed(2);
 const safeCheckout=(raw,id,plan)=>{
  try{
@@ -211,7 +217,7 @@ async function initiateCheckout(req,env){
  const plan=form.get("plan");
  if(!Object.hasOwn(PLANS,plan||""))return json({error:"invalid_plan"},400);
  const privatePilot=cfg.checkout_enabled!==1;
- if(privatePilot&&(plan!=="weekly"||!await pilotFor(env.STUDIO_DB,u.id)))return json({error:"checkout_disabled"},503);
+ if(privatePilot&&!await pilotFor(env.STUDIO_DB,u.id,plan))return json({error:"checkout_disabled"},503);
  const me=await api(env,"/users/me");
  if(!me.ok||!validSeller(me.data))return json({error:"seller_not_verified"},503);
  const seller=String(me.data.id);
@@ -221,14 +227,17 @@ async function initiateCheckout(req,env){
  if(open){
   if(!strictIntent(open,env,seller))return json({error:"existing_checkout_requires_review"},409);
   if(open.plan==='weekly'&&open.provider_order_id){
-   const outcome=await settleOrder(env,open.provider_order_id,seller);
+   const reply=await api(env,"/v1/orders/"+open.provider_order_id);
+   if(!reply.ok)return json({error:"provider_reconciliation_unavailable"},503);
+   const outcome=await applyOrder(env,open.provider_order_id,seller,reply.data);
    if(outcome==='failed')return json({error:"provider_reconciliation_unavailable"},503);
    if(outcome==='review')return json({error:"existing_checkout_requires_review"},409);
    const current=await getIntent(env.STUDIO_DB,"provider_order_id",open.provider_order_id);
-   if(plan==="weekly"&&current?.status==="created"&&current.expires_at>now()&&outcome==="verified"){
-    const target=safeCheckout("https://www.mercadopago.com.br/checkout/v1/redirect?order_id="+open.provider_order_id,open.provider_order_id,plan);
+   if(plan==="weekly"&&current?.status==="created"&&current.expires_at>now()&&outcome==="verified"&&payableOrder(reply.data)){
+    const target=orderCheckout(reply.data);
     if(target)return checkoutRedirect(target);
    }
+   if(current?.status!=="cancelled"||outcome==="applied")return planReturn();
   }else if(open.plan!=='weekly'&&open.provider_subscription_id){
    const result=await getSubscription(env,open.provider_subscription_id,seller);
    if(result.status)return json({error:"existing_checkout_requires_review"},409);
@@ -245,7 +254,15 @@ async function initiateCheckout(req,env){
  // Any open/uncertain checkout or current access blocks repeated billing.
  const lock=await env.STUDIO_DB.prepare(`INSERT INTO studio_mp_checkout_intents(reference,user_id,plan,expected_amount_cents,seller_id,application_id,created_at,expires_at,status)
  SELECT ?,?,?,?,?,?,?,?,'pending'
- WHERE EXISTS(SELECT 1 FROM studio_mp_merchant_config WHERE application_id=? AND seller_id=? AND settlement_enabled=1 AND (checkout_enabled=1 OR (?='weekly' AND EXISTS(SELECT 1 FROM studio_mp_pilot WHERE id=1 AND user_id=? AND enabled=1 AND expires_at>unixepoch('now')))))
+ WHERE EXISTS(
+  SELECT 1 FROM studio_mp_merchant_config c
+  WHERE c.application_id=? AND c.seller_id=? AND c.settlement_enabled=1
+  AND (c.checkout_enabled=1 OR EXISTS(
+   SELECT 1 FROM studio_mp_merchant_pilot p
+   WHERE p.application_id=c.application_id AND p.plan=? AND p.user_id=?
+   AND p.enabled=1 AND p.expires_at>unixepoch('now')
+  ))
+ )
  AND NOT EXISTS(SELECT 1 FROM studio_entitlements WHERE user_id=? AND access_level='lifetime' AND revoked_at IS NULL)
  AND NOT EXISTS(SELECT 1 FROM studio_mp_checkout_intents WHERE user_id=? AND application_id='3748340846476421' AND seller_id='188552618' AND status IN ('pending','created','review'))
  AND NOT EXISTS(SELECT 1 FROM studio_mp_valid_access WHERE user_id=?)
@@ -259,12 +276,22 @@ async function initiateCheckout(req,env){
  let remote;
  try{remote=await createProvider(env,plan==="weekly"?"/v1/orders":"/preapproval",payloadFor(plan,u.email,ref),ref.slice(8))}
  catch{await env.STUDIO_DB.prepare("UPDATE studio_mp_checkout_intents SET status='review' WHERE reference=? AND status='pending'").bind(ref).run();return json({error:"checkout_uncertain"},502)}
- const o=remote.data,identity=remote.ok&&(plan==="weekly"?orderIdentity(o,row,seller):subscriptionIdentity(o,row,seller)&&o.status==="pending");
- const checkout=identity&&safeCheckout(plan==="weekly"?(o.checkout_url||"https://www.mercadopago.com.br/checkout/v1/redirect?order_id="+o.id):o.init_point,o.id,plan);
+ let o=remote.data;
+ // A create response can contain only the ID. Verify it against the stored reference.
+ if(plan==="weekly"&&remote.ok&&realOrder(o?.id)&&!orderIdentity(o,row,seller)){
+  const lookup=await api(env,"/v1/orders/"+o.id);
+  if(lookup.ok&&lookup.data.id===o.id)o=lookup.data;
+ }
+ const identity=remote.ok&&(plan==="weekly"?orderIdentity(o,row,seller)&&payableOrder(o):subscriptionIdentity(o,row,seller)&&o.status==="pending");
+ const checkout=identity&&(plan==="weekly"?orderCheckout(o):safeCheckout(o.init_point,o.id,plan));
  if(!checkout){await env.STUDIO_DB.prepare("UPDATE studio_mp_checkout_intents SET status='review' WHERE reference=? AND status='pending'").bind(ref).run();return json({error:"checkout_uncertain"},502)}
  const column=plan==="weekly"?"provider_order_id":"provider_subscription_id";
  const saved=await env.STUDIO_DB.prepare("UPDATE studio_mp_checkout_intents SET "+column+"=?,status='created' WHERE reference=? AND status='pending'").bind(o.id,ref).run();
- if(!saved.meta?.changes&&(await getIntent(env.STUDIO_DB,column,o.id))?.reference!==ref)return json({error:"checkout_uncertain"},409);
+ if(!saved.meta?.changes){
+  const current=await getIntent(env.STUDIO_DB,column,o.id);
+  if(current?.reference!==ref)return json({error:"checkout_uncertain"},409);
+  if(current.status!=="created")return planReturn();
+ }
  return checkoutRedirect(checkout);
 }
 
@@ -377,11 +404,16 @@ async function revokeOrder(db,row){
 }
 async function settleOrder(env,id,seller){
  if(!realOrder(id))return "ignored";
+ const reply=await api(env,"/v1/orders/"+id);
+ if(!reply.ok){
+  if(reply.status===404&&!await getIntent(env.STUDIO_DB,"provider_order_id",id))return "ignored";
+  return "failed";
+ }
+ return applyOrder(env,id,seller,reply.data);
+}
+async function applyOrder(env,id,seller,o){
  const db=env.STUDIO_DB;
  let row=await getIntent(db,"provider_order_id",id);
- const reply=await api(env,"/v1/orders/"+id);
- if(!reply.ok)return !row&&reply.status===404?"ignored":"failed";
- const o=reply.data;
  if(o.id!==id)return "review";
  row??=await recoverIntent(env,"provider_order_id",o,seller);
  if(!row)return "ignored";
@@ -396,6 +428,21 @@ async function settleOrder(env,id,seller){
  }
  await db.batch(paymentStatements(db,row,p));
  return "applied";
+}
+async function checkoutReturn(req,env){
+ // Redirect parameters do not identify a purchase or prove that money changed hands.
+ const u=await member(req,env);
+ if(!u||!cred(env)||(await config(env))?.access_enabled!==1)return planReturn();
+ const pending=await env.STUDIO_DB.prepare(`
+  SELECT provider_order_id FROM studio_mp_checkout_intents
+  WHERE user_id=? AND application_id=? AND seller_id=? AND plan='weekly'
+  AND status='created' AND provider_order_id IS NOT NULL ORDER BY created_at DESC LIMIT 1
+ `).bind(u.id,APP,SELLER).first();
+ if(pending){
+  const me=await api(env,"/users/me");
+  if(me.ok&&validSeller(me.data))await settleOrder(env,pending.provider_order_id,SELLER);
+ }
+ return planReturn();
 }
 async function getSubscription(env,id,seller){
  let row=await getIntent(env.STUDIO_DB,"provider_subscription_id",id);
@@ -504,7 +551,7 @@ export default {async fetch(req,env){
   if(url.pathname===ROOT+"/webhook"&&req.method==="POST")return await webhook(req,env,url);
   if(url.pathname===ROOT+"/checkout"&&req.method==="POST")return await initiateCheckout(req,env);
   if(url.pathname===ROOT+"/cancelar"&&req.method==="POST")return await cancelSubscription(req,env);
-  if(url.pathname===ROOT+"/retorno"&&req.method==="GET")return new Response(null,{status:303,headers:{location:HOST+"/estudio-3d/pagamentos/planos/?retorno=mp_pagamento","cache-control":"no-store","referrer-policy":"no-referrer"}});
+  if(url.pathname===ROOT+"/retorno"&&req.method==="GET")return await checkoutReturn(req,env);
   return json({error:"not_found"},404);
  }catch(e){console.error("mp-production-error",e?.name||"unknown");return json({error:"temporarily_unavailable"},503);}
 }};

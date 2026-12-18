@@ -8,6 +8,7 @@ import planos from '../planos.mjs';
 import api from '../api.mjs';
 
 const schema = await readFile(new URL('./schema.sql', import.meta.url), 'utf8');
+const merchantPilot = await readFile(new URL('../migrations/001_merchant_pilot.sql', import.meta.url), 'utf8');
 const host = 'https://alphafest.com.br';
 const mp = '/estudio-3d/mercadopago-novo';
 const plans = '/estudio-3d/pagamentos/planos/';
@@ -26,6 +27,7 @@ function fixture(t) {
   const db = new DatabaseSync(':memory:');
   t.after(() => db.close());
   db.exec(schema);
+  db.exec(merchantPilot);
   for (const [user,token] of Object.entries(tokens)) {
     db.prepare('INSERT INTO studio_users(id,email,email_verified_at) VALUES(?,?,CURRENT_TIMESTAMP)').run(user,user+'@example.org');
     db.prepare('INSERT INTO studio_sessions(session_hash,user_id,expires_at) VALUES(?,?,?)').run(sha(token),user,current+86400);
@@ -113,12 +115,70 @@ test('venda fechada, Stripe disponível como alternativa e acesso vitalício pre
 
 test('piloto privado restrito ao semanal e à conta autorizada', async t => {
   const {env,db}=fixture(t);
-  db.exec("UPDATE studio_mp_merchant_config SET settlement_enabled=1; INSERT INTO studio_mp_pilot(id,user_id,expires_at,enabled) VALUES(1,'buyer',unixepoch('now')+3600,1)");
+  db.exec("UPDATE studio_mp_merchant_config SET settlement_enabled=1; INSERT INTO studio_mp_pilot(id,user_id,expires_at,enabled) VALUES(1,'other',unixepoch('now')+3600,1)");
+  db.prepare("INSERT INTO studio_mp_merchant_pilot VALUES(?,'buyer','weekly',unixepoch('now')+3600,1)").run(application);
   assert.equal((await form('/checkout',env,{plan:'weekly'},'other')).status,503);
   assert.equal((await form('/checkout',env,{plan:'annual'})).status,503);
   const html = await (await get(planos,plans,env,'buyer')).text();
   assert.match(html,/Contratar Semanal · Mercado Pago/);
   assert.doesNotMatch(html,/Contratar Mensal · Mercado Pago/);
+  assert.match(html,/Teste privado com cobrança real/);
+  assert.doesNotMatch(await (await get(planos,plans,env,'other')).text(),/Contratar Semanal/);
+  db.exec('UPDATE studio_mp_merchant_pilot SET expires_at=0');
+  assert.equal((await form('/checkout',env,{plan:'weekly'})).status,503);
+  assert.doesNotMatch(await (await get(planos,plans,env,'buyer')).text(),/Contratar Semanal/);
+});
+
+test('pedido antigo isolado, botão privado e retorno do checkout com confirmação pela API', async t => {
+  const {db,env,remote}=fixture(t);
+  db.exec(`
+    UPDATE studio_mp_merchant_config SET settlement_enabled=1;
+    INSERT INTO studio_mp_pilot VALUES(1,'buyer',unixepoch('now')-1,0,CURRENT_TIMESTAMP);
+    INSERT INTO studio_mp_checkout_intents(reference,user_id,plan,expected_amount_cents,seller_id,
+      application_id,provider_order_id,created_at,expires_at,status)
+    VALUES('legacy','buyer','weekly',1490,'old-seller','old-app','ORDOLD1234567',
+      unixepoch('now')-60,unixepoch('now')+3600,'created');
+  `);
+  db.prepare("INSERT INTO studio_mp_merchant_pilot VALUES(?,'buyer','weekly',unixepoch('now')+3600,1)").run(application);
+  const page=await (await get(planos,plans,env,'buyer')).text();
+  const csrf=page.match(/name="csrf" value="([a-f0-9]{64})"/)[1];
+  assert.match(page,/Contratar Semanal · Mercado Pago/);
+  const orderId='ORDNEW123456789';
+  let order;
+  let created=0;
+  remote.set('/v1/orders',opts=>{
+    created++;
+    order={id:orderId,external_reference:JSON.parse(opts.body).external_reference,user_id:seller,
+      integration_data:{application_id:application},currency:'BRL',total_amount:'14.90',status:'created'};
+    remote.set('/v1/orders/'+orderId,order);
+    return Response.json({id:orderId},{status:201});
+  });
+  const checkout=await form('/checkout',env,{plan:'weekly',csrf});
+  assert.equal(checkout.status,303);
+  assert.equal(checkout.headers.get('location'),'https://www.mercadopago.com.br/checkout/v1/redirect?order_id='+orderId);
+  const callback=mp+'/retorno?status=approved&payment_id=123';
+  await get(mercadoPago,callback,env,'buyer');
+  assert.equal(await access(env,'buyer'),false);
+  order.status='processing';
+  const waiting=await form('/checkout',env,{plan:'weekly',csrf});
+  assert.equal(waiting.headers.get('location'),host+plans+'?retorno=mp_pagamento');
+  assert.equal(created,1);
+  Object.assign(order,{status:'processed',status_detail:'accredited',total_paid_amount:'14.90',
+    last_updated_date:iso(current),transactions:{payments:[{id:'PAY12345',status:'processed',
+      status_detail:'accredited',amount:'14.90',paid_amount:'14.90'}]}});
+  await get(mercadoPago,callback,env,'other');
+  assert.equal(await access(env,'buyer'),false);
+  order.user_id='old-seller';
+  await get(mercadoPago,callback,env,'buyer');
+  assert.equal(await access(env,'buyer'),false);
+  order.user_id=seller;
+  await get(mercadoPago,callback,env,'buyer');
+  assert.equal(await access(env,'buyer'),true);
+  await notice(env,'order',orderId,{live_mode:true});
+  assert.equal(db.prepare('SELECT count(*) AS n FROM studio_mp_paid_periods').get().n,1);
+  assert.equal(db.prepare("SELECT status FROM studio_mp_checkout_intents WHERE reference='legacy'").get().status,'created');
+  assert.equal(db.prepare('SELECT enabled FROM studio_mp_pilot').get().enabled,0);
+  assert.equal(db.prepare('SELECT checkout_enabled FROM studio_mp_merchant_config').get().checkout_enabled,0);
 });
 
 test('passe semanal exige confirmação oficial, é idempotente e perde acesso após reembolso', async t => {
@@ -240,7 +300,8 @@ test('3MF exige sessão válida e origem autorizada; gera pacote com todos os ob
   assert.match(model,/<model unit="millimeter"/);
   assert.equal((model.match(/<object id=/g)||[]).length,2);
   assert.equal((model.match(/<triangle /g)||[]).length,8);
-  assert.match(model,/<item objectid="2"\/>/);
+  assert.ok(model.includes('<item objectid="1" transform="1 0 0 0 1 0 0 0 1 0 0 0"/>'));
+  assert.ok(model.includes('<item objectid="2" transform="1 0 0 0 1 0 0 0 1 22 0 0"/>'));
   db.exec("UPDATE studio_sessions SET expires_at=0 WHERE user_id='lifetime'");
   assert.equal((await exportFile(env,'lifetime')).status,401);
 });

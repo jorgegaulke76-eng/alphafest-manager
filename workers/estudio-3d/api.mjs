@@ -417,11 +417,16 @@ const AF_3MF_CONTENT_TYPES='<?xml version="1.0" encoding="UTF-8"?><Types xmlns="
 const AF_3MF_RELATIONSHIPS='<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="model" Type="http://schemas.microsoft.com/3dmanufacturing/2013/01/3dmodel" Target="/3D/3dmodel.model"/></Relationships>';
 function afMesh3mf(parts){
  const model=['<?xml version="1.0" encoding="UTF-8"?><model unit="millimeter" xml:lang="pt-BR" xmlns="http://schemas.microsoft.com/3dmanufacturing/core/2015/02"><resources>'];
+ const items=[];
+ let nextX=0;
  for(const [partIndex,{positions,indices}] of parts.entries()){
+  let minX=Infinity,maxX=-Infinity;
   model.push('<object id="'+(partIndex+1)+'" type="model"><mesh><vertices>');
   for(let i=0;i<positions.length;i+=3){
    const x=positions[i],y=positions[i+1],z=positions[i+2];
    if(![x,y,z].every(n=>Number.isFinite(n)&&Math.abs(n)<=1e6))throw Error('geometry');
+   minX=Math.min(minX,x);
+   maxX=Math.max(maxX,x);
    model.push('<vertex x="'+x+'" y="'+y+'" z="'+z+'"/>');
   }
   model.push('</vertices><triangles>');
@@ -429,10 +434,12 @@ function afMesh3mf(parts){
    model.push('<triangle v1="'+indices[i]+'" v2="'+indices[i+1]+'" v3="'+indices[i+2]+'"/>');
   }
   model.push('</triangles></mesh></object>');
+  // The editor generates each part around its own origin and spaces the preview by 12 mm.
+  const shift=nextX-minX;
+  items.push('<item objectid="'+(partIndex+1)+'" transform="1 0 0 0 1 0 0 0 1 '+shift+' 0 0"/>');
+  nextX+=maxX-minX+12;
  }
- model.push('</resources><build>');
- for(let i=1;i<=parts.length;i++)model.push('<item objectid="'+i+'"/>');
- model.push('</build></model>');
+ model.push('</resources><build>',...items,'</build></model>');
  return afZip([
   {name:'[Content_Types].xml',bytes:AF_TE.encode(AF_3MF_CONTENT_TYPES)},
   {name:'_rels/.rels',bytes:AF_TE.encode(AF_3MF_RELATIONSHIPS)},

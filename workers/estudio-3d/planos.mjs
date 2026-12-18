@@ -52,7 +52,11 @@ async function planPage(req,env){
   const details=await Promise.all([env.STUDIO_DB.prepare('SELECT MAX(ends_at) AS ends_at FROM studio_mp_valid_access WHERE user_id=?').bind(user.id).first(),env.STUDIO_DB.prepare("SELECT provider_subscription_id,plan,provider_status,current_period_end FROM studio_mp_subscriptions WHERE user_id=? AND live_mode=1 AND provider_status IN ('pending','authorized','paused')").bind(user.id).all(),env.STUDIO_DB.prepare("SELECT reference,provider_order_id,provider_subscription_id,plan,status,expires_at FROM studio_mp_checkout_intents WHERE user_id=? AND application_id='3748340846476421' AND seller_id='188552618' AND status IN ('pending','created','review') LIMIT 1").bind(user.id).first(),env.STUDIO_DB.prepare("SELECT stripe_subscription_id FROM studio_subscriptions WHERE user_id=? AND status IN ('active','trialing','past_due','unpaid','incomplete') LIMIT 1").bind(user.id).first()]);mpAccess=details[0];mpSubs=details[1].results||[];mpOpen=details[2];stripeActive=details[3];
  }
  if(user&&config.mpAccessEnabled&&!config.mpReady){
-  pilot=!!(await env.STUDIO_DB.prepare("SELECT id FROM studio_mp_pilot WHERE id=1 AND user_id=? AND enabled=1 AND expires_at>unixepoch('now')").bind(user.id).first());
+  const invitation=await env.STUDIO_DB.prepare(`
+   SELECT plan FROM studio_mp_merchant_pilot
+   WHERE application_id='3748340846476421' AND user_id=? AND enabled=1 AND expires_at>unixepoch('now')
+  `).bind(user.id).first();
+  pilot=invitation?.plan;
  }
  const period=pass?.expires_at?new Date(pass.expires_at*1000).toLocaleString('pt-BR',{timeZone:'America/Sao_Paulo'}):null;
  const lifetime=user?.access_level==='lifetime'&&!user.revoked_at;
@@ -64,7 +68,7 @@ async function planPage(req,env){
  const freeCard='<article class="card"><h2>Grátis</h2><div class="price">R$ 0,00</div><p>Crie seus modelos e confira a prévia em 3D. Projetos salvos neste navegador.</p><p><a class="action free-action" href="/estudio-3d/">Usar o editor</a></p></article>';
  const items=freeCard+cards.map(([plan,label,price,detail])=>{
   const configured=!!config.options[plan]?.stripe_price_id&&config.options[plan]?.active===1;
-  const mpForPlan=config.mpReady||(pilot&&plan==='weekly');
+  const mpForPlan=config.mpReady||pilot===plan;
   const resumable=mpForPlan&&mpOpen?.plan===plan&&mpOpen.status==='created'&&mpOpen.expires_at>now()&&!!(mpOpen.provider_order_id||mpOpen.provider_subscription_id)&&mpSubs.every(sub=>sub.provider_status==='pending');
   const blocked=!!(lifetime||mpAccess?.ends_at||period||stripeActive||(!resumable&&(mpSubs.length||mpOpen)));
   const enabled=!blocked&&!!user&&(mpForPlan||(!pilot&&config.ready&&configured));
@@ -76,14 +80,20 @@ async function planPage(req,env){
  }).join('');
  const lead=lifetime?'<p class="notice"><strong>Seu Studio vitalício está ativo.</strong> Você não precisa contratar nenhum plano.</p>':user?'<p class="notice">Conta: <strong>'+esc(user.email)+'</strong></p>':'<p class="notice">Entre na sua conta para contratar qualquer plano. <a href="/estudio-3d/conta/">Fazer login</a>.</p>';
  const queryStatus=new URL(req.url).searchParams.get('retorno');
- const statusNote=queryStatus==='mp_pagamento'?'<p class="notice">O Mercado Pago está confirmando o pagamento. Consulte o prazo de acesso nesta página ou na sua conta.</p>':queryStatus==='pagamento'?'<p class="notice"><strong>Retorno da Stripe:</strong> seu pagamento será conferido automaticamente. O acesso Studio só será liberado após a confirmação oficial da Stripe. Consulte Minha conta para acompanhar.</p>':queryStatus==='cancelado'?'<p class="notice">A contratação foi interrompida. Confira seu extrato na Stripe se tiver alguma dúvida.</p>':'';
+ const statusNote=queryStatus==='mp_pagamento'&&!mpAccess?.ends_at?'<p class="notice">O Mercado Pago está confirmando o pagamento. Consulte o prazo de acesso nesta página ou na sua conta.</p>':queryStatus==='pagamento'?'<p class="notice"><strong>Retorno da Stripe:</strong> seu pagamento será conferido automaticamente. O acesso Studio só será liberado após a confirmação oficial da Stripe. Consulte Minha conta para acompanhar.</p>':queryStatus==='cancelado'?'<p class="notice">A contratação foi interrompida. Confira seu extrato na Stripe se tiver alguma dúvida.</p>':'';
  const weekly=period?'<p class="notice">Seu passe semanal está válido até <strong>'+esc(period)+'</strong> (Brasília).</p>':'';
  const mpPeriod=mpAccess?.ends_at?'<p class="notice">Seu acesso Mercado Pago está válido até <strong>'+esc(new Date(mpAccess.ends_at*1000).toLocaleString('pt-BR',{timeZone:'America/Sao_Paulo'}))+'</strong> (Brasília).</p>':'';
  const mpManage=(config.mpAccessEnabled?mpSubs:[]).map(sub=>'<div class="notice"><strong>Mercado Pago · '+(sub.plan==='monthly'?'Mensal':'Anual')+'</strong><p>Cancelamento interrompe renovações futuras, preservando o período pago.</p><form method="post" action="/estudio-3d/mercadopago-novo/cancelar"><input type="hidden" name="subscription" value="'+esc(sub.provider_subscription_id)+'"><input type="hidden" name="csrf" value="'+esc(cancelCsrf)+'"><button class="action" type="submit">Cancelar renovação automática</button></form></div>').join('');
  const mpCancelled=queryStatus==='mp_cancelado'?'<p class="notice"><strong>Renovação automática cancelada.</strong> O período já pago permanece disponível.</p>':'';
  const waiting=mpOpen&&!mpSubs.length?'<div class="notice"><p>Existe uma contratação Mercado Pago em andamento. Não inicie outra compra.</p>'+'<p>Use o botão do plano quando a opção de continuar estiver disponível. Se o pagamento já foi feito, aguarde a confirmação.</p>'+'</div>':'';
- const note=pilot?'<p class="notice"><strong>Teste privado de produção.</strong> Somente o passe semanal está disponível para esta conta. A cobrança será real, de R$ 14,90, única e sem renovação. Confira os dados no Mercado Pago antes de pagar.</p>':(config.ready||config.mpReady)?'': '<p class="notice"><strong>Assinaturas ainda em homologação.</strong> Os preços estão publicados para consulta, mas nenhuma cobrança pode ser iniciada nesta página até a ativação segura.</p>';
- return html('Planos Studio','<h1>Planos do Estúdio 3D</h1><p>Crie seus modelos gratuitamente ou escolha o acesso Studio para exportar os arquivos de impressão.</p>'+lead+statusNote+weekly+mpCancelled+mpPeriod+mpManage+waiting+'<div class="cards">'+items+'</div>'+note);
+ const trial=cards.find(([plan])=>plan===pilot);
+ let note='';
+ if(trial&&!mpAccess?.ends_at){
+  note='<p class="notice"><strong>Teste privado com cobrança real.</strong> '+trial[1]+' por '+trial[2]+'. '+trial[3]+'. Confira os dados no Mercado Pago antes de pagar.</p>';
+ }else if(!config.ready&&!config.mpReady&&!pilot){
+  note='<p class="notice"><strong>Assinaturas ainda em homologação.</strong> Os preços estão publicados para consulta.</p>';
+ }
+ return html('Planos Studio','<h1>Planos do Estúdio 3D</h1><p>Crie seus modelos gratuitamente ou escolha o acesso Studio para exportar os arquivos de impressão.</p>'+lead+statusNote+weekly+mpCancelled+mpPeriod+mpManage+waiting+note+'<div class="cards">'+items+'</div>');
 }
 async function stripe(env,path,params=null,key=null){
  const access=env.STRIPE_RESTRICTED_KEY;
