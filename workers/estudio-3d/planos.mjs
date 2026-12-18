@@ -78,7 +78,10 @@ async function planPage(req,env){
    :'<button class="action" type="button" disabled>'+(lifetime?'Seu acesso já é vitalício':blocked?'Seu plano ou pagamento está em andamento':!user&&(config.mpReady||config.ready)?'Entre para contratar':configured?'Em preparação':'Aguardando configuração')+'</button>'
   )+'</article>';
  }).join('');
- const lead=lifetime?'<p class="notice"><strong>Seu Studio vitalício está ativo.</strong> Você não precisa contratar nenhum plano.</p>':user?'<p class="notice">Conta: <strong>'+esc(user.email)+'</strong></p>':'<p class="notice">Entre na sua conta para contratar qualquer plano. <a href="/estudio-3d/conta/">Fazer login</a>.</p>';
+ const lifetimeNote=lifetime?'<br><strong>Seu Studio vitalício está ativo.</strong> Você não precisa contratar nenhum plano.':'';
+ const lead=user
+  ?'<p class="notice">Conta: <strong style="overflow-wrap:anywhere">'+esc(user.email)+'</strong> · <a href="/estudio-3d/conta/sair/">Trocar de conta</a>'+lifetimeNote+'</p>'
+  :'<p class="notice">Entre na sua conta para contratar qualquer plano. <a href="/estudio-3d/conta/">Fazer login</a>.</p>';
  const queryStatus=new URL(req.url).searchParams.get('retorno');
  const statusNote=queryStatus==='mp_pagamento'&&!mpAccess?.ends_at?'<p class="notice">O Mercado Pago está confirmando o pagamento. Consulte o prazo de acesso nesta página ou na sua conta.</p>':queryStatus==='pagamento'?'<p class="notice"><strong>Retorno da Stripe:</strong> seu pagamento será conferido automaticamente. O acesso Studio só será liberado após a confirmação oficial da Stripe. Consulte Minha conta para acompanhar.</p>':queryStatus==='cancelado'?'<p class="notice">A contratação foi interrompida. Confira seu extrato na Stripe se tiver alguma dúvida.</p>':'';
  const weekly=period?'<p class="notice">Seu passe semanal está válido até <strong>'+esc(period)+'</strong> (Brasília).</p>':'';

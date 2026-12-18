@@ -113,7 +113,12 @@ test('venda fechada, Stripe disponível como alternativa e acesso vitalício pre
   assert.match(open, /Contratar Mensal · Mercado Pago/);
   assert.match(open, /Contratar Anual · Mercado Pago/);
   assert.doesNotMatch(open, /Contratar Semanal · Stripe/);
-  assert.match(await (await get(planos,plans,env,'lifetime')).text(), /Seu Studio vitalício está ativo/);
+  const lifetimePage=await (await get(planos,plans,env,'lifetime')).text();
+  assert.match(lifetimePage,/Seu Studio vitalício está ativo/);
+  assert.ok(lifetimePage.includes('lifetime@example.org'));
+  assert.ok(lifetimePage.includes('href="/estudio-3d/conta/sair/">Trocar de conta'));
+  assert.doesNotMatch(lifetimePage,/action="[^"]*checkout/);
+  assert.doesNotMatch(lifetimePage,/buyer@example.org/);
   assert.equal((await form('/checkout',env,{plan:'weekly'},'lifetime')).status,409);
   assert.equal(await access(env,'lifetime'),true);
 });
