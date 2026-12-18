@@ -1,3 +1,4 @@
+import {ejectorWorker,ejectorEditor} from './ejetor.mjs';
 import {browserRequest,channel,identify} from './metricas.mjs';
 import {header,headerStyle,PLANS} from './navegacao.mjs';
 async function studioCanExport(request,env,includeProjects=false){
@@ -127,6 +128,17 @@ export default {
     if(request.method==='GET'&&pathname==='/estudio-3d/buscar/')return searchSite(request);
     if(request.method==='GET'&&['/estudio-3d/planos','/estudio-3d/planos/'].includes(pathname))
       return Response.redirect(new URL(PLANS,request.url),302);
+    if(pathname==='/estudio-3d/modelos-ejetor-v1.js'&&request.method==='GET'){
+      const asset=await env.ASSETS.fetch(new Request(new URL('/assets/estudio-3d/model-worker-WywWKGfq.js',request.url)));
+      if(!asset.ok)return new Response('Modelo indisponível',{status:503});
+      const code=await asset.text();
+      const bundle=ejectorWorker(code);
+      if(!bundle)console.error('studio-model-worker-version-mismatch');
+      return new Response(bundle||code,{headers:{
+       'content-type':'application/javascript; charset=utf-8','cache-control':'public, max-age=300',
+       'x-content-type-options':'nosniff'
+      }});
+    }
     if(pathname.startsWith('/assets/estudio-3d/')) {
       const found=await env.ASSETS.fetch(request);
       const asset=found.status===404?await env.MAIN_SITE.fetch(request):found;
@@ -168,7 +180,7 @@ export default {
         output=projectEditor(output,access);
         if(!output)return new Response('Versão do editor indisponível',{status:503,headers:{'cache-control':'no-store'}});
       }
-      output=measureModels(output);
+      output=ejectorEditor(measureModels(output));
       const headers=new Headers(asset.headers);
       headers.set('Content-Type','application/javascript; charset=utf-8');
       headers.set('Cache-Control','private, no-store, max-age=0');
@@ -220,7 +232,7 @@ export default {
       return new HTMLRewriter()
         .on('header.header',{element(el){el.replace(header,{html:true});}})
         .on('nav.site-nav',{element(el){el.remove();}})
-        .on('.af-estudio-head p',{element(el){el.setInnerContent('Transforme sua arte em um cortador e um carimbo. Ajuste as medidas e confira o encaixe em 3D. Com o <a href="'+PLANS+'">plano Studio</a>, baixe os arquivos em STL, ZIP e 3MF.',{html:true});}})
+        .on('.af-estudio-head p',{element(el){el.setInnerContent('Crie um cortador com carimbo ou um ejetor de brigadeiro. Ajuste as medidas e confira as peças em 3D. Com o <a href="'+PLANS+'">plano Studio</a>, baixe os arquivos em STL, ZIP e 3MF.',{html:true});}})
         .on('#alphafest-studio-root',{element(el){el.before(strip+supportHTML+(serverPilot?'<p style="padding:9px 14px;background:#e7f6ff;color:#06508c;border-radius:9px"><strong>Teste de exportação no servidor:</strong> use STL ou ZIP normalmente e confira o arquivo. Esta prévia não altera o editor padrão.</p>':''),{html:true});}})
         .on('head',{element(el){el.append(headerStyle+style+supportCSS+unifiedPlansScript+statusScript+analyticsScript+metrics,{html:true});}})
         .on('script[src="/assets/estudio-3d/estudio-BCrS_WZV.js"]',{element(el){el.setAttribute('src',moduleLink);}})
