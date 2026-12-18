@@ -11,6 +11,7 @@ import central from '../central.mjs';
 const schema = await readFile(new URL('./schema.sql', import.meta.url), 'utf8');
 const merchantPilot = await readFile(new URL('../migrations/001_merchant_pilot.sql', import.meta.url), 'utf8');
 const deliveries = await readFile(new URL('../migrations/002_3mf_deliveries.sql', import.meta.url), 'utf8');
+const singleProject = await readFile(new URL("../migrations/003_project.sql", import.meta.url), "utf8");
 const host = 'https://alphafest.com.br';
 const mp = '/estudio-3d/mercadopago-novo';
 const plans = '/estudio-3d/pagamentos/planos/';
@@ -31,6 +32,7 @@ function fixture(t) {
   db.exec(schema);
   db.exec(merchantPilot);
   db.exec(deliveries);
+  db.exec(singleProject);
   for (const [user,token] of Object.entries(tokens)) {
     db.prepare('INSERT INTO studio_users(id,email,email_verified_at) VALUES(?,?,CURRENT_TIMESTAMP)').run(user,user+'@example.org');
     db.prepare('INSERT INTO studio_sessions(session_hash,user_id,expires_at) VALUES(?,?,?)').run(sha(token),user,current+86400);
@@ -471,4 +473,104 @@ test('cadastro, confirmação e login voltam à escolha sem criar pedido nem cob
   const verified=await submit(challenge,'code',{email,code});
   assert.equal(verified.headers.get('location'),host+plans+'?plano=monthly#monthly');
   assert.equal(db.prepare('SELECT COUNT(*) n FROM studio_mp_checkout_intents').get().n,0);
+});
+
+function projectSetup(t){
+ const f=fixture(t);
+ f.enable();
+ const project={id:crypto.randomUUID(),generator:'cortador-carimbo',paths:[[[0,0],[1,1],[0,1]]],example:false};
+ const fields={plan:'project',project_id:project.id,artwork_hash:sha(JSON.stringify([project.generator,project.paths,false]))};
+ const order={id:'ORDPROJECT12345',status:'created',user_id:seller,currency:'BRL',total_amount:'9.90',integration_data:{application_id:application}};
+ const payment={id:'PAYPROJ123456',status:'processed',status_detail:'accredited',amount:'9.90',paid_amount:'9.90'};
+ const calls=[];
+ f.remote.set('/v1/orders',opts=>{
+  const data=JSON.parse(opts.body);
+  calls.push(data);
+  order.external_reference=data.external_reference;
+  f.remote.set('/v1/orders/'+order.id,order);
+  return Response.json({id:order.id},{status:201});
+ });
+ const approve=()=>Object.assign(order,{status:'processed',status_detail:'accredited',total_paid_amount:'9.90',
+   last_updated_date:iso(current),transactions:{payments:[payment]}});
+ return {...f,order,payment,fields,project,calls,approve,
+  open:()=>f.db.exec('UPDATE studio_mp_project_config SET checkout_enabled=1'),
+  notify:()=>notice(f.env,'order',order.id,{live_mode:true}),
+  grant:()=>f.db.prepare('SELECT * FROM studio_mp_project_access').get()};
+}
+
+test('avulso só com projeto, sem recorrência, sem cobrança duplicada nem liberação pelo retorno',async t=>{
+ const {env,open,fields,calls,order,approve,grant}=projectSetup(t);
+ const start=(data=fields,user)=>form('/checkout',env,data,user);
+ assert.equal((await start()).status,503);
+ open();
+ const guest=await (await get(planos,plans,env)).text();
+ assert.ok(guest.includes('R$ 9,90')&&guest.includes('?plano=project'));
+ assert.match(await (await get(api,'/estudio-3d/conta/?plano=project',env)).text(),/Projeto avulso/);
+ assert.equal((await start({plan:'project'})).status,400);
+ assert.equal((await start({...fields,artwork_hash:'x'})).status,400);
+ assert.equal((await start({...fields,csrf:'x'})).status,403);
+ assert.equal((await start(fields,'lifetime')).status,409);
+ assert.equal(calls.length,0);
+ const response=await start({...fields,amount:'0.01'});
+ assert.equal(response.status,303);
+ assert.ok(response.headers.get('location').endsWith('?order_id='+order.id));
+ assert.equal(calls[0].total_amount,'9.90');
+ assert.equal(calls[0].auto_recurring,undefined);
+ assert.equal(calls[0].items[0].unit_price,'9.90');
+ assert.equal((await start()).headers.get('location'),response.headers.get('location'));
+ assert.match(await (await get(planos,plans,env,'buyer')).text(),/Continuar pagamento/);
+ await start({plan:'weekly'});
+ assert.equal(calls.length,1);
+ await get(mercadoPago,mp+'/retorno?status=approved',env,'buyer');
+ assert.ok(!grant());
+ approve();
+ await get(mercadoPago,mp+'/retorno',env,'other');
+ assert.ok(!grant());
+ await get(mercadoPago,mp+'/retorno',env,'buyer');
+ assert.equal(grant().ends_at,current+86400);
+ assert.equal((await start()).status,409);
+ assert.equal(calls.length,1);
+});
+
+test('avulso exige pagamento válido, respeita conta, arte, prazo e estorno',async t=>{
+ const {db,env,open,fields,order,approve,grant,notify,payment,project}=projectSetup(t);
+ open();
+ await form('/checkout',env,fields);
+ approve();
+ await notice(env,'order',order.id,{live_mode:false});
+ assert.ok(!grant());
+ for(const [key,value] of [['user_id','2333'],['currency','USD'],['total_amount','14.90'],['total_paid_amount','0.01'],['live_mode',false]]){
+  const saved=order[key];order[key]=value;
+  await notify();assert.ok(!grant());order[key]=saved;
+ }
+ payment.paid_amount='1.30';
+ await notify();assert.ok(!grant());
+ payment.paid_amount='9.90';
+ await notify();
+ assert.equal(grant().user_id,'buyer');
+ order.last_updated_date=iso(current+10);
+ await notify();
+ assert.equal(grant().ends_at,current+86400);
+ assert.equal(await access(env,'buyer'),false);
+ assert.equal(await access(env,'lifetime'),true);
+ assert.equal((await exportFile(env,'buyer')).status,403);
+ const exportProject=(art=project,user='buyer',kind='3mf')=>api.fetch(new Request(host+studioApi+'/export/file',{method:'POST',
+  headers:{origin:host,'content-type':'application/json',...cookieHeaders(user)},
+  body:JSON.stringify({kind,filename:'projeto.'+kind,project:art,parts:[{id:'test',positions:[0,0,0,10,0,0,0,10,0,0,0,10],indices:[0,2,1,0,1,3,1,2,3,2,0,3]}]})}),env);
+ assert.equal((await exportProject(project,'other')).status,403);
+ assert.equal((await exportProject({...project,id:crypto.randomUUID()})).status,403);
+ assert.equal((await exportProject({...project,paths:[[[0,0],[2,1],[1,3]]]})).status,403);
+ for(const kind of ['3mf','stl','zip','3mf'])assert.equal((await exportProject(project,'buyer',kind)).status,200);
+ assert.match(await (await get(planos,plans,env,'buyer')).text(),/Projeto avulso ativo/);
+ assert.match(await (await get(api,'/estudio-3d/conta/',env,'buyer')).text(),/Projeto avulso/);
+ db.exec("UPDATE studio_mp_project_orders SET starts_at=unixepoch()-86400,ends_at=unixepoch()");
+ assert.equal((await exportProject()).status,403);
+ db.exec("UPDATE studio_mp_project_orders SET starts_at=unixepoch()-10,ends_at=unixepoch()+86390");
+ payment.status='refunded';
+ await notify();
+ assert.equal((await exportProject()).status,403);
+ payment.status='processed';
+ await notify();
+ assert.ok(!grant());
+ assert.equal(await access(env,'lifetime'),true);
 });

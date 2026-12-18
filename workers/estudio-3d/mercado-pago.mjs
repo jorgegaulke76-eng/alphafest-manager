@@ -144,7 +144,7 @@ async function inspectPendingOrder(req,env){
  const valid=String(o?.id)===row.provider_order_id&&String(o?.user_id??o?.collector_id??'')===SELLER&&o?.currency==='BRL';
  return json({...result,provider_status:valid?String(o.status||'unknown'):'identity_mismatch',provider_status_detail:valid?String(o.status_detail||'unknown'):'unknown',provider_verified:valid});
 }
-const PLANS=Object.freeze({weekly:{cents:1490,label:"Passe semanal",months:0},monthly:{cents:3990,label:"Assinatura mensal",months:1},annual:{cents:39900,label:"Assinatura anual",months:12}});
+const PLANS=Object.freeze({project:{cents:990,label:"Projeto avulso por 24 horas",months:0},weekly:{cents:1490,label:"Passe semanal",months:0},monthly:{cents:3990,label:"Assinatura mensal",months:1},annual:{cents:39900,label:"Assinatura anual",months:12}});
 const cents=v=>/^\d{1,9}(?:\.\d{1,2})?$/.test(String(v))?Math.round(Number(v)*100):null;
 const realOrder=id=>/^ORD[A-Z0-9]{8,100}$/.test(String(id??""))&&!String(id).startsWith("ORDTST");
 const payableOrder=o=>["created","action_required"].includes(o.status)&&
@@ -162,7 +162,7 @@ const safeCheckout=(raw,id,plan)=>{
  }catch{return null}
 };
 function orderIdentity(o,row,seller){
- return String(seller)===SELLER&&String(row.application_id)===APP&&row.plan==="weekly"&&realOrder(o?.id)&&o?.external_reference===row.reference&&String(o.integration_data?.application_id)===String(row.application_id)&&o.currency==="BRL"&&cents(o.total_amount)===row.expected_amount_cents&&o.live_mode!==false&&String(row.seller_id)===String(seller)&&String(o.user_id??o.collector_id??"")===String(seller)&&(!o.collector_id||String(o.collector_id)===String(seller));
+ return String(seller)===SELLER&&String(row.application_id)===APP&&["weekly","project"].includes(row.plan)&&realOrder(o?.id)&&o?.external_reference===row.reference&&String(o.integration_data?.application_id)===String(row.application_id)&&o.currency==="BRL"&&cents(o.total_amount)===row.expected_amount_cents&&o.live_mode!==false&&String(row.seller_id)===String(seller)&&String(o.user_id??o.collector_id??"")===String(seller)&&(!o.collector_id||String(o.collector_id)===String(seller));
 }
 function subscriptionIdentity(o,row,seller){
  const p=PLANS[row.plan],a=o?.auto_recurring;
@@ -170,7 +170,7 @@ function subscriptionIdentity(o,row,seller){
 }
 function payloadFor(plan,email,ref){
  const s=PLANS[plan],label="AlphaFest Estúdio 3D - "+s.label;
- if(plan==="weekly")return {type:"online",processing_mode:"manual",total_amount:amt(s),description:label,external_reference:ref,items:[{title:label,unit_price:amt(s),quantity:1}],config:{online:{success_url:HOST+ROOT+"/retorno",failure_url:HOST+ROOT+"/retorno",pending_url:HOST+ROOT+"/retorno",auto_return:"approved"}}};
+ if(!s.months)return {type:"online",processing_mode:"manual",total_amount:amt(s),description:label,external_reference:ref,items:[{title:label,unit_price:amt(s),quantity:1}],config:{online:{success_url:HOST+ROOT+"/retorno",failure_url:HOST+ROOT+"/retorno",pending_url:HOST+ROOT+"/retorno",auto_return:"approved"}}};
  return {reason:label,payer_email:email,external_reference:ref,status:"pending",auto_recurring:{frequency:s.months,frequency_type:"months",transaction_amount:s.cents/100,currency_id:"BRL"},back_url:HOST+ROOT+"/retorno"};
 }
 // Preserve method, payload and idempotency key across only same-API canonical redirects.
@@ -216,6 +216,12 @@ async function initiateCheckout(req,env){
  const form=new URLSearchParams(raw);if(!await validFormCsrf(req,form.get("csrf"),"checkout"))return json({error:"invalid_form_refresh_required"},403);
  const plan=form.get("plan");
  if(!Object.hasOwn(PLANS,plan||""))return json({error:"invalid_plan"},400);
+ const project=plan==="project",oneTime=!PLANS[plan].months;
+ const projectId=form.get("project_id"),artwork=form.get("artwork_hash");
+ if(project){
+  if(!cfg.checkout_enabled||!(await env.STUDIO_DB.prepare("SELECT checkout_enabled FROM studio_mp_project_config WHERE id=1").first())?.checkout_enabled)return json({error:"checkout_disabled"},503);
+  if(!/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/.test(projectId)||!/^[a-f0-9]{64}$/.test(artwork))return json({error:"select_saved_project"},400);
+ }
  const privatePilot=cfg.checkout_enabled!==1;
  if(privatePilot&&!await pilotFor(env.STUDIO_DB,u.id,plan))return json({error:"checkout_disabled"},503);
  const me=await api(env,"/users/me");
@@ -223,6 +229,21 @@ async function initiateCheckout(req,env){
  const seller=String(me.data.id);
  // Reconcile existing checkouts against the authoritative provider before retrying.
  // Uncertain states remain locked; elapsed time alone never cancels a payment.
+ const existingProject=await env.STUDIO_DB.prepare("SELECT * FROM studio_mp_project_orders WHERE user_id=? AND status IN ('pending','created','review') LIMIT 1").bind(u.id).first();
+ if(existingProject){
+  const {provider_order_id:id}=existingProject;
+  if(!id)return planReturn();
+  const response=await api(env,"/v1/orders/"+id);
+  if(!response.ok)return json({error:"provider_reconciliation_unavailable"},503);
+  const result=await applyOrder(env,id,seller,response.data);
+  const current=await env.STUDIO_DB.prepare("SELECT * FROM studio_mp_project_orders WHERE provider_order_id=?").bind(id).first();
+  if(current.status!=="cancelled"){
+   if(!project||result!=="verified"||current.status!=="created"||current.expires_at<=now()||
+      current.project_id!==projectId||current.artwork_hash!==artwork||!payableOrder(response.data))return planReturn();
+   const target=orderCheckout(response.data);
+   return target?checkoutRedirect(target):planReturn();
+  }
+ }
  const open=await env.STUDIO_DB.prepare("SELECT * FROM studio_mp_checkout_intents WHERE user_id=? AND application_id='3748340846476421' AND seller_id='188552618' AND status IN ('pending','created','review') ORDER BY created_at DESC LIMIT 1").bind(u.id).first();
  if(open){
   if(!strictIntent(open,env,seller))return json({error:"existing_checkout_requires_review"},409);
@@ -249,11 +270,12 @@ async function initiateCheckout(req,env){
    }
   }
  }
- const p=PLANS[plan],ref="af-prod-"+crypto.randomUUID(),at=now();
+ const p=PLANS[plan],ref=(project?"af-proj-":"af-prod-")+crypto.randomUUID(),at=now();
+ const table=project?"studio_mp_project_orders":"studio_mp_checkout_intents";
  // A single D1 statement reserves the checkout before contacting provider.
  // Any open/uncertain checkout or current access blocks repeated billing.
- const lock=await env.STUDIO_DB.prepare(`INSERT INTO studio_mp_checkout_intents(reference,user_id,plan,expected_amount_cents,seller_id,application_id,created_at,expires_at,status)
- SELECT ?,?,?,?,?,?,?,?,'pending'
+ const lock=await env.STUDIO_DB.prepare(`INSERT INTO ${table}(reference,user_id,plan,expected_amount_cents,seller_id,application_id,created_at,expires_at,status${project?",project_id,artwork_hash":""})
+ SELECT ?,?,?,?,?,?,?,?,'pending'${project?",?,?":""}
  WHERE EXISTS(
   SELECT 1 FROM studio_mp_merchant_config c
   WHERE c.application_id=? AND c.seller_id=? AND c.settlement_enabled=1
@@ -263,6 +285,8 @@ async function initiateCheckout(req,env){
    AND p.enabled=1 AND p.expires_at>unixepoch('now')
   ))
  )
+ AND NOT EXISTS(SELECT 1 FROM studio_mp_project_orders WHERE user_id=? AND status IN ('pending','created','review'))
+ ${project?"AND EXISTS(SELECT 1 FROM studio_mp_project_config WHERE id=1 AND checkout_enabled=1) AND NOT EXISTS(SELECT 1 FROM studio_mp_project_access WHERE user_id=? AND project_id=?)":""}
  AND NOT EXISTS(SELECT 1 FROM studio_entitlements WHERE user_id=? AND access_level='lifetime' AND revoked_at IS NULL)
  AND NOT EXISTS(SELECT 1 FROM studio_mp_checkout_intents WHERE user_id=? AND application_id='3748340846476421' AND seller_id='188552618' AND status IN ('pending','created','review'))
  AND NOT EXISTS(SELECT 1 FROM studio_mp_valid_access WHERE user_id=?)
@@ -270,25 +294,25 @@ async function initiateCheckout(req,env){
  AND NOT EXISTS(SELECT 1 FROM studio_subscriptions WHERE user_id=? AND status IN ('active','trialing','past_due','unpaid','incomplete'))
  AND NOT EXISTS(SELECT 1 FROM studio_weekly_passes WHERE user_id=? AND status='active' AND expires_at>unixepoch('now'))
  AND NOT EXISTS(SELECT 1 FROM studio_checkout_sessions WHERE user_id=? AND payment_status='unpaid' AND unixepoch(created_at)>unixepoch('now')-86400)
- `).bind(ref,u.id,plan,p.cents,seller,String(env.MP_PRODUCTION_APP_ID),at,at+86400,APP,seller,plan,u.id,u.id,u.id,u.id,u.id,u.id,u.id,u.id).run();
+ `).bind(ref,u.id,plan,p.cents,seller,String(env.MP_PRODUCTION_APP_ID),at,at+86400,...(project?[projectId,artwork]:[]),APP,seller,plan,u.id,u.id,...(project?[u.id,projectId]:[]),u.id,u.id,u.id,u.id,u.id,u.id,u.id).run();
  if(!lock.meta?.changes)return json({error:"existing_access_or_checkout"},409);
  const row={reference:ref,user_id:u.id,plan,expected_amount_cents:p.cents,seller_id:seller,application_id:String(env.MP_PRODUCTION_APP_ID)};
  let remote;
- try{remote=await createProvider(env,plan==="weekly"?"/v1/orders":"/preapproval",payloadFor(plan,u.email,ref),ref.slice(8))}
- catch{await env.STUDIO_DB.prepare("UPDATE studio_mp_checkout_intents SET status='review' WHERE reference=? AND status='pending'").bind(ref).run();return json({error:"checkout_uncertain"},502)}
+ try{remote=await createProvider(env,oneTime?"/v1/orders":"/preapproval",payloadFor(plan,u.email,ref),ref.slice(8))}
+ catch{await env.STUDIO_DB.prepare("UPDATE "+table+" SET status='review' WHERE reference=? AND status='pending'").bind(ref).run();return json({error:"checkout_uncertain"},502)}
  let o=remote.data;
  // A create response can contain only the ID. Verify it against the stored reference.
- if(plan==="weekly"&&remote.ok&&realOrder(o?.id)&&!orderIdentity(o,row,seller)){
+ if(oneTime&&remote.ok&&realOrder(o?.id)&&!orderIdentity(o,row,seller)){
   const lookup=await api(env,"/v1/orders/"+o.id);
   if(lookup.ok&&lookup.data.id===o.id)o=lookup.data;
  }
- const identity=remote.ok&&(plan==="weekly"?orderIdentity(o,row,seller)&&payableOrder(o):subscriptionIdentity(o,row,seller)&&o.status==="pending");
- const checkout=identity&&(plan==="weekly"?orderCheckout(o):safeCheckout(o.init_point,o.id,plan));
- if(!checkout){await env.STUDIO_DB.prepare("UPDATE studio_mp_checkout_intents SET status='review' WHERE reference=? AND status='pending'").bind(ref).run();return json({error:"checkout_uncertain"},502)}
- const column=plan==="weekly"?"provider_order_id":"provider_subscription_id";
- const saved=await env.STUDIO_DB.prepare("UPDATE studio_mp_checkout_intents SET "+column+"=?,status='created' WHERE reference=? AND status='pending'").bind(o.id,ref).run();
+ const identity=remote.ok&&(oneTime?orderIdentity(o,row,seller)&&payableOrder(o):subscriptionIdentity(o,row,seller)&&o.status==="pending");
+ const checkout=identity&&(oneTime?orderCheckout(o):safeCheckout(o.init_point,o.id,plan));
+ if(!checkout){await env.STUDIO_DB.prepare("UPDATE "+table+" SET status='review' WHERE reference=? AND status='pending'").bind(ref).run();return json({error:"checkout_uncertain"},502)}
+ const column=oneTime?"provider_order_id":"provider_subscription_id";
+ const saved=await env.STUDIO_DB.prepare("UPDATE "+table+" SET "+column+"=?,status='created' WHERE reference=? AND status='pending'").bind(o.id,ref).run();
  if(!saved.meta?.changes){
-  const current=await getIntent(env.STUDIO_DB,column,o.id);
+  const current=project?await env.STUDIO_DB.prepare("SELECT reference,status FROM studio_mp_project_orders WHERE provider_order_id=?").bind(o.id).first():await getIntent(env.STUDIO_DB,column,o.id);
   if(current?.reference!==ref)return json({error:"checkout_uncertain"},409);
   if(current.status!=="created")return planReturn();
  }
@@ -319,7 +343,7 @@ function orderProof(o,row,at=now()){
  // If no provider approval timestamp is available, require the authoritative order-update timestamp.
  const start=approvedTime(matching[0]?.date_approved,at)??updated;
  const dateOK=start!=null&&start>=row.created_at-300&&start<=at+300;
- return {approved:approved&&dateOK,terminal,payment:approved&&dateOK?realPaymentId(matching[0].id):null,updated:updated??at,start,end:start==null?null:start+604800};
+ return {approved:approved&&dateOK,terminal,payment:approved&&dateOK?realPaymentId(matching[0].id):null,updated:updated??at,start,end:start==null?null:start+(row.plan==="project"?86400:604800)};
 }
 function addMonthsClamped(epoch,months){
  const d=new Date(epoch*1000),day=d.getUTCDate();
@@ -422,7 +446,33 @@ async function settleOrder(env,id,seller){
  }
  return applyOrder(env,id,seller,reply.data);
 }
+async function applyProjectOrder(db,id,seller,o){
+ const row=await db.prepare("SELECT * FROM studio_mp_project_orders WHERE reference=?").bind(o.external_reference).first();
+ if(!row)return "ignored";
+ if(o.id!==id||!orderIdentity(o,row,seller)||(row.provider_order_id&&row.provider_order_id!==id))return "review";
+ const proof=orderProof(o,row);
+ if(proof.terminal||Number(o.refunded_amount)>0||o.transactions?.payments?.some(p=>Number(p.refunded_amount)>0)){
+  await db.prepare("UPDATE studio_mp_project_orders SET status='revoked',provider_order_id=? WHERE reference=? AND (provider_order_id IS NULL OR provider_order_id=?)").bind(id,row.reference,id).run();
+  return "applied";
+ }
+ if(row.status==="revoked"||row.status==="cancelled")return "ignored";
+ if(row.status==="approved")return proof.approved&&proof.payment===row.provider_payment_id?"applied":"review";
+ if(!proof.approved){
+  const status=["canceled","cancelled","expired"].includes(o.status)?"cancelled":"created";
+  await db.prepare("UPDATE studio_mp_project_orders SET status=?,provider_order_id=? WHERE reference=? AND status IN ('pending','created','review') AND (provider_order_id IS NULL OR provider_order_id=?)").bind(status,id,row.reference,id).run();
+  return "verified";
+ }
+ // Conditional write makes the first approval time immutable, also under webhook retries.
+ const saved=await db.prepare(`UPDATE studio_mp_project_orders SET status='approved',provider_order_id=?,provider_payment_id=?,
+ starts_at=?,ends_at=?,verified_at=unixepoch('now') WHERE reference=? AND status IN ('pending','created','review')
+ AND (provider_order_id IS NULL OR provider_order_id=?)
+ AND NOT EXISTS(SELECT 1 FROM studio_mp_payments WHERE provider_payment_id=?)
+ AND NOT EXISTS(SELECT 1 FROM studio_mp_project_orders WHERE provider_payment_id=?)`)
+ .bind(id,proof.payment,proof.start,proof.end,row.reference,id,proof.payment,proof.payment).run();
+ return saved.meta?.changes?"applied":"review";
+}
 async function applyOrder(env,id,seller,o){
+ if(/^af-proj-[a-f0-9-]{36}$/.test(o.external_reference))return applyProjectOrder(env.STUDIO_DB,id,seller,o);
  const db=env.STUDIO_DB;
  let row=await getIntent(db,"provider_order_id",id);
  if(o.id!==id)return "review";
@@ -444,7 +494,7 @@ async function checkoutReturn(req,env){
  // Redirect parameters do not identify a purchase or prove that money changed hands.
  const u=await member(req,env);
  if(!u||!cred(env)||(await config(env))?.access_enabled!==1)return planReturn();
- const pending=await env.STUDIO_DB.prepare(`
+ const pending=await env.STUDIO_DB.prepare("SELECT provider_order_id FROM studio_mp_project_orders WHERE user_id=? AND status='created' AND provider_order_id IS NOT NULL").bind(u.id).first()??await env.STUDIO_DB.prepare(`
   SELECT provider_order_id FROM studio_mp_checkout_intents
   WHERE user_id=? AND application_id=? AND seller_id=? AND plan='weekly'
   AND status='created' AND provider_order_id IS NOT NULL ORDER BY created_at DESC LIMIT 1
@@ -492,7 +542,10 @@ async function settlePayment(env,id,seller){
  // Only the invoice handler can establish an initial recurring entitlement.
  if(!numeric(id))return "review";
  const l=await env.STUDIO_DB.prepare("SELECT reference,provider_invoice_id FROM studio_mp_payment_links WHERE provider_payment_id=?").bind(id).first();
- if(!l)return "review";
+ if(!l){
+  const project=await env.STUDIO_DB.prepare("SELECT provider_order_id FROM studio_mp_project_orders WHERE provider_payment_id=?").bind(id).first();
+  return project?settleOrder(env,project.provider_order_id,seller):"review";
+ }
  if(l.provider_invoice_id){
   const row=await env.STUDIO_DB.prepare("SELECT * FROM studio_mp_checkout_intents WHERE reference=?").bind(l.reference).first();
   if(!row||!strictIntent(row,env,seller))return "review";

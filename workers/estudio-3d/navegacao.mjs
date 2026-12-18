@@ -36,7 +36,7 @@ export function studioHeader(current){
 }
 
 // The plan code only controls presentation. The checkout still requires a separate POST.
-const labels={weekly:'Semanal',monthly:'Mensal',annual:'Anual'};
+const labels={project:'Projeto avulso',weekly:'Semanal',monthly:'Mensal',annual:'Anual'};
 export function selection(req){
  const plan=new URL(req.url).searchParams.get('plano');
  return Object.hasOwn(labels,plan)?{plan,label:labels[plan],query:'?plano='+plan}:null;
