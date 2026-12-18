@@ -22,7 +22,7 @@ A Stripe conserva as assinaturas existentes e o portal. A opção de contrataç�
 
 ## Navegação do Estúdio
 
-Os Workers de editor, planos, conta e central importam `./navegacao.mjs`. Ao publicar no Cloudflare, inclua o arquivo de entrada como `main.js` e `navegacao.mjs` como segundo módulo JavaScript no mesmo envio. Preserve os bindings existentes. O Worker do Mercado Pago continua independente.
+Os Workers de editor, planos, conta e central importam `./navegacao.mjs`. Ao publicar no Cloudflare, inclua o arquivo de entrada como `main.js` e `navegacao.mjs` como segundo módulo JavaScript no mesmo envio. Preserve os bindings existentes. Inclua também `metricas.mjs` no editor, conta, central e Mercado Pago, e `painel.mjs` na central. O Mercado Pago não importa a navegação.
 
 O destino de contratação é `/estudio-3d/pagamentos/planos/`. Os links antigos com `#planos` e a aba dinâmica do editor apontam para essa página. Ao atualizar o pacote do editor, confira os marcadores em `connectPlanButtons` e teste o clique em Planos a partir de Editor 3D e Meus projetos, inclusive em tela pequena.
 
@@ -39,3 +39,13 @@ O comprador deve reabrir o projeto no mesmo navegador em Meus projetos. Ajustes 
 ## Cabeçalho da loja
 
 O Worker `alphafest-navegacao` usa `site/site.mjs` como entrada, `estudio-3d/navegacao.mjs` como módulo relativo e o serviço `MAIN_SITE` vinculado a `alphafest-novo`. O catálogo permanece sob a publicação do Manager. Na zona, mantenha as regras mais específicas do Estúdio e a exceção dos recursos estáticos em `/assets/*`. Para alterações visuais, publique a mesma versão do cabeçalho na loja e nos quatro Workers do Estúdio.
+
+## Resultados do Estúdio
+
+Aplique `migrations/004_metricas.sql` uma vez no D1 de produção junto com a publicação. A migração é aditiva e idempotente. O relatório e o CSV ficam na central administrativa, em `/estudio-3d/central/relatorios/`. A conferência diária lê somente os agregados de `studio_metrics_totals`, `studio_metrics_sources` e `studio_metrics_plans` para `period='daily'`. O fechamento corresponde às últimas 17h completas de Brasília e às 24 horas anteriores, com término exclusivo. A janela da divulgação começa em 18/12/2026 às 17h23 e fica disponível por 30 dias.
+
+O navegador recebe um identificador aleatório do Estúdio por 30 dias. O servidor registra seu hash, o canal de uma lista fechada e eventos do editor visível. A chave de projeto é aleatória e local à página. A coleta respeita DNT e GPC. Aberturas e consultas administrativas eliminam registros de tráfego e atribuição com mais de 31 dias. A origem do cadastro ou pedido é salva sem o identificador de visita. O último canal externo em sete dias tem preferência sobre retorno direto. As métricas não recebem caminhos da arte, conteúdo do modelo, endereço de origem completo ou e-mail.
+
+Ao mudar a versão do editor, confira também os marcadores de `measureModels`. Simule abertura sem geração manual e duas gerações válidas do mesmo projeto. Espere respectivamente zero e duas gerações com um só projeto. Uma falha de medição não pode bloquear a geração, o cadastro ou uma compra.
+
+As vendas comerciais usam somente pagamentos verificados do Mercado Pago da conta nova. Os recebimentos são datados pela confirmação no servidor e desconsideram estornos. A primeira cobrança e as renovações são separadas pelo primeiro período pago por referência. O Pix interno tem uma exclusão específica por plano e par de horários, sem edição do pagamento ou dos direitos de acesso. Os históricos de testes e da Stripe continuam no bloco administrativo.

@@ -1,3 +1,4 @@
+import {linkChannel} from './metricas.mjs';
 /* AlphaFest Estúdio 3D: checkout e conciliação da conta de produção do Mercado Pago. */
 const ROOT="/estudio-3d/mercadopago-novo";
 const APP="3748340846476421", SELLER="188552618";
@@ -203,7 +204,7 @@ async function member(req,env){
  if(!m)return null;
  return env.STUDIO_DB.prepare("SELECT u.id,u.email,e.access_level,e.revoked_at FROM studio_sessions s JOIN studio_users u ON u.id=s.user_id LEFT JOIN studio_entitlements e ON e.user_id=u.id WHERE s.session_hash=? AND s.expires_at>? AND u.email_verified_at IS NOT NULL").bind(await hash(m[1]),now()).first();
 }
-async function initiateCheckout(req,env){
+async function initiateCheckout(req,env,ctx){
  const cfg=await config(env);
  if(cfg?.access_enabled!==1||!cred(env))return json({error:"checkout_disabled"},503);
  if(!safeFormOrigin(req))return json({error:"invalid_origin"},403);
@@ -296,6 +297,7 @@ async function initiateCheckout(req,env){
  AND NOT EXISTS(SELECT 1 FROM studio_checkout_sessions WHERE user_id=? AND payment_status='unpaid' AND unixepoch(created_at)>unixepoch('now')-86400)
  `).bind(ref,u.id,plan,p.cents,seller,String(env.MP_PRODUCTION_APP_ID),at,at+86400,...(project?[projectId,artwork]:[]),APP,seller,plan,u.id,u.id,...(project?[u.id,projectId]:[]),u.id,u.id,u.id,u.id,u.id,u.id,u.id).run();
  if(!lock.meta?.changes)return json({error:"existing_access_or_checkout"},409);
+ linkChannel(ctx,req,env,"checkout",ref);
  const row={reference:ref,user_id:u.id,plan,expected_amount_cents:p.cents,seller_id:seller,application_id:String(env.MP_PRODUCTION_APP_ID)};
  let remote;
  try{remote=await createProvider(env,oneTime?"/v1/orders":"/preapproval",payloadFor(plan,u.email,ref),ref.slice(8))}
@@ -602,7 +604,7 @@ async function cancelSubscription(req,env){
 
 
 export {signature,validNotice,validSeller,cred,orderIdentity,subscriptionIdentity,safeCheckout,payloadFor,orderProof,invoiceProof,paymentStatements,subscriptionWrite,addMonthsClamped,settleOrder,settleEvent};
-export default {async fetch(req,env){
+export default {async fetch(req,env,ctx){
  try{
   const url=new URL(req.url);
   if(url.origin!==HOST)return json({error:"invalid_host"},403);
@@ -613,7 +615,7 @@ export default {async fetch(req,env){
   if(url.pathname===ROOT+"/diagnostico"&&req.method==="GET")return await diagnostic(req,env);
   if(url.pathname===ROOT+"/pedido-pendente"&&req.method==="GET")return await inspectPendingOrder(req,env);
   if(url.pathname===ROOT+"/webhook"&&req.method==="POST")return await webhook(req,env,url);
-  if(url.pathname===ROOT+"/checkout"&&req.method==="POST")return await initiateCheckout(req,env);
+  if(url.pathname===ROOT+"/checkout"&&req.method==="POST")return await initiateCheckout(req,env,ctx);
   if(url.pathname===ROOT+"/cancelar"&&req.method==="POST")return await cancelSubscription(req,env);
   if(url.pathname===ROOT+"/retorno"&&req.method==="GET")return await checkoutReturn(req,env);
   return json({error:"not_found"},404);
