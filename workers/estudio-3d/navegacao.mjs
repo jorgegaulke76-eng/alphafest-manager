@@ -8,16 +8,17 @@ const sections=[
  ['Dicas &amp; Inspirações','/#dicas-alphafest'],['Novidades &amp; Ofertas','/#novidades-alphafest'],
  ['Para Empresas','/empresas/'],['CRIAÊ Oficinas Personalizadas','/criae/']
 ];
+export function siteHeader(current='/estudio-3d/',home=false){
 const navigation=sections.map(([label,href],i)=>{
  const size=i===3?'medium':i===5||i===6||i===7||i===8?'wide':i>8?'full':'always';
- const active=href==='/estudio-3d/'?' aria-current="location"':'';
+ const active=href===current?' aria-current="location"':'';
  return {size,html:'<a class="af-'+size+'" href="'+href+'"'+active+'>'+label+'</a>'};
 });
 const more=navigation.filter(item=>item.size!=='always').map(item=>item.html).join('');
-export const header=`<div class="af-top" role="banner">
+return `<div class="af-top" role="banner">
  <div class="af-brandrow">
   <a class="af-home" href="/#inicio" aria-label="AlphaFest, página inicial"><img src="/assets/img/96ca9a5f43a7aa0b57b8f805.jpg" alt="AlphaFest Personalizados e Balões" width="450" height="104"></a>
-  <form class="af-find" role="search" action="/estudio-3d/buscar/" method="get"><input type="search" name="busca" maxlength="120" placeholder="O que você está procurando?" aria-label="Buscar produtos no site" required><button type="submit">Buscar</button></form>
+  <form class="af-find" role="search" id="hf48-header-search" action="${home?'/':'/estudio-3d/buscar/'}" method="get"><input type="search" id="hf48-header-search-input" name="busca" maxlength="120" placeholder="O que você está procurando?" aria-label="Buscar produtos no site" required><button type="submit">Buscar</button></form>
   <a class="af-whats" href="https://wa.me/5511972949533?text=Ol%C3%A1%21%20Vim%20pelo%20site%20da%20AlphaFest%20e%20gostaria%20de%20fazer%20um%20or%C3%A7amento." target="_blank" rel="noopener noreferrer">💬 Falar no WhatsApp</a>
  </div>
  <nav class="af-sections" aria-label="Navegação principal"><div class="af-row">
@@ -25,6 +26,8 @@ export const header=`<div class="af-top" role="banner">
   <details class="af-more"><summary>Mais</summary><div>${more}</div></details>
  </div></nav>
 </div>`;
+}
+export const header=siteHeader();
 
 const studio=[['Editor 3D','/estudio-3d/'],['Planos',PLANS],['Minha conta',ACCOUNT],['Ajuda','/estudio-3d/central/ajuda/']];
 export function studioHeader(current){
@@ -58,7 +61,7 @@ export const headerStyle=`<style>
 .af-top .af-sections{display:block;padding:0;margin:0;border-top:1px solid #ffffff29}
 .af-row{padding:0 24px;justify-content:space-between;min-height:41px}
 .af-row a,.af-row summary,.af-local a{display:flex;align-items:center;justify-content:center;white-space:nowrap;color:white;text-decoration:none;cursor:pointer;font:850 13px/1.2 Inter,Arial,Helvetica,sans-serif;padding:12px 7px;border-radius:7px}
-.af-row a[aria-current]{box-shadow:inset 0 -3px #ffdb4f;border-radius:0;background:#ffffff1c}
+.af-row>a[aria-current]{box-shadow:inset 0 -3px #ffdb4f;border-radius:0;background:#ffffff1c}
 .af-row a:hover,.af-row summary:hover{background:#00508c55}
 .af-top :focus-visible,.af-local a:focus-visible{outline:3px solid #ffdc54;outline-offset:-3px}
 .af-row .af-more{position:relative;background:none;padding:0;margin:0;border:0;box-shadow:none;display:none}
@@ -68,7 +71,11 @@ export const headerStyle=`<style>
 .af-more[open] summary:after{transform:translateY(2px) rotate(225deg)}
 .af-more>div{position:absolute;z-index:1;top:calc(100% + 4px);right:0;width:min(274px,93vw);max-height:calc(100dvh - 180px);overflow:auto;background:#fff;padding:6px;box-shadow:0 10px 30px #04295538;border:1px solid #dceafa;border-radius:12px}
 .af-more a{color:#0b518d;justify-content:flex-start;font-size:14px;padding:12px;white-space:normal}
-.af-more a:hover{background:#eaf5ff}
+.af-more a:hover,.af-more a[aria-current]{background:#eaf5ff}
+.af-more a[aria-current]{box-shadow:inset 3px 0 #0678df}
+.af-more:has(.af-full[aria-current]) summary{box-shadow:inset 0 -3px #ffdb4f}
+@media(max-width:900px){.af-more:has(.af-wide[aria-current]) summary{box-shadow:inset 0 -3px #ffdb4f}}
+@media(max-width:620px){.af-more:has(.af-medium[aria-current]) summary{box-shadow:inset 0 -3px #ffdb4f}}
 .af-local{max-width:1140px;gap:5px;border-bottom:1px solid #d2e6f9;padding:13px 0;margin:0 auto}
 .af-local a{color:#345879;padding:10px 14px;font-size:14px}
 .af-local a[aria-current],.af-local a:hover{background:#e4f2ff;color:#0061ae}
