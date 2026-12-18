@@ -73,13 +73,14 @@ CREATE VIEW IF NOT EXISTS studio_report_events(at_s,kind,visitor,source,project_
 CREATE VIEW IF NOT EXISTS studio_metrics_windows AS
  WITH clock AS (SELECT unixepoch(date('now','-3 hours'),'+3 hours') AS day,
    unixepoch(date('now','-20 hours'),'+20 hours') AS closing,unixepoch()+1 AS until_s)
- SELECT 'today' AS period,day AS start_s,until_s AS end_s FROM clock
- UNION ALL SELECT 'yesterday',day-86400,day FROM clock
- UNION ALL SELECT 'week',day-6*86400,until_s FROM clock
- UNION ALL SELECT 'month',day-29*86400,until_s FROM clock
- UNION ALL SELECT 'daily',closing-86400,closing FROM clock
- UNION ALL SELECT 'launch',unixepoch('2026-12-18 20:23:00'),until_s FROM clock
- WHERE until_s BETWEEN unixepoch('2026-12-18 20:23:00') AND unixepoch('2026-12-18 20:23:00')+30*86400;
+ , periods(period) AS (VALUES('today'),('yesterday'),('week'),('month'),('daily'),('launch'))
+ SELECT period,CASE period
+  WHEN 'today' THEN day WHEN 'yesterday' THEN day-86400
+  WHEN 'week' THEN day-6*86400 WHEN 'month' THEN day-29*86400
+  WHEN 'daily' THEN closing-86400 ELSE unixepoch('2026-12-18 20:23:00') END AS start_s,
+ CASE period WHEN 'yesterday' THEN day WHEN 'daily' THEN closing ELSE until_s END AS end_s
+ FROM clock CROSS JOIN periods
+ WHERE period!='launch' OR until_s BETWEEN unixepoch('2026-12-18 20:23:00') AND unixepoch('2026-12-18 20:23:00')+30*86400;
 CREATE VIEW IF NOT EXISTS studio_metrics_windowed AS
  SELECT w.*,c.started_at,e.* FROM studio_metrics_windows w CROSS JOIN studio_metrics_config c
  LEFT JOIN studio_report_events e ON e.at_s>=w.start_s AND e.at_s<w.end_s;
