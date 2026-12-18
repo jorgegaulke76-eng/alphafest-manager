@@ -6,12 +6,14 @@ import { test } from 'node:test';
 import mercadoPago, { addMonthsClamped } from '../mercado-pago.mjs';
 import planos from '../planos.mjs';
 import api from '../api.mjs';
+import {browserRequest,identify,channel,cleanMetrics} from '../metricas.mjs';
 import central from '../central.mjs';
 
 const schema = await readFile(new URL('./schema.sql', import.meta.url), 'utf8');
 const merchantPilot = await readFile(new URL('../migrations/001_merchant_pilot.sql', import.meta.url), 'utf8');
 const deliveries = await readFile(new URL('../migrations/002_3mf_deliveries.sql', import.meta.url), 'utf8');
 const singleProject = await readFile(new URL("../migrations/003_project.sql", import.meta.url), "utf8");
+const metrics = await readFile(new URL('../migrations/004_metricas.sql', import.meta.url), 'utf8');
 const host = 'https://alphafest.com.br';
 const mp = '/estudio-3d/mercadopago-novo';
 const plans = '/estudio-3d/pagamentos/planos/';
@@ -33,6 +35,7 @@ function fixture(t) {
   db.exec(merchantPilot);
   db.exec(deliveries);
   db.exec(singleProject);
+  db.exec(metrics);
   for (const [user,token] of Object.entries(tokens)) {
     db.prepare('INSERT INTO studio_users(id,email,email_verified_at) VALUES(?,?,CURRENT_TIMESTAMP)').run(user,user+'@example.org');
     db.prepare('INSERT INTO studio_sessions(session_hash,user_id,expires_at) VALUES(?,?,?)').run(sha(token),user,current+86400);
@@ -249,11 +252,21 @@ test('passe semanal exige confirmação oficial, é idempotente e perde acesso a
   const report=await get(central,reportPath,env,'lifetime');
   assert.equal(report.status,200);
   const html=await report.text();
+  assert.match(html,/Visitantes únicos/);
+  const receipts=()=>db.prepare("SELECT * FROM studio_metrics_totals WHERE period='today'").get();
+  assert.equal(receipts().sales,1);
+  assert.equal(receipts().revenue_cents,1490);
+  db.exec("SAVEPOINT pix; UPDATE studio_mp_checkout_intents SET created_at=1797619963; UPDATE studio_mp_paid_periods SET starts_at=1797620128,ends_at=1798224928");
+  assert.equal(receipts().sales,0);
+  assert.equal(db.prepare('SELECT count(*) n FROM studio_report_orders').get().n,0);
+  db.exec("ROLLBACK TO pix; RELEASE pix");
   for(const key of ['Passes semanais ativos','Checkouts pagos','3MF']){
     assert.ok(html.includes('<small>'+key+'</small><strong>1</strong>'),key);
   }
   order.status='refunded';
   assert.equal((await notice(env,'order',id,{live_mode:true})).status,200);
+  assert.equal(receipts().sales,0);
+  assert.equal(receipts().revenue_cents,0);
   assert.equal(await access(env,'buyer'),false);
   order.status='processed';
   assert.equal((await notice(env,'order',id,{live_mode:true})).status,200);
@@ -301,6 +314,10 @@ for (const [plan,amount,months] of [['monthly',39.90,1],['annual',399,12]]) {
       assert.equal((await notice(env,'subscription_authorized_payment',invoiceId)).status,200);
       assert.equal(db.prepare('SELECT count(*) AS n FROM studio_mp_paid_periods').get().n,i+1);
     }
+    const summary=db.prepare("SELECT * FROM studio_metrics_plans WHERE period='today' AND plan=?").get(plan);
+    assert.equal(summary.sales,1);
+    assert.equal(summary.renewals,1);
+    assert.equal(summary.revenue_cents,Math.round(200*amount));
     const end=(await get(api,studioApi+'/session',env,'buyer'));
     assert.equal((await end.json()).account.plan,'studio');
     assert.equal((await form('/cancelar',env,{subscription:id},'other','cancel')).status,404);
@@ -448,21 +465,28 @@ test('cadastro, confirmação e login voltam à escolha sem criar pedido nem cob
   env.PUBLIC_REGISTRATION_ENABLED='true';
   env.STUDIO_PASSWORD_PEPPER='1'.repeat(64);
   env.STUDIO_MAIL={async send(message){mail=message}};
+  const visitor=crypto.randomUUID(),jobs=[];
+  await event(env,visitor,'open');
   const email='checkout@example.org',password='local-fixture-1234';
   async function submit(html,endpoint,fields){
     const action=html.match(new RegExp('action="('+studioApi+'/auth/'+endpoint+'[^"]*)"'))?.[1];
     const csrf=html.match(/name="csrf" value="([a-f0-9]+)"/)?.[1];
     assert.ok(action&&csrf);
-    return api.fetch(new Request(host+action,{method:'POST',headers:{origin:host,cookie:'__Host-afstudio_csrf='+csrf},body:new URLSearchParams({...fields,csrf})}),env);
+    return api.fetch(new Request(host+action,{method:'POST',headers:{...webHeaders(visitor),cookie:webHeaders(visitor).cookie+'; __Host-afstudio_csrf='+csrf},body:new URLSearchParams({...fields,csrf})}),env,{waitUntil:j=>jobs.push(j)});
   }
   const signup=await (await get(api,'/estudio-3d/conta/cadastro/?plano=annual',env)).text();
   const registration=await submit(signup,'register',{email,display_name:'Comprador teste',password,password_confirmation:password});
   assert.equal(registration.status,200);
+  await Promise.all(jobs);
+  const counts=()=>db.prepare("SELECT signups,verified FROM studio_metrics_sources WHERE period='today' AND source='facebook'").get();
+  assert.equal(counts().signups,1);
+  assert.equal(counts().verified,0);
   const link=new URL(mail.text.match(/https:\/\/\S+/)[0]);
   assert.equal(link.searchParams.get('plano'),'annual');
   const confirm=await (await get(api,link.pathname+link.search,env)).text();
   const activated=await submit(confirm,'verify',{token:link.searchParams.get('token')});
   assert.equal(activated.headers.get('location'),host+plans+'?plano=annual#annual');
+  assert.equal(counts().verified,1);
   const login=await (await get(api,'/estudio-3d/conta/?plano=weekly',env)).text();
   const signedIn=await submit(login,'login',{email,password});
   assert.equal(signedIn.headers.get('location'),host+plans+'?plano=weekly#weekly');
@@ -573,4 +597,109 @@ test('avulso exige pagamento válido, respeita conta, arte, prazo e estorno',asy
  await notify();
  assert.ok(!grant());
  assert.equal(await access(env,'lifetime'),true);
+});
+
+function webHeaders(visitor){
+ return {origin:host,'user-agent':'Mozilla/5.0 Chrome/127.0',cookie:'__Secure-afstudio_vid='+visitor};
+}
+function event(env,visitor,kind,fields={},headers={}){
+ return central.fetch(new Request(host+'/estudio-3d/central/evento/',{
+  method:'POST',headers:{...webHeaders(visitor),...headers},
+  body:new URLSearchParams({event:kind,source:'facebook',id:crypto.randomUUID(),...fields})
+ }),env);
+}
+
+test('origem restrita, cookie de visita, privacidade e filtros de pré-visualização',()=>{
+ const req=(params='',headers={})=>new Request(host+'/estudio-3d/'+params,{headers:{'user-agent':'Mozilla/5.0',...headers}});
+ for(const [referer,expected] of [['https://l.facebook.com/link','facebook'],['https://instagram.com/','instagram'],['https://www.google.com.br','google'],['https://instagram.com.invalid','other'],[host,'site']]){
+  assert.equal(channel(req('',{referer})),expected);
+ }
+ assert.equal(channel(req('?utm_source=ig&fbclid=opaque')),'instagram');
+ assert.equal(channel(req('?fbclid=opaque')),'meta');
+ assert.equal(channel(req('?utm_source=untrusted')),'other');
+ assert.equal(channel(req()),'direct');
+ for(const headers of [{dnt:'1'},{'sec-gpc':'1'},{'sec-purpose':'prefetch'},{'user-agent':'Mozilla/5.0 meta-externalagent'},{'user-agent':'facebookexternalhit/1.1'}]){
+  assert.equal(browserRequest(req('',headers)),false);
+  assert.equal(identify(req('',headers),new Headers()),false);
+ }
+ const h=new Headers();
+ assert.equal(identify(req(),h),true);
+ assert.match(h.get('set-cookie'),/Max-Age=2592000; Path=\/estudio-3d\/; HttpOnly; Secure; SameSite=Lax/);
+ const repeat=new Headers();
+ identify(req('',{cookie:h.get('set-cookie').split(';')[0]}),repeat);
+ assert.equal(repeat.has('set-cookie'),false);
+});
+
+test('visitantes e projetos distintos, sem duplicação por repetição, vendas falsas ou vazamento pelo CSV',async t=>{
+ const {env,db}=fixture(t);
+ db.exec(metrics);
+ const a=crypto.randomUUID(),b=crypto.randomUUID(),id=crypto.randomUUID(),project=crypto.randomUUID();
+ assert.equal((await event(env,a,'open',{}, {origin:'https://example.org'})).status,403);
+ assert.equal((await event(env,a,'open',{source:'<script>'})).status,400);
+ assert.equal((await event(env,a,'sale')).status,400);
+ assert.equal((await event(env,a,'generated',{project:'invalid'})).status,400);
+ await event(env,a,'generated',{project});
+ await event(env,a,'open',{}, {dnt:'1'});
+ await event(env,b,'open',{}, {'user-agent':'Mozilla/5.0 HeadlessChrome'});
+ await event(env,b,'open',{}, {cookie:''});
+ assert.equal(db.prepare('SELECT count(*) n FROM studio_traffic_events').get().n,0);
+ for(let i=0;i<2;i++){
+  await event(env,a,'open',{id});
+  await event(env,a,'engaged');
+  await event(env,a,'generated',{project});
+ }
+ await event(env,b,'open',{source:'instagram'});
+ await event(env,a,'open');
+ const stats=db.prepare("SELECT * FROM studio_metrics_totals WHERE period='today'").get();
+ assert.deepEqual([stats.visitors,stats.views,stats.engaged,stats.projects,stats.generations,stats.sales],[2,3,1,1,2,0]);
+ const d=db.prepare('SELECT visitor,project_key FROM studio_traffic_events WHERE project_key IS NOT NULL').get();
+ assert.notEqual(d.visitor,a);
+ assert.notEqual(d.project_key,project);
+ const path='/estudio-3d/central/relatorios/';
+ db.exec("INSERT INTO studio_admins(user_id) VALUES('lifetime')");
+ for(const suffix of ['','resultados.csv']){
+  for(const user of [undefined,'buyer'])assert.equal((await get(central,path+suffix,env,user)).status,403);
+  const report=await get(central,path+suffix+'?periodo=today',env,'lifetime');
+  assert.equal(report.status,200);
+  assert.match(report.headers.get('cache-control'),/private, no-store/);
+  const content=await report.text();
+  assert.match(content,/Instagram/);
+  assert.match(content,/Facebook/);
+  for(const term of ['buyer@example.org',a,d.visitor,d.project_key])assert.ok(!content.includes(term));
+ }
+ db.exec("UPDATE studio_traffic_events SET at_s=unixepoch()-32*86400");
+ await cleanMetrics(env.STUDIO_DB);
+ assert.equal(db.prepare('SELECT count(*) n FROM studio_traffic_events').get().n,0);
+});
+
+test('origem da contratação, aprovação avulsa, reentrega do webhook, reembolso e janela de Brasília',async t=>{
+ const {db,env,fields,approve,notify,open,payment}=projectSetup(t);
+ open();
+ const visitor=crypto.randomUUID(),jobs=[];
+ await event(env,visitor,'open',{source:'google'});
+ await event(env,visitor,'open',{source:'direct'});
+ const csrf=sha('afstudio-mp-v1:checkout:'+tokens.buyer);
+ const response=await mercadoPago.fetch(new Request(host+mp+'/checkout',{method:'POST',
+  headers:{...webHeaders(visitor),cookie:webHeaders(visitor).cookie+'; '+cookie('buyer')},
+  body:new URLSearchParams({csrf,...fields})}),env,{waitUntil:p=>jobs.push(p)});
+ await Promise.all(jobs);
+ assert.equal(response.status,303);
+ const counts=()=>db.prepare("SELECT * FROM studio_metrics_sources WHERE period='today' AND source='google'").get();
+ assert.deepEqual([counts().attempts,counts().converted,counts().sales],[1,0,0]);
+ approve();
+ await notify();await notify();
+ assert.deepEqual([counts().attempts,counts().converted,counts().sales,counts().revenue_cents],[1,1,1,990]);
+ const w=db.prepare("SELECT * FROM studio_metrics_totals WHERE period='daily'").get();
+ assert.equal(w.end_s-w.start_s,86400);
+ assert.equal(new Date(w.end_s*1000).getUTCHours(),20);
+ db.exec('SAVEPOINT daily');
+ db.prepare('UPDATE studio_mp_project_orders SET created_at=?,verified_at=?').run(w.start_s,w.end_s);
+ const closing=()=>db.prepare("SELECT * FROM studio_metrics_totals WHERE period='daily'").get();
+ assert.deepEqual([closing().attempts,closing().sales,closing().converted],[1,0,0]);
+ db.exec('UPDATE studio_mp_project_orders SET verified_at=verified_at-1');
+ assert.deepEqual([closing().sales,closing().converted],[1,1]);
+ db.exec('ROLLBACK TO daily; RELEASE daily');
+ payment.status='refunded';
+ await notify();
+ assert.deepEqual([counts().attempts,counts().converted,counts().revenue_cents],[1,0,0]);
 });

@@ -1,3 +1,4 @@
+import {linkChannel} from './metricas.mjs';
 import {studioHeader,headerStyle,selection,afterLogin,ACCOUNT,PLANS} from './navegacao.mjs';
 // AlphaFest Estúdio 3D — contas, permissões e exportações.
 const ROOT='/estudio-3d/api';
@@ -337,7 +338,7 @@ async function updatePassword(req,env){
  await env.STUDIO_DB.prepare('DELETE FROM studio_sessions WHERE user_id=? AND session_hash<>?').bind(u.id,await digest(cookieVal(req))).run();
  return page('Senha salva','<h1>Senha cadastrada!</h1><p>Nas próximas visitas, você poderá entrar com e-mail e senha.</p><p><a href="/estudio-3d/conta/">Minha conta</a> · <a href="/estudio-3d/">Abrir editor</a></p>');
 }
-async function registerAccount(req,env){
+async function registerAccount(req,env,ctx){
  const rejected=await checkForm(req,env);if(rejected)return rejected;
  if(env.PUBLIC_REGISTRATION_ENABLED!=='true')return message('Cadastro em preparação','A abertura de contas externas ainda não foi liberada.',503);
  const f=await req.formData(),email=normalizeEmail(f.get('email')),name=String(f.get('display_name')||'').trim(),pass=String(f.get('password')||''),confirmation=String(f.get('password_confirmation')||'');
@@ -357,6 +358,7 @@ async function registerAccount(req,env){
   await env.STUDIO_DB.prepare("INSERT INTO studio_entitlements(user_id,access_level,granted_by) VALUES(?,'free','registration')").bind(id).run();
   await env.STUDIO_DB.prepare("INSERT INTO studio_login_tokens(token_hash,user_id,expires_at,purpose) VALUES(?,?,?,'verify')").bind(await digest(t),id,unix()+900).run();
   await sendStudioEmail(env,{from:'acesso@mail.alphafest.com.br',to:email,subject:'Confirme seu cadastro no Estúdio 3D AlphaFest',text:'Confirme seu e-mail no Estúdio 3D: '+link+'\n\nO link expira em 15 minutos.'});
+  linkChannel(ctx,req,env,'signup',id);
   return page('Confirme seu e-mail','<h1>Confira seu e-mail</h1><p>Enviamos um link para ativar sua conta.</p>');
  }catch(e){
   console.error(JSON.stringify({event:'signup_failed',error:e?.name||'unknown'}));
@@ -515,7 +517,7 @@ async function afExportFile(req,env){
  return new Response(body,{status:200,headers:{'content-type':AF_EXPORT_TYPES[kind],'content-disposition':'attachment; filename="'+filename+'"','cache-control':'private, no-store','x-content-type-options':'nosniff'}});
 }
 
-async function route(req,env){
+async function route(req,env,ctx){
  try{
   const p=new URL(req.url).pathname;
   if(p==='/estudio-3d/conta/'&&req.method==='GET')return accountPage(req,env);
@@ -524,7 +526,7 @@ async function route(req,env){
   if((p==='/estudio-3d/conta/cadastro/'||p==='/estudio-3d/conta/cadastro')&&req.method==='GET')return signupPage(req,env);
   if(p===ROOT+'/auth/login'&&req.method==='POST')return passwordLogin(req,env);
   if(p===ROOT+'/auth/password'&&req.method==='POST')return updatePassword(req,env);
-  if(p===ROOT+'/auth/register'&&req.method==='POST')return registerAccount(req,env);
+  if(p===ROOT+'/auth/register'&&req.method==='POST')return registerAccount(req,env,ctx);
   if(p===ROOT+'/health'&&req.method==='GET'){
    const billingEnabled=await publicBillingEnabled(env);
    return res({ok:true,phase:billingEnabled?'production':'pilot',billingEnabled});
@@ -567,9 +569,9 @@ function keepPlan(html,chosen){
   .replace(/href="(\/estudio-3d\/conta\/(?:cadastro\/)?)"/g,'href="$1'+chosen.query+'"')
   .replaceAll('Confirmar código e abrir minha conta','Confirmar código e voltar aos planos');
 }
-export default {async fetch(req,env){
+export default {async fetch(req,env,ctx){
  try{
-  const response=await route(req,env);
+  const response=await route(req,env,ctx);
   const issued=response.headers.get('x-afstudio-form-issued');
   if(!issued)return response;
   const fingerprint=await clientFingerprint(req);

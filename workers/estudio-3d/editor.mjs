@@ -1,3 +1,4 @@
+import {browserRequest,channel,identify} from './metricas.mjs';
 import {header,headerStyle,PLANS} from './navegacao.mjs';
 async function studioCanExport(request,env,includeProjects=false){
  try {
@@ -167,6 +168,7 @@ export default {
         output=projectEditor(output,access);
         if(!output)return new Response('Versão do editor indisponível',{status:503,headers:{'cache-control':'no-store'}});
       }
+      output=measureModels(output);
       const headers=new Headers(asset.headers);
       headers.set('Content-Type','application/javascript; charset=utf-8');
       headers.set('Cache-Control','private, no-store, max-age=0');
@@ -185,7 +187,7 @@ export default {
       const moduleLink=serverPilot?'/estudio-3d/editor-BCrS_WZV.js?af_export=server&access=20261218project-pilot':'/estudio-3d/editor-BCrS_WZV.js?access=20261218project';
       if(!isLanding||request.method!=='GET'||!page.ok||
         !page.headers.get('content-type')?.includes('text/html')) return page;
-      if(ctx&&!/(?:bot|crawler|spider|headless|lighthouse|preview)/i.test(request.headers.get('User-Agent')||'')){
+      if(ctx&&browserRequest(request)){
         const day=new Date().toLocaleDateString('en-CA',{timeZone:'America/Sao_Paulo'});
         ctx.waitUntil(env.STUDIO_DB.prepare("INSERT INTO studio_usage_daily(day,event_type,total) VALUES(?,'studio_visit',1) ON CONFLICT(day,event_type) DO UPDATE SET total=total+1").bind(day).run().catch(err=>console.error('studio-usage-log-error',err?.name||'unknown')));
         ctx.waitUntil(studioLogMemberVisit(request,env,day));
@@ -213,13 +215,14 @@ export default {
       const personalizedHeaders=new Headers(page.headers);
       personalizedHeaders.set('Cache-Control','private, no-store, max-age=0');
       personalizedHeaders.set('Vary','Cookie');
+      const metrics=identify(request,personalizedHeaders)?'<script>('+measurePage.toString()+')('+JSON.stringify(channel(request))+');</script>':'';
       const personalizedPage=new Response(page.body,{status:page.status,headers:personalizedHeaders});
       return new HTMLRewriter()
         .on('header.header',{element(el){el.replace(header,{html:true});}})
         .on('nav.site-nav',{element(el){el.remove();}})
         .on('.af-estudio-head p',{element(el){el.setInnerContent('Transforme sua arte em um cortador e um carimbo. Ajuste as medidas e confira o encaixe em 3D. Com o <a href="'+PLANS+'">plano Studio</a>, baixe os arquivos em STL, ZIP e 3MF.',{html:true});}})
         .on('#alphafest-studio-root',{element(el){el.before(strip+supportHTML+(serverPilot?'<p style="padding:9px 14px;background:#e7f6ff;color:#06508c;border-radius:9px"><strong>Teste de exportação no servidor:</strong> use STL ou ZIP normalmente e confira o arquivo. Esta prévia não altera o editor padrão.</p>':''),{html:true});}})
-        .on('head',{element(el){el.append(headerStyle+style+supportCSS+unifiedPlansScript+statusScript+analyticsScript,{html:true});}})
+        .on('head',{element(el){el.append(headerStyle+style+supportCSS+unifiedPlansScript+statusScript+analyticsScript+metrics,{html:true});}})
         .on('script[src="/assets/estudio-3d/estudio-BCrS_WZV.js"]',{element(el){el.setAttribute('src',moduleLink);}})
         .transform(personalizedPage);
     }
@@ -236,3 +239,69 @@ export default {
       .transform(original);
   }
 };
+
+function measurePage(source){
+ if(navigator.webdriver||navigator.globalPrivacyControl||navigator.doNotTrack==='1'||!crypto.randomUUID)return;
+ let queue=Promise.resolve();
+ function send(event,project){
+  const body=new URLSearchParams({event,source,id:crypto.randomUUID()});
+  if(project)body.set('project',project);
+  queue=queue.then(()=>fetch('/estudio-3d/central/evento/',{
+   method:'POST',body,credentials:'same-origin',referrerPolicy:'no-referrer',keepalive:true
+  })).catch(()=>{});
+ }
+ function ready(){
+  if(document.visibilityState!=='visible')return;
+  document.removeEventListener('visibilitychange',ready);
+  send('open');
+  function engage(e){
+   if(!e.isTrusted)return;
+   for(const type of ['pointerdown','keydown'])document.removeEventListener(type,engage,true);
+   send('engaged');
+  }
+  for(const type of ['pointerdown','keydown'])document.addEventListener(type,engage,true);
+  document.addEventListener('af-model-ok',e=>send('generated',e.detail));
+ }
+ document.addEventListener('af-editor-ready',()=>{
+  document.addEventListener('visibilitychange',ready);
+  ready();
+ },{once:true});
+}
+
+// As prévias de abertura e reabertura também usam o Worker. Marque só o pedido manual
+// que efetivamente terminou. As chaves de rascunho existem apenas nesta página.
+function trackModels(){
+ const drawings=new WeakMap(),saved=new Map();
+ let pending;
+ function keyFor(model){
+  const art=model.art,id=model.project?.id;
+  const key=(id&&saved.get(id))||drawings.get(art)||crypto.randomUUID();
+  drawings.set(art,key);
+  if(id)saved.set(id,key);
+  return key;
+ }
+ return {
+  start(id,model){try{pending={id,key:keyFor(model)}}catch{}},
+  save(model,id){try{saved.set(id,keyFor(model))}catch{}},
+  finish(result){
+   if(pending?.id!==result.id||!result.parts?.length)return;
+   const detail=pending.key;
+   pending=null;
+   document.dispatchEvent(new CustomEvent('af-model-ok',{detail}));
+  }
+ };
+}
+
+export function measureModels(src){
+ const patches=[
+  ['function wt(F=G.current){','function wt(F=G.current,afManual=false){'],
+  ['const Z=++at.current;','const Z=++at.current;if(afManual)afTracker.start(Z,F);'],
+  ['generate:F=>wt({...i,settings:F})','generate:F=>wt({...i,settings:F},true)'],
+  ['_t.error?m(_t.error):u(_t)','_t.error?m(_t.error):(u(_t),afTracker.finish(_t))'],
+  ['r(Pt=>({...Pt,project:St}))','afTracker.save(i,St.id),r(Pt=>({...Pt,project:St}))'],
+  ['Qt.useEffect(()=>{const F=()=>e(_y(hp()));','Qt.useEffect(()=>{document.dispatchEvent(new Event("af-editor-ready"));const F=()=>e(_y(hp()));']
+ ];
+ if(!patches.every(([marker])=>src.split(marker).length===2))return src;
+ for(const [marker,code] of patches)src=src.replace(marker,()=>code);
+ return 'const afTracker=('+trackModels.toString()+')();\n'+src;
+}
