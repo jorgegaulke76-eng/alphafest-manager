@@ -7,6 +7,7 @@ import mercadoPago, { addMonthsClamped } from '../mercado-pago.mjs';
 import planos from '../planos.mjs';
 import api from '../api.mjs';
 import {browserRequest,identify,channel,cleanMetrics} from '../metricas.mjs';
+import {miniature,rocket,buildMiniature} from '../miniatura.mjs';
 import {silicone,heart,buildSilicone} from '../silicone.mjs';
 import {ejector,buildEjector,flower} from '../ejetor.mjs';
 import central from '../central.mjs';
@@ -706,7 +707,8 @@ test('origem da contratação, aprovação avulsa, reentrega do webhook, reembol
  assert.deepEqual([counts().attempts,counts().converted,counts().revenue_cents],[1,0,0]);
 });
 
-for(const tool of [ejector,silicone])test(tool.title+' mantém a autorização do avulso restrita ao gerador, arte e projeto contratados',async t=>{
+const generators=[ejector,silicone,miniature];
+for(const tool of generators)test(tool.title+' mantém a autorização do avulso restrita ao gerador, arte e projeto contratados',async t=>{
  const {open,fields,project,env,approve,notify,db}=projectSetup(t,tool.id);
  open();
  const send=async (generator=tool.id,id=project.id)=>api.fetch(new Request(host+studioApi+'/export/file',{
@@ -722,7 +724,7 @@ for(const tool of [ejector,silicone])test(tool.title+' mantém a autorização d
  assert.equal(result.status,200);
  assert.equal(result.headers.get('content-type'),'model/3mf');
  assert.equal((await send('cortador-carimbo')).status,403);
- assert.equal((await send(tool===ejector?silicone.id:ejector.id)).status,403);
+ for(const other of generators)if(other!==tool)assert.equal((await send(other.id)).status,403);
  assert.equal((await send('outro')).status,403);
  assert.equal((await send(tool.id,crypto.randomUUID())).status,403);
  assert.equal((await send()).status,200);
@@ -752,4 +754,15 @@ test('silicone usa exemplo estável, recusa medidas inválidas e preserva a cont
   assert.throws(()=>buildSilicone({},{...model,settings:{...silicone.defaults,...bad}}),/ajustes|medidas|inteiros/);
  }
  assert.throws(()=>buildSilicone({},{paths:[],settings:silicone.defaults}),/arte/);
+});
+
+test('miniatura recusa medidas e opções inválidas antes da geração',()=>{
+ const model=rocket();
+ assert.deepEqual(model,rocket());
+ assert.deepEqual(miniature.parts.map(x=>x.id),['miniatura','pedestal']);
+ for(const bad of [{size:0},{border:Infinity},{plate:-3},{relief:0},{clearance:-1},{foot:'outro'},
+  {form:'outra'},{stand:'sim'},{footHeight:0},{autoFoot:false,footWidth:20},{autoFoot:false,footDepth:15}]){
+  assert.throws(()=>buildMiniature({},{...model,settings:{...miniature.defaults,...bad}}),/medidas|ajustes|formato/);
+ }
+ assert.throws(()=>buildMiniature({},{paths:[],settings:miniature.defaults}),/arte/);
 });

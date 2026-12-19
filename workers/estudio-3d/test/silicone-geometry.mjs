@@ -4,6 +4,7 @@ import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {studioModelWorker} from '../ejetor.mjs';
+import {miniature,rocket} from '../miniatura.mjs';
 import {heart,silicone} from '../silicone.mjs';
 
 // Teste opcional com os dois ativos originais e confiáveis do próprio Estúdio.
@@ -46,8 +47,51 @@ async function run(modelPath,wasmPath){
   }
   assert.throws(()=>generate(marks,{mode:'positiva',withBase:false}),/separadas/);
   assert.throws(()=>generate(heart(),{size:180,cols:2}),/300 mm/);
+  verifyMiniatures(lib,An,[rocket(),hollow,marks]);
   console.log('Formas, cavidades, volume e matrizes verificados.');
  }finally{await rm(dir,{recursive:true,force:true})}
+}
+
+function verifyMiniatures(lib,An,models){
+ const near=(value,target)=>assert.ok(Math.abs(value-target)<.0001,`${value} ≠ ${target}`);
+ const options=[{stand:false},{foot:'oval'},
+  {foot:'retangular',autoFoot:false,footWidth:70,footDepth:30,footHeight:14,plate:6,clearance:.5}];
+ for(const model of models)for(const form of ['silhueta','envolvente','placa']){
+  for(const size of [20,65,160])for(const variant of options){
+   const settings={...miniature.defaults,form,size,...variant};
+   const {parts,mounted,info}=An[miniature.id](lib,{...model,settings});
+   for(const mesh of parts)verifyMesh(mesh);
+   near(parts[0].height,settings.plate+settings.relief);
+   // Os arcos do contorno são aproximados por segmentos.
+   assert.ok(Math.abs(info.height-size-2*settings.border)<.02);
+   if(!settings.stand){
+    assert.equal(mounted,undefined);
+    assert.deepEqual(parts.map(p=>p.id),['miniatura']);
+    near(parts[0].depth,info.height);
+    continue;
+   }
+   assert.deepEqual(parts.map(p=>p.id),['miniatura','pedestal']);
+   verifyMesh(mounted[0]);
+   near(info.total,info.height+.8+settings.footHeight);
+   near(parts[0].depth,info.height+.8+info.insertion);
+   const [plaque,base]=mounted.map(m=>new lib.Manifold(new lib.Mesh({
+    numProp:3,vertProperties:m.positions,triVerts:m.indices
+   })));
+   const overlap=plaque.intersect(base),section=base.slice(2.2);
+   try{
+    near(plaque.boundingBox().min[2],2);
+    near(plaque.boundingBox().max[2],info.total);
+    // É permitido apenas o contato entre o ombro e o pedestal.
+    assert.ok(Math.abs(overlap.volume())<.001);
+    const rings=section.toPolygons();
+    assert.equal(rings.length,2);
+    const span=(ring,k)=>Math.max(...ring.map(p=>p[k]))-Math.min(...ring.map(p=>p[k]));
+    near(Math.min(...rings.map(r=>span(r,0))),info.tab+2*settings.clearance);
+    near(Math.min(...rings.map(r=>span(r,1))),settings.plate+2*settings.clearance);
+   }finally{for(const x of [section,overlap,base,plaque])x.delete()}
+  }
+ }
+ console.log('Miniaturas com e sem base, folgas, malhas e montagem verificadas.');
 }
 
 function verifyMesh({positions:v,indices:t}){
