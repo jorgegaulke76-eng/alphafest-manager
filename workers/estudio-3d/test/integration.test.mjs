@@ -7,6 +7,7 @@ import mercadoPago, { addMonthsClamped } from '../mercado-pago.mjs';
 import planos from '../planos.mjs';
 import api from '../api.mjs';
 import {browserRequest,identify,channel,cleanMetrics} from '../metricas.mjs';
+import {silicone,heart,buildSilicone} from '../silicone.mjs';
 import {ejector,buildEjector,flower} from '../ejetor.mjs';
 import central from '../central.mjs';
 
@@ -705,13 +706,13 @@ test('origem da contratação, aprovação avulsa, reentrega do webhook, reembol
  assert.deepEqual([counts().attempts,counts().converted,counts().revenue_cents],[1,0,0]);
 });
 
-test('ejetor mantém a autorização do avulso restrita ao gerador, arte e projeto contratados',async t=>{
- const {open,fields,project,env,approve,notify,db}=projectSetup(t,ejector.id);
+for(const tool of [ejector,silicone])test(tool.title+' mantém a autorização do avulso restrita ao gerador, arte e projeto contratados',async t=>{
+ const {open,fields,project,env,approve,notify,db}=projectSetup(t,tool.id);
  open();
- const send=async (generator=ejector.id,id=project.id)=>api.fetch(new Request(host+studioApi+'/export/file',{
+ const send=async (generator=tool.id,id=project.id)=>api.fetch(new Request(host+studioApi+'/export/file',{
   method:'POST',headers:{origin:host,'content-type':'application/json',...cookieHeaders('buyer')},
-  body:JSON.stringify({kind:'3mf',filename:'ejetor.3mf',project:{...project,generator,id},
-   parts:ejector.parts.map(({id})=>({id,positions:[0,0,0,10,0,0,0,10,0,0,0,10],indices:[0,2,1,0,1,3,1,2,3,2,0,3]}))})
+  body:JSON.stringify({kind:'3mf',filename:tool.id+'.3mf',project:{...project,generator,id},
+   parts:tool.parts.map(({id})=>({id,positions:[0,0,0,10,0,0,0,10,0,0,0,10],indices:[0,2,1,0,1,3,1,2,3,2,0,3]}))})
  }),env);
  assert.equal((await send()).status,403);
  assert.equal((await form('/checkout',env,fields)).status,303);
@@ -721,8 +722,9 @@ test('ejetor mantém a autorização do avulso restrita ao gerador, arte e proje
  assert.equal(result.status,200);
  assert.equal(result.headers.get('content-type'),'model/3mf');
  assert.equal((await send('cortador-carimbo')).status,403);
+ assert.equal((await send(tool===ejector?silicone.id:ejector.id)).status,403);
  assert.equal((await send('outro')).status,403);
- assert.equal((await send(ejector.id,crypto.randomUUID())).status,403);
+ assert.equal((await send(tool.id,crypto.randomUUID())).status,403);
  assert.equal((await send()).status,200);
  db.exec('UPDATE studio_mp_project_orders SET starts_at=unixepoch()-86400,ends_at=unixepoch()');
  assert.equal((await send()).status,403);
@@ -737,4 +739,17 @@ test('ejetor usa três peças, exemplo estável e rejeita medidas incompatíveis
  for(const bad of [{fit:1},{size:0},{clearance:.65,inset:.8},{tip:.2},{wallHeight:80},{relief:Infinity}]){
   assert.throws(()=>buildEjector({},{...model,settings:{...ejector.defaults,...bad}}),/ejetor|margem/);
  }
+});
+
+test('silicone usa exemplo estável, recusa medidas inválidas e preserva a contagem inteira de cópias',()=>{
+ const model=heart();
+ assert.deepEqual(model,heart());
+ assert.equal(model.paths.length,1);
+ assert.equal(silicone.defaults.mode,'caixa');
+ assert.equal(silicone.defaults.rows*silicone.defaults.cols,4);
+ for(const bad of [{size:0},{wall:0},{base:-1},{back:Infinity},{cols:2.5},{rows:7},
+                   {smoothing:NaN},{gap:0},{mode:'outro'},{form:'outra'}]){
+  assert.throws(()=>buildSilicone({},{...model,settings:{...silicone.defaults,...bad}}),/ajustes|medidas|inteiros/);
+ }
+ assert.throws(()=>buildSilicone({},{paths:[],settings:silicone.defaults}),/arte/);
 });
