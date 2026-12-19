@@ -231,6 +231,13 @@ const css=`
  .af-products svg{width:18px}
  .af-mini-info .af-si-summary>div{flex:1 0 100%;display:flex;gap:8px;align-items:center;justify-content:space-between}
  .af-mini-info .af-si-summary strong{font-size:12px;margin:0}
+ .preview-panel:has(.af-mini-info) .model-stage{min-height:320px}
+ .preview-panel:has(.af-mini-info) .model-stage-content{inset:22px 0 50px}
+ .preview-panel:has(.af-mini-info) .stage-controls{bottom:7px;right:auto;left:50%;transform:translateX(-50%);gap:7px}
+}
+@media(max-width:380px){
+ .af-mini-info~.preview-footer{flex-direction:column;align-items:stretch}
+ .af-mini-info~.preview-footer .preview-info{justify-content:center}
  .af-mini-info .af-si-summary>div:first-child strong{font-size:15px}
 }
 `;
