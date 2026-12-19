@@ -1,3 +1,5 @@
+import {buildSilicone,siliconeCSS,siliconeClient} from './silicone.mjs';
+
 // Valores em milímetros. A descrição também alimenta a galeria de projetos salvos.
 export const ejector={
  id:'ejetor-brigadeiro',title:'Ejetor de brigadeiro',
@@ -113,11 +115,11 @@ export function buildEjector({CrossSection:C,Manifold:M},{settings:s,paths,examp
  }
 }
 
-export function ejectorWorker(code){
+export function studioModelWorker(code){
  const marker='An={"cortador-carimbo":Fn}';
  if(code.split(marker).length!==2||!code.includes('function wt(')||!code.includes('qr=W=>W.reduce('))return null;
- return code.replace(marker,()=>`An={"cortador-carimbo":Fn,"ejetor-brigadeiro":(lib,args)=>afBuildEjector(lib,args,wt,qr)}`)
-  +'\nconst afBuildEjector='+buildEjector.toString()+';\n';
+ return code.replace(marker,()=>`An={"cortador-carimbo":Fn,"ejetor-brigadeiro":(lib,args)=>afBuildEjector(lib,args,wt,qr),"forma-silicone":(lib,args)=>afBuildSilicone(lib,args,wt,qr)}`)
+  +'\nconst afBuildEjector='+buildEjector.toString()+',afBuildSilicone='+buildSilicone.toString()+';\n';
 }
 
 // Roseta com centro e pétalas separados. A haste se apoia no miolo.
@@ -139,7 +141,8 @@ function productChooser(h,current,choose,busy){
   icon(d),h('span',null,title));
  return h('div',{className:'af-products',role:'group','aria-label':'Tipo de produto'},
   option('cortador-carimbo','Cortador + Carimbo','M12 3 2 8l10 5 10-5-10-5ZM2 12l10 5 10-5M2 16l10 5 10-5'),
-  option('ejetor-brigadeiro','Ejetor de brigadeiro','M7 3h10v3H7zM10 6v5m4-5v5M3 11h18v3H3zM5 14v7m14-7v7M8 14v4h8v-4'));
+  option('ejetor-brigadeiro','Ejetor de brigadeiro','M7 3h10v3H7zM10 6v5m4-5v5M3 11h18v3H3zM5 14v7m14-7v7M8 14v4h8v-4'),
+  option('forma-silicone','Forma para silicone','M3 7l9-4 9 4v10l-9 4-9-4V7Zm0 0 9 4 9-4m-9 4v10M8 6l8 3m-8 0 8-3'));
 }
 
 function ejectorFields(h,tab,b){
@@ -178,44 +181,60 @@ const css=`
 .af-assembly ol{padding-left:19px;margin:10px 0}
 .af-assembly li{margin:6px 0}
 .af-eject-fields .field-hint,.af-assembly .field-hint{color:#405e79;line-height:1.5}
-@media(max-width:560px){.af-products{width:100%;display:grid;grid-template-columns:1fr 1fr}.af-products button{padding:9px 4px;font-size:13px;gap:5px}.af-products svg{width:17px}}
+@media(max-width:780px){.af-products{width:100%;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px}.af-products button{flex-direction:column;padding:8px 2px;font-size:12px;gap:4px}.af-products svg{width:20px}.af-products span{max-width:14ch;text-wrap:balance}}
+@media(max-width:360px){.af-products button{font-size:11px}}
 `;
 
-export function ejectorEditor(src){
+export function studioProducts(src){
  const essential='w.createElement("div",{className:"fields","data-section":"medidas"';
  const image='w.createElement("div",{className:"fields","data-section":"imagem"';
  const title='w.createElement("div",{className:"workspace-title"}';
  const label='V===3?"Cortador, carimbo e puxador":"Cortador e carimbo"';
  const product='o.id==="ejetor-brigadeiro"';
+ const mold='o.id==="forma-silicone"';
  const select=`function afChoose(id){
   if(id===i.generator||d)return;
   afDrafts.current[i.generator]=i;
-  const next=afDrafts.current[id]||{generator:id,art:i.art.example?(id==='ejetor-brigadeiro'?afFlower():Ly):{...i.art},settings:{...Yu[id].defaults},project:null};
+  const next=afDrafts.current[id]||{generator:id,art:i.art.example?afSample(id):{...i.art},settings:{...Yu[id].defaults},project:null};
   r(next);u(null);wt(next);
  }`;
  const replace=[
-  ['ax=Yu["cortador-carimbo"];','ax=Yu["cortador-carimbo"];Yu["ejetor-brigadeiro"]='+JSON.stringify(ejector)+';'],
-  ['"/assets/estudio-3d/model-worker-WywWKGfq.js"','"/estudio-3d/modelos-ejetor-v1.js"'],
-  ['vy=()=>({generator:ax.id,','vy=()=>new URLSearchParams(location.search).get("produto")==="ejetor"?({generator:"ejetor-brigadeiro",art:afFlower(),settings:{...Yu["ejetor-brigadeiro"].defaults},project:null}):({generator:ax.id,'],
-  ['const IC={cortador:', 'const IC={haste:16750613,cortador:'],
-  ['i(Ly),I("")','i(o.id==="ejetor-brigadeiro"?afFlower():Ly),I("")'],
+  ['ax=Yu["cortador-carimbo"];','ax=Yu["cortador-carimbo"];Yu["ejetor-brigadeiro"]='+JSON.stringify(ejector)+';Yu["forma-silicone"]=afSilicone;function afSample(id){return id==="ejetor-brigadeiro"?afFlower():id==="forma-silicone"?afHeart():Ly}'],
+  ['"/assets/estudio-3d/model-worker-WywWKGfq.js"','"/estudio-3d/modelos-estudio-v2.js"'],
+  ['vy=()=>({generator:ax.id,settings:{...ax.defaults},art:Ly,project:null})',
+   'vy=()=>{const product=new URLSearchParams(location.search).get("produto"),id=product==="ejetor"?"ejetor-brigadeiro":product==="silicone"?"forma-silicone":ax.id;return {generator:id,art:afSample(id),settings:{...Yu[id].defaults},project:null}}'],
+  ['const IC={cortador:', 'const IC={forma:0x2686ca,matriz:0x168eb0,silicone:0xff9f25,haste:16750613,cortador:'],
+  ['const et=!!(l&&I.engravingDepth);','const et=!!(I.layerZ||l&&I.engravingDepth);'],
+  ['xt.fill(hE(I,wt),','xt.fill(I.layerZ?afShade(I,wt):hE(I,wt),'],
+  ['r&&et.engravingDepth?hE(et,G):1','et.layerZ?Math.sqrt(afShade(et,G)):r&&et.engravingDepth?hE(et,G):1'],
+  ['i(Ly),I("")','i(afSample(o.id)),I("")'],
   ['function WC({generator:o,','function WC({generator:o,choose:afChoose,'],
   ['G=Qt.useRef(i);G.current=i;', 'G=Qt.useRef(i),afDrafts=Qt.useRef({});G.current=i;'+select],
   ['function Jt(){const F=vy();','function Jt(){afDrafts.current={};const F=vy();'],
   ['function ce(F){const Z=F.content,','function ce(F){afDrafts.current={};const Z=F.content,'],
   ['w.createElement(WC,{generator:Yu[i.generator]', 'w.createElement(WC,{key:i.generator,choose:afChoose,generator:Yu[i.generator]'],
-  [title,'w.createElement("style",null,'+JSON.stringify(css)+'),afProducts(w.createElement,o.id,afChoose,d),'+title],
-  [essential,product+'?afFields(w.createElement,S,b):w.createElement(w.Fragment,null,'+essential],
+  [title,'w.createElement("style",null,'+JSON.stringify(css+siliconeCSS)+'),afProducts(w.createElement,o.id,afChoose,d||O),'+title],
+  [essential,mold+'?afSiliconeFields(w.createElement,S,r,b,F,VC,mr):'+product+'?afFields(w.createElement,S,b):w.createElement(w.Fragment,null,'+essential],
   [image,'),'+image],
-  ['"Espelhar o carimbo"',product+'?"Espelhar o conjunto":"Espelhar o carimbo"'],
-  [label,product+'?"Cortador, êmbolo e haste":'+label],
+  ['"Peças"',mold+'?"Estrutura":"Peças"'],
+  ['"Mantém o texto legível na marca."',mold+'?"Inverte a arte na peça impressa. Confira as letras antes de imprimir.":"Mantém o texto legível na marca."'],
+  ['"Espelhar o carimbo"',mold+'?"Espelhar a arte":'+product+'?"Espelhar o conjunto":"Espelhar o carimbo"'],
+  ['Tt=_t?z:"kit"','Tt=z==="silicone"&&u?.cured?"silicone":_t?z:"kit"'],
+  ['be=[["kit","Conjunto"]','be='+mold+'?(u?.cured?[["kit","Impressão 3D"],["silicone","Silicone"]]:[]):[["kit","Conjunto"]'],
+  ['w.createElement("div",{className:"preview-tabs"', 'be.length>0&&w.createElement("div",{className:"preview-tabs"'],
+  ['Zt?u.parts:null','Zt?(Tt==="silicone"?u.cured:u.parts):null'],
+  ['w.createElement("div",{className:"preview-footer"}','te&&'+mold+'&&afSiliconeInfo(w.createElement,u,Tt==="silicone"),w.createElement("div",{className:"preview-footer"}'],
+  ['_t?_t.label:`${V} peças prontas`','_t?_t.label:V===1?"1 peça pronta":`${V} peças prontas`'],
+  ['V===2?"Ambos os STLs em ZIP"', 'V===1?"STL em ZIP":V===2?"Ambos os STLs em ZIP"'],
+  ['`Os ${V} STLs estão no ZIP.`','V===1?"STL preparado no ZIP.":`Os ${V} STLs estão no ZIP.`'],
+  [label,mold+'?(Tt==="silicone"?"Molde desenformado":u?.parts?.[0]?.label||"Forma para silicone"):'+product+'?"Cortador, êmbolo e haste":'+label],
   ['St=_t?!!_t.engravingDepth:', 'St='+product+'||(_t?!!_t.engravingDepth:'],
   ['some(j=>j.engravingDepth),Pt=', 'some(j=>j.engravingDepth)),Pt=']
  ];
  if(!replace.every(([key])=>src.split(key).length===2)){
-  console.error('studio-ejector-version-mismatch');
+  console.error('studio-products-version-mismatch');
   return src;
  }
  for(const [key,value] of replace)src=src.replace(key,()=>value);
- return 'const afFlower='+flower.toString()+',afProducts='+productChooser.toString()+',afFields='+ejectorFields.toString()+';\n'+src;
+ return siliconeClient()+'const afFlower='+flower.toString()+',afProducts='+productChooser.toString()+',afFields='+ejectorFields.toString()+';\n'+src;
 }

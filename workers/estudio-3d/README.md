@@ -52,8 +52,22 @@ As vendas comerciais usam somente pagamentos verificados do Mercado Pago da cont
 
 ## Ejetor de brigadeiro
 
-Publique também `ejetor.mjs` com o editor. O endereço `/estudio-3d/?produto=ejetor` abre o exemplo de flor de 30 mm. O código adiciona um gerador ao módulo de geometria do próprio Estúdio. A referência do projeto e o hash da arte incluem o gerador. A troca de ferramenta mantém rascunhos separados.
+Publique `ejetor.mjs` e `silicone.mjs` com o editor. O endereço `/estudio-3d/?produto=ejetor` abre o exemplo de flor de 30 mm. O código adiciona um gerador ao módulo de geometria do próprio Estúdio. A referência do projeto e o hash da arte incluem o gerador. A troca de ferramenta mantém rascunhos separados.
 
-Ao atualizar os pacotes do editor ou do motor de modelagem, confira os marcadores de `ejectorEditor` e `ejectorWorker`. Teste o conjunto anterior, o novo exemplo e o envio de uma arte assimétrica com vazado. Salve e reabra cada projeto. Verifique a autorização pelo avulso, a prévia e as exportações em 3MF, ZIP e STL.
+Ao atualizar os pacotes do editor ou do motor de modelagem, confira os marcadores de `studioProducts` e `studioModelWorker`. Teste o conjunto anterior, o novo exemplo e o envio de uma arte assimétrica com vazado. Salve e reabra cada projeto. Verifique a autorização pelo avulso, a prévia e as exportações em 3MF, ZIP e STL.
 
 O cortador tem guia de 3,2 mm, o êmbolo tem base de 5 mm e a haste tem raio de 4 mm. O avanço máximo deixa a superfície de apoio 0,6 mm além da lâmina. Valide o curso retraído, intermediário e estendido e as malhas fechadas antes da publicação. A folga lateral controla o deslizamento e a folga do pino controla o encaixe quadrado. A impressão e o ajuste físico dependem da calibração. A geração digital não certifica a segurança para contato com alimentos.
+
+## Formas para silicone
+
+O endereço `/estudio-3d/?produto=silicone` abre a forma para silicone. O editor usa `modelos-estudio-v2.js` e mantém a rota anterior para abas já abertas. O arquivo de entrada importa `ejetor.mjs`, que integra os seletores e o módulo `silicone.mjs`. Inclua os dois módulos na publicação junto com navegação e métricas.
+
+A forma com paredes inclui a base, o relevo e as paredes em uma peça fechada. A altura de preenchimento soma relevo e fundo de silicone. A borda de segurança tem 1,5 mm adicionais. A prévia do molde virado é calculada separadamente e seu volume em mm³ é convertido em mL. Somente `parts` vai para os arquivos de impressão. A matriz positiva pode ser exportada sem paredes, com base para desenhos separados ou sem base para um único desenho conectado. Os modos são ajustes do mesmo projeto. A autenticação e a verificação da arte do avulso usam o gerador `forma-silicone`.
+
+Para conferir a geometria com os dois ativos originais do Estúdio, execute a partir deste diretório, ajustando os caminhos locais.
+
+```sh
+node test/silicone-geometry.mjs /caminho/model-worker-WywWKGfq.js /caminho/manifold-B_yLhOkb.wasm
+```
+
+O teste verifica 60 combinações de forma e arte, continuidade das malhas, dimensões limite e cálculo de volume de uma arte vazada. Confira também as exportações do navegador com arte enviada e a opção de matriz positiva. Um teste físico de impressão e preenchimento é necessário para verificar a vedação e a compatibilidade do material escolhido.
