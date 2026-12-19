@@ -438,13 +438,26 @@ function afZip(entries){
 }
 const AF_3MF_CONTENT_TYPES='<?xml version="1.0" encoding="UTF-8"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="model" ContentType="application/vnd.ms-package.3dmanufacturing-3dmodel+xml"/></Types>';
 const AF_3MF_RELATIONSHIPS='<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="model" Type="http://schemas.microsoft.com/3dmanufacturing/2013/01/3dmodel" Target="/3D/3dmodel.model"/></Relationships>';
-function afMesh3mf(parts){
+function afMiniatureInks(inks,count){
+ const hex=c=>typeof c==='string'&&c.length===7&&/^#[a-f0-9]{6}$/i.test(c);
+ return inks&&hex(inks.plate)&&hex(inks.relief)&&Number.isFinite(inks.split)&&inks.split>=1.6&&inks.split<=6&&
+  ((count===1&&inks.base===undefined)||(count===2&&hex(inks.base)));
+}
+function afMesh3mf(parts,inks){
  const model=['<?xml version="1.0" encoding="UTF-8"?><model unit="millimeter" xml:lang="pt-BR" xmlns="http://schemas.microsoft.com/3dmanufacturing/core/2015/02"><resources>'];
  const items=[];
+ // O recurso 9 fica fora do intervalo de IDs das peças (1 a 8).
+ if(inks){
+  const materials=[['Placa',inks.plate],['Relevo',inks.relief]];
+  if(inks.base)materials.push(['Base',inks.base]);
+  model.push('<basematerials id="9">',...materials.map(([name,color])=>
+   '<base name="'+name+'" displaycolor="'+color.toUpperCase()+'"/>'),'</basematerials>');
+ }
  let nextX=0;
  for(const [partIndex,{positions,indices}] of parts.entries()){
   let minX=Infinity,maxX=-Infinity;
-  model.push('<object id="'+(partIndex+1)+'" type="model"><mesh><vertices>');
+  const material=inks?' pid="9" pindex="'+(partIndex===0?0:2)+'"':'';
+  model.push('<object id="'+(partIndex+1)+'" type="model"'+material+'><mesh><vertices>');
   for(let i=0;i<positions.length;i+=3){
    const x=positions[i],y=positions[i+1],z=positions[i+2];
    if(![x,y,z].every(n=>Number.isFinite(n)&&Math.abs(n)<=1e6))throw Error('geometry');
@@ -454,7 +467,8 @@ function afMesh3mf(parts){
   }
   model.push('</vertices><triangles>');
   for(let i=0;i<indices.length;i+=3){
-   model.push('<triangle v1="'+indices[i]+'" v2="'+indices[i+1]+'" v3="'+indices[i+2]+'"/>');
+   const raised=inks&&partIndex===0&&Math.max(positions[3*indices[i]+2],positions[3*indices[i+1]+2],positions[3*indices[i+2]+2])>inks.split+.001;
+   model.push('<triangle v1="'+indices[i]+'" v2="'+indices[i+1]+'" v3="'+indices[i+2]+'"'+(raised?' pid="9" p1="1"':'')+'/>');
   }
   model.push('</triangles></mesh></object>');
   // The editor generates each part around its own origin and spaces the preview by 12 mm.
@@ -493,6 +507,7 @@ async function afExportFile(req,env){
  if(typeof kind!=='string'||!Object.hasOwn(AF_EXPORT_TYPES,kind)||!Array.isArray(parts)||parts.length<1||parts.length>8||(kind==='stl'&&parts.length!==1))return afApiError('Modelo inválido',400);
  const filename=String(data?.filename||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
  if(filename.length>100||!(/^[a-z0-9][a-z0-9._-]*\.(?:stl|zip|3mf)$/.test(filename))||!filename.endsWith('.'+kind))return afApiError('Nome de arquivo inválido',400);
+ if(kind==='3mf'&&data.inks!==undefined&&!afMiniatureInks(data.inks,parts.length))return afApiError('Cores da miniatura inválidas',400);
  let triangles=0,vertices=0;
  for(const part of parts){
   if(!part||!Array.isArray(part.positions)||!Array.isArray(part.indices)||part.positions.length<9||part.positions.length%3||part.indices.length<3||part.indices.length%3||part.positions.length>360000)return afApiError('Geometria inválida',400);
@@ -503,7 +518,7 @@ async function afExportFile(req,env){
  }
  let body;try{
   if(kind==='stl')body=afMeshStl(parts[0]);
-  else if(kind==='3mf')body=afMesh3mf(parts);
+  else if(kind==='3mf')body=afMesh3mf(parts,data.inks);
   else{
    const base=filename.replace(/-modelos\.zip$/,'').replace(/\.zip$/,'');
    const files=parts.map((part,i)=>({name:base+'-'+String(part.id||('parte-'+(i+1))).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9_-]/g,'').slice(0,45)+'.stl',bytes:afMeshStl(part)}));

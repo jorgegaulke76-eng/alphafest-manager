@@ -5,7 +5,7 @@ export const miniature={
  parts:[{id:'miniatura',name:'Miniatura'},{id:'pedestal',name:'Base'}],
  defaults:{size:65,form:'silhueta',border:2.2,plate:3,relief:1.6,stand:true,
   foot:'oval',autoFoot:true,footWidth:55,footDepth:28,footHeight:7,clearance:.15,
-  mirror:false,stroke:0,smoothing:.04}
+  mirror:false,stroke:0,smoothing:.04,plateColor:'#c4e6fd',reliefColor:'#0c63c1',baseColor:'#ff9a24'}
 };
 
 // Exemplo vetorial original. Os vazados revelam a camada inferior.
@@ -141,6 +141,7 @@ export function buildMiniature({CrossSection:C,Manifold:M},{settings:s,paths},pa
   const origin=bounds(profile);
   const plaque=mesh(own(own(panel.add(raised)).translate([-origin.x,-origin.y,0])),'Miniatura','miniatura');
   plaque.layerZ=s.plate+s.relief;
+  plaque.plateZ=s.plate;
   const parts=foot?[plaque,foot]:[plaque];
   if(parts.reduce((n,p)=>n+p.indices.length,0)>360000)
    fail('Reduza os detalhes na aba Imagem para exportar a miniatura.');
@@ -155,7 +156,7 @@ export function buildMiniature({CrossSection:C,Manifold:M},{settings:s,paths},pa
   }
   const total=body.h+.8+s.footHeight;
   const mounted=[{...plaque,positions:standing,depth:plaque.height,height:total,
-   frontY:-s.plate/2-s.relief,aim:total/2},foot];
+   frontY:-s.plate/2-s.relief,jointY:-s.plate/2,aim:total/2},foot];
   return {parts,mounted,info:{...info,total},warnings};
  }finally{for(let i=memory.length-1;i>=0;i--)memory[i].delete()}
 }
@@ -168,6 +169,25 @@ function miniatureFields(h,tab,s,b,change,Select,Toggle){
  const choose=(key,label,options)=>h(Select,{label,value:s[key],options,onChange:change(key)});
  const toggle=(key,label)=>h(Toggle,{label,enabled:s[key],onChange:change(key)});
  const stand=()=>toggle('stand','Incluir base de encaixe');
+ const swatch=(key,title,aria)=>{
+  const color=afMiniHex(s,key);
+  return h('label',{className:'af-mini-swatch'},
+   h('input',{type:'color',value:color,'aria-label':aria,onChange:e=>change(key)(e.target.value)}),
+   h('span',null,title),h('code',null,color.toUpperCase()));
+ };
+ const preset=(name,colors)=>h('button',{type:'button',title:name,'aria-label':'Paleta '+name,
+  'aria-pressed':afColorKeys.every((k,i)=>afMiniHex(s,k)===colors[i]),
+  onClick:()=>afColorKeys.forEach((k,i)=>change(k)(colors[i]))},
+  h('span',null,...colors.map(c=>h('i',{key:c,style:{backgroundColor:c}}))),name);
+ if(tab==='cores')return section('cores',
+  h('strong',null,'Escolha as cores'),
+  swatch('plateColor','Placa','Cor da placa'),swatch('reliefColor','Relevo','Cor do relevo'),
+  s.stand&&swatch('baseColor','Base','Cor da base'),
+  h('div',{className:'af-mini-presets'},
+   preset('Azul',afColorKeys.map(k=>afMiniature.defaults[k])),
+   preset('Rosa',['#ffbddf','#ea117c','#8b28cb']),preset('Verde',['#bbffd9','#03865c','#006987'])),
+  hint('Clique na amostra para trocar a cor. Salve o projeto para guardar suas escolhas.'),
+  hint('O 3MF inclui as cores de referência. Confira os filamentos no fatiador. Os arquivos STL não guardam cores.'));
  return h('div',null,
   section('medidas',
    choose('form','Formato do contorno',[['silhueta','Seguir a arte'],['envolvente','Unir em volta da arte'],['placa','Placa arredondada']]),
@@ -180,7 +200,7 @@ function miniatureFields(h,tab,s,b,change,Select,Toggle){
      h('li',null,'Use uma imagem com contraste e fundo limpo. Para acertar os detalhes, ajuste o traço na aba Imagem.'),
      h('li',null,'Gere os modelos e confira as medidas. A altura da arte não inclui o contorno nem a base.'),
      h('li',null,'Imprima a placa deitada com o relevo para cima.'+(s.stand?' Imprima a base com o rasgo para cima e encaixe a lingueta sem forçar.':''))),
-    hint('As cores da prévia ajudam a distinguir as camadas. Escolha as cores de impressão no fatiador.'))),
+    hint('Escolha as cores na aba Cores. Confira os filamentos no fatiador antes de imprimir.'))),
   section('peca',!s.stand?stand():h('div',{className:'af-mini-grid'},
    choose('foot','Formato da base',[['oval','Oval'],['retangular','Retangular com cantos arredondados']]),
    toggle('autoFoot','Dimensionar automaticamente'),
@@ -205,18 +225,44 @@ function miniatureInfo(h,result,view){
    'A lingueta mede '+fmt(info.tab)+' mm de largura e entra '+fmt(info.insertion)+' mm na base.'));
 }
 
-// Duas cores virtuais distinguem a face em relevo da placa. A malha impressa é única.
+// A cor segue a altura da placa em toda a superfície, inclusive nas laterais do relevo.
 function miniatureFace(mesh,k){
  const p=mesh.positions,t=mesh.indices;
  for(let j=k;j<k+3;j++){
-  const i=3*t[j],delta=mesh.frontY==null?p[i+2]-mesh.layerZ:p[i+1]-mesh.frontY;
-  if(Math.abs(delta)>.001)return false;
+  const i=3*t[j],delta=mesh.jointY==null?p[i+2]-mesh.plateZ:mesh.jointY-p[i+1];
+  if(delta>.001)return true;
  }
- return true;
+ return false;
+}
+
+function miniHex(s,key){
+ return typeof s[key]==='string'&&/^#[0-9a-f]{6}$/i.test(s[key])?s[key].toLowerCase():afMiniature.defaults[key];
+}
+
+function colorMiniature(result,s){
+ if(result?.parts?.[0]?.id!=='miniatura')return result;
+ const [plate,relief,base]=afColorKeys.map(k=>afMiniHex(s,k));
+ const bytes=c=>[1,3,5].map(i=>parseInt(c.slice(i,i+2),16));
+ const linear=c=>bytes(c).map(n=>n<=10?n/3294.6:((n/255+.055)/1.055)**2.4);
+ const colorize=parts=>parts.map(p=>p.id==='pedestal'?
+  {...p,tint:parseInt(base.slice(1),16)}:
+  {...p,tint:parseInt(plate.slice(1),16),plateRGB:linear(plate),reliefRGB:linear(relief),accent:bytes(relief),
+   inks:{plate,relief,base:parts.length===2?base:undefined,split:p.plateZ}});
+ return {...result,parts:colorize(result.parts),mounted:result.mounted&&colorize(result.mounted)};
 }
 
 const css=`
 .af-mini-grid{display:grid;gap:12px}
+.settings-tabs:has(.af-color-tab){justify-content:space-between;gap:3px;padding-inline:10px}
+.af-mini-swatch{display:flex;gap:10px;align-items:center;border:1px solid #c8e2fa;border-radius:10px;padding:6px 10px;cursor:pointer;background:#fff;color:#15385a;font-weight:700;font-size:14px}
+.af-mini-swatch input[type=color]{padding:0;width:44px;height:37px;border:none;background:none;cursor:pointer}
+.af-mini-swatch input::-webkit-color-swatch{border-radius:6px;border:1px solid #173b612a}
+.af-mini-swatch code{margin-left:auto;font-size:12px;color:#355975}
+.af-mini-presets{display:flex;gap:6px}
+.af-mini-presets button{flex:1;padding:8px 2px;border:1px solid #c8e2fa;background:#fff;border-radius:9px;color:#134272;cursor:pointer;font-size:12px;font-weight:650}
+.af-mini-presets button[aria-pressed=true]{border-color:#0074cf;background:#ebf6ff}
+.af-mini-presets span{display:flex;justify-content:center;margin-bottom:3px}
+.af-mini-presets i{width:19px;height:19px;border:1px solid #fff;border-radius:50%;margin-inline:-2px}
 .af-mini-fields .field-hint{line-height:1.55;color:#355975}
 .af-mini-info .af-si-summary strong{font-size:14px}
 .af-mini-info .af-si-summary>div:first-child strong{font-size:17px}
@@ -246,21 +292,21 @@ export const miniatureCSS=css;
 export function miniatureClient(){
  return 'const afMiniature='+JSON.stringify(miniature)+',afRocket='+rocket.toString()+
   ',afMiniFields='+miniatureFields.toString()+',afMiniInfo='+miniatureInfo.toString()+
-  ',afMiniFace='+miniatureFace.toString()+',afPaintMini='+paintMiniature.toString()+';\n';
+  ',afColorKeys=["plateColor","reliefColor","baseColor"],afMiniHex='+miniHex.toString()+
+  ',afColorMini='+colorMiniature.toString()+',afMiniFace='+miniatureFace.toString()+',afPaintMini='+paintMiniature.toString()+';\n';
 }
 
-// A cor usa as coordenadas da peça nas duas orientações. Nenhum material é
-// adicionado aos arquivos STL/3MF.
+// O WebGL recebe valores lineares. O canvas e o 3MF usam sRGB.
 function paintMiniature(buffer,mesh,k){
- const face=afMiniFace(mesh,k);
- const rgb=face?[.002,.125,.52]:[.5,.775,.96];
+ const rgb=afMiniFace(mesh,k)?mesh.reliefRGB:mesh.plateRGB;
  for(let i=0;i<3;i++)buffer.set(rgb,3*(k+i));
 }
 
 // Integra a montagem ao mesmo visor de WebGL e à alternativa em canvas.
 export function miniatureCamera(){
  return [
-  ['function BC(o,e){if(!o)return[];','function BC(o,e){if(!o)return[];if(e==="montada")return o.map(d=>({...d,color:IC[d.id],x:0}));'],
+  ['color:IC[d.id],x:h','color:d.tint??IC[d.id],x:h'],
+  ['function BC(o,e){if(!o)return[];','function BC(o,e){if(!o)return[];if(e==="montada")return o.map(d=>({...d,color:d.tint??IC[d.id],x:0}));'],
   ['Math.max(_,g*1.6,45),E=new Nm','Math.max(_,g*1.6,45,(h[0].aim||0)*2.8),afAim=h[0].aim||0,E=new Nm'],
   ['E.position.set(x*.44,-x*.76,x*.75)','afAim?E.position.set(x*.32,-x,afAim+x*.31):E.position.set(x*.44,-x*.76,x*.75)'],
   ['A.target.set(0,0,3),A.enableDamping','A.target.set(0,0,afAim||3),A.enableDamping'],

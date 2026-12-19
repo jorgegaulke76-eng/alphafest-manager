@@ -111,7 +111,7 @@ function addProtected3mf(source){
     try{
       const response=await fetch("/estudio-3d/api/export/file",{
         method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},
-        body:JSON.stringify({kind:"3mf",filename,parts:parts.map(({positions,indices})=>({positions:Array.from(positions),indices:Array.from(indices)}))})
+        body:JSON.stringify({kind:"3mf",filename,inks:parts[0]?.inks,parts:parts.map(({positions,indices})=>({positions:Array.from(positions),indices:Array.from(indices)}))})
       });
       if(!response.ok){
         const error=await response.json().catch(()=>({}));
@@ -128,7 +128,7 @@ export default {
     if(request.method==='GET'&&pathname==='/estudio-3d/buscar/')return searchSite(request);
     if(request.method==='GET'&&['/estudio-3d/planos','/estudio-3d/planos/'].includes(pathname))
       return Response.redirect(new URL(PLANS,request.url),302);
-    if(['/estudio-3d/modelos-ejetor-v1.js','/estudio-3d/modelos-estudio-v2.js','/estudio-3d/modelos-estudio-v3.js'].includes(pathname)&&request.method==='GET'){
+    if(['/estudio-3d/modelos-ejetor-v1.js','/estudio-3d/modelos-estudio-v2.js','/estudio-3d/modelos-estudio-v3.js','/estudio-3d/modelos-estudio-v4.js'].includes(pathname)&&request.method==='GET'){
       const asset=await env.ASSETS.fetch(new Request(new URL('/assets/estudio-3d/model-worker-WywWKGfq.js',request.url)));
       if(!asset.ok)return new Response('Modelo indisponível',{status:503});
       const code=await asset.text();
