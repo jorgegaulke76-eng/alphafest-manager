@@ -203,7 +203,7 @@ export function studioProducts(src){
  }`;
  const replace=[
   ['ax=Yu["cortador-carimbo"];','ax=Yu["cortador-carimbo"];Yu["ejetor-brigadeiro"]='+JSON.stringify(ejector)+';Yu["forma-silicone"]=afSilicone;Yu["miniatura-relevo"]=afMiniature;function afSample(id){return id==="miniatura-relevo"?afRocket(): id==="ejetor-brigadeiro"?afFlower():id==="forma-silicone"?afHeart():Ly}'],
-  ['"/assets/estudio-3d/model-worker-WywWKGfq.js"','"/estudio-3d/modelos-estudio-v3.js"'],
+  ['"/assets/estudio-3d/model-worker-WywWKGfq.js"','"/estudio-3d/modelos-estudio-v4.js"'],
   ['vy=()=>({generator:ax.id,settings:{...ax.defaults},art:Ly,project:null})',
    'vy=()=>{const product=new URLSearchParams(location.search).get("produto"),id=product==="ejetor"?"ejetor-brigadeiro":product==="silicone"?"forma-silicone":["miniatura","miniaturas"].includes(product)?"miniatura-relevo":ax.id;return {generator:id,art:afSample(id),settings:{...Yu[id].defaults},project:null}}'],
   ['const IC={cortador:', 'const IC={miniatura:0xc4e6fd,pedestal:0xff9a24,forma:0x2686ca,matriz:0x168eb0,silicone:0xff9f25,haste:16750613,cortador:'],
@@ -212,9 +212,13 @@ export function studioProducts(src){
   ['xt.fill(hE(I,wt),wt*3,wt*3+9)','I.id==="miniatura"?afPaintMini(xt,I,wt):xt.fill(I.layerZ?afShade(I,wt):hE(I,wt),wt*3,wt*3+9)'],
   ['new DT({color:I.color,','new DT({color:I.id==="miniatura"?0xffffff:I.color,'],
   ['r&&et.engravingDepth?hE(et,G):1','et.id==="miniatura"?1:et.layerZ?Math.sqrt(afShade(et,G)):r&&et.engravingDepth?hE(et,G):1'],
-  ['H=[et.color>>16&255,et.color>>8&255,et.color&255]', 'H=et.id==="miniatura"&&afMiniFace(et,G)?[12,107,193]:[et.color>>16&255,et.color>>8&255,et.color&255]'],
+  ['H=[et.color>>16&255,et.color>>8&255,et.color&255]', 'H=et.id==="miniatura"&&afMiniFace(et,G)?et.accent:[et.color>>16&255,et.color>>8&255,et.color&255]'],
   ['i(Ly),I("")','i(afSample(o.id)),I("")'],
   ['function WC({generator:o,','function WC({generator:o,choose:afChoose,'],
+  ['setSettings:l,result:u,pending:d','setSettings:l,result:afRaw,pending:d'],
+  ['const[S,y]=Qt.useState("medidas")','const u=Qt.useMemo(()=>afColorMini(afRaw,r),[afRaw,r.plateColor,r.reliefColor,r.baseColor]);const[S,y]=Qt.useState("medidas")'],
+  ['xy=o=>JSON.stringify([o.generator,o.settings,o.art.paths', 'xy=o=>JSON.stringify([o.generator,o.generator==="miniatura-relevo"?{...o.settings,plateColor:void 0,reliefColor:void 0,baseColor:void 0}:o.settings,o.art.paths'],
+  ['"Imagem")),w.createElement("div",{className:"settings-content"}','"Imagem"),'+mini+'&&w.createElement("button",{type:"button",className:"af-color-tab"+(S==="cores"?" selected":""),onClick:()=>y("cores")},"Cores")),w.createElement("div",{className:"settings-content"}'],
   ['G=Qt.useRef(i);G.current=i;', 'G=Qt.useRef(i),afDrafts=Qt.useRef({});G.current=i;'+select],
   ['function Jt(){const F=vy();','function Jt(){afDrafts.current={};const F=vy();'],
   ['function ce(F){const Z=F.content,','function ce(F){afDrafts.current={};const Z=F.content,'],

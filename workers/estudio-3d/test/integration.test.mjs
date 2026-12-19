@@ -98,11 +98,11 @@ function notice(env,topic,id,body={},valid=true) {
 async function access(env,user) {
   return (await (await get(api,studioApi+'/access',env,user)).json()).canExport;
 }
-function exportFile(env,user,origin=host) {
+function exportFile(env,user,origin=host,inks) {
   const mesh={positions:[0,0,0,10,0,0,0,10,0,0,0,10],indices:[0,2,1,0,1,3,1,2,3,2,0,3]};
   return api.fetch(new Request(host+studioApi+'/export/file',{method:'POST',headers:{
     origin,'content-type':'application/json',...cookieHeaders(user)
-  },body:JSON.stringify({kind:'3mf',filename:'projeto.3mf',parts:[mesh,mesh]})}),env);
+  },body:JSON.stringify({kind:'3mf',filename:'projeto.3mf',parts:[mesh,mesh],inks})}),env);
 }
 
 test('venda fechada, Stripe disponível como alternativa e acesso vitalício preservado', async t => {
@@ -390,6 +390,22 @@ test('3MF exige sessão válida e origem autorizada; gera pacote com todos os ob
   assert.ok(model.includes('<item objectid="2" transform="1 0 0 0 1 0 0 0 1 22 0 0"/>'));
   db.exec("UPDATE studio_sessions SET expires_at=0 WHERE user_id='lifetime'");
   assert.equal((await exportFile(env,'lifetime')).status,401);
+});
+
+test('3MF preserva os materiais da miniatura e rejeita cores e alturas inválidas',async t=>{
+  const {env}=fixture(t);
+  const inks={plate:'#f8e5bf',relief:'#8424bf',base:'#ed2b59',split:3};
+  const send=(patch={})=>exportFile(env,'lifetime',host,{...inks,...patch});
+  for(const invalid of [{base:null},{plate:'red'},{relief:'#123456"'},{plate:['#aa2233']},{split:0},{split:'4'}]){
+    assert.equal((await send(invalid)).status,400);
+  }
+  const response=await send();
+  assert.equal(response.status,200);
+  const data=Buffer.from(await response.arrayBuffer()).toString('utf8');
+  for(const color of [inks.plate,inks.relief,inks.base])assert.ok(data.includes('displaycolor="'+color.toUpperCase()+'"'));
+  assert.ok(data.includes('<object id="1" type="model" pid="9" pindex="0">'));
+  assert.ok(data.includes('<object id="2" type="model" pid="9" pindex="2">'));
+  assert.equal(data.split('pid="9" p1="1"').length-1,3);
 });
 
 test('Resend recebe mensagem de teste apenas de administrador e falhas são reportadas',async t=>{

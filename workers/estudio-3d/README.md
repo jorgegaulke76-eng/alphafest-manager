@@ -60,7 +60,7 @@ O cortador tem guia de 3,2 mm, o êmbolo tem base de 5 mm e a haste tem raio de 
 
 ## Formas para silicone
 
-O endereço `/estudio-3d/?produto=silicone` abre a forma para silicone. O editor usa `modelos-estudio-v3.js` e mantém as rotas anteriores para abas já abertas. O arquivo de entrada importa `ejetor.mjs`, que integra os seletores e os módulos `silicone.mjs` e `miniatura.mjs`. Inclua os três módulos na publicação junto com navegação e métricas.
+O endereço `/estudio-3d/?produto=silicone` abre a forma para silicone. O editor usa `modelos-estudio-v4.js` e mantém as rotas anteriores para abas já abertas. O arquivo de entrada importa `ejetor.mjs`, que integra os seletores e os módulos `silicone.mjs` e `miniatura.mjs`. Inclua os três módulos na publicação junto com navegação e métricas.
 
 A forma com paredes inclui a base, o relevo e as paredes em uma peça fechada. A altura de preenchimento soma relevo e fundo de silicone. A borda de segurança tem 1,5 mm adicionais. A prévia do molde virado é calculada separadamente e seu volume em mm³ é convertido em mL. Somente `parts` vai para os arquivos de impressão. A matriz positiva pode ser exportada sem paredes, com base para desenhos separados ou sem base para um único desenho conectado. Os modos são ajustes do mesmo projeto. A autenticação e a verificação da arte do avulso usam o gerador `forma-silicone`.
 
@@ -76,6 +76,6 @@ O teste verifica 60 combinações de forma e arte, continuidade das malhas, dime
 
 O endereço `/estudio-3d/?produto=miniaturas` abre um foguete de exemplo. A altura da arte é medida antes do contorno. O contorno segue a silhueta, envolve a arte ou forma uma placa arredondada. Partes desconectadas ganham uma placa comum e um aviso quando o contorno não basta para uni-las.
 
-O pedestal oval ou retangular é opcional. Com ele, `mounted` mostra a montagem e `parts` contém a placa deitada e o pedestal separados. Sem ele, a placa sai com verso plano e sem lingueta. A folga padrão é 0,15 mm de cada lado e 0,4 mm no fundo do encaixe. Valide o ajuste e a estabilidade com a impressora e o material escolhidos. As cores da prévia são ilustrativas.
+O pedestal oval ou retangular é opcional. Com ele, `mounted` mostra a montagem e `parts` contém a placa deitada e o pedestal separados. Sem ele, a placa sai com verso plano e sem lingueta. A folga padrão é 0,15 mm de cada lado e 0,4 mm no fundo do encaixe. Valide o ajuste e a estabilidade com a impressora e o material escolhidos. A aba Cores altera a prévia e salva as escolhas no projeto sem alterar a geometria. O 3MF usa materiais de base do padrão Core com cores sRGB na placa, no relevo e no pedestal. As faces acima da espessura da placa recebem o material do relevo. Alguns fatiadores ignoram as cores ou exigem a associação manual aos filamentos. STL e ZIP de STLs continuam sem cores.
 
 A exportação em STL, ZIP e 3MF segue as permissões do Estúdio. O avulso usa o gerador `miniatura-relevo`, o projeto e a arte originais. O teste de geometria da seção anterior também verifica as miniaturas, a posição da lingueta e o espaço no encaixe.
