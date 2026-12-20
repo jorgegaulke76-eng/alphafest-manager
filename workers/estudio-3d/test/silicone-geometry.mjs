@@ -132,7 +132,17 @@ function verifyPencils(lib,An){
     verifyMesh(mesh);
     assert.equal(mesh.id,'etiqueta');
     const {positions:v,indices:t}=mesh;
-    assert.ok(Math.abs(mesh.height-(diameter+clearance+2*s.wall+s.relief+(style==='classic'?0:1.4)))<.001);
+    assert.ok(Math.abs(mesh.height-(diameter+clearance+2*s.wall+s.relief))<.001);
+    if(style!=='classic'){
+     const floor=new Set(),top=new Set();
+     for(let i=0;i<v.length;i+=3){
+      const xy=v[i].toFixed(4)+','+v[i+1].toFixed(4);
+      if(v[i+2]<.0001)floor.add(xy);
+      if(Math.abs(v[i+2]-info.z)<.0001)top.add(xy);
+     }
+     assert.ok(floor.size>=12);
+     for(const xy of floor)assert.ok(top.has(xy),'Faltou a parede vertical em '+xy);
+    }
     // Distância do eixo longitudinal a cada segmento projetado no plano YZ.
     // As duas aberturas devem ter a medida pedida e o canal deve ser passante.
     const minima=[Infinity,Infinity,Infinity];
@@ -140,7 +150,7 @@ function verifyPencils(lib,An){
      const a=3*t[i],b=3*t[i%3===2?i-2:i+1];
      const x=v[a+1],y=v[a+2]-info.z/2,dx=v[b+1]-v[a+1],dy=v[b+2]-v[a+2];
      const f=Math.min(1,Math.max(0,-(x*dx+y*dy)/(dx*dx+dy*dy||1)));
-     const k=v[a]!==v[b]?2:v[a]<0?0:1;
+     const k=v[a]*v[b]<=0?2:v[a]<0?0:1;
      minima[k]=Math.min(minima[k],Math.hypot(x+f*dx,y+f*dy));
     }
     for(const m of minima)assert.ok(Math.abs(2*m-diameter-clearance)<.001,font+' '+profile+' '+m);
