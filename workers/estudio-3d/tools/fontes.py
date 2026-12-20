@@ -11,7 +11,11 @@ alphabet = string.ascii_letters + string.digits + " .-+'&" + "áàâãäéèêë
 alphabet += alphabet[alphabet.index("á"):].upper()
 faces = {"Fredoka":700, "Baloo 2":800, "Nunito":800, "Montserrat":800,
          "Pacifico":400, "Lobster":400, "Lilita One":400, "Chewy":400,
-         "Concert One":400, "Bebas Neue":400, "Roboto Slab":800}
+         "Concert One":400, "Bebas Neue":400, "Roboto Slab":800,
+         "Bangers":400, "Caveat":700, "Dancing Script":700, "Kalam":700,
+         "Oswald":700, "Patua One":400, "Playfair Display":800, "Righteous":400,
+         "Rubik":800, "Satisfy":400, "Shrikhand":400, "Titan One":400,
+         "Yanone Kaffeesatz":700}
 
 def write(buf, n):
     while n >= 128:

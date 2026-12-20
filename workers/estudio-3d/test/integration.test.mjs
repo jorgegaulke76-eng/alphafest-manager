@@ -100,11 +100,11 @@ function notice(env,topic,id,body={},valid=true) {
 async function access(env,user) {
   return (await (await get(api,studioApi+'/access',env,user)).json()).canExport;
 }
-function exportFile(env,user,origin=host,inks) {
+function exportFile(env,user,origin=host,inks,single=false) {
   const mesh={positions:[0,0,0,10,0,0,0,10,0,0,0,10],indices:[0,2,1,0,1,3,1,2,3,2,0,3]};
   return api.fetch(new Request(host+studioApi+'/export/file',{method:'POST',headers:{
     origin,'content-type':'application/json',...cookieHeaders(user)
-  },body:JSON.stringify({kind:'3mf',filename:'projeto.3mf',parts:[mesh,mesh],inks})}),env);
+  },body:JSON.stringify({kind:'3mf',filename:'projeto.3mf',parts:single?[mesh]:[mesh,mesh],inks})}),env);
 }
 
 test('venda fechada, Stripe disponível como alternativa e acesso vitalício preservado', async t => {
@@ -392,6 +392,14 @@ test('3MF exige sessão válida e origem autorizada; gera pacote com todos os ob
   assert.ok(model.includes('<item objectid="2" transform="1 0 0 0 1 0 0 0 1 22 0 0"/>'));
   db.exec("UPDATE studio_sessions SET expires_at=0 WHERE user_id='lifetime'");
   assert.equal((await exportFile(env,'lifetime')).status,401);
+});
+
+test('a placa da etiqueta em uma peça aceita a faixa de altura ampliada no 3MF',async t=>{
+  const {env}=fixture(t);
+  const send=(split,single=true)=>exportFile(env,'lifetime',host,{plate:'#be2252',relief:'#ffdd11',split},single);
+  for(const height of [6.4,10.6,30.4])assert.equal((await send(height)).status,200);
+  for(const height of [6.2,30.5])assert.equal((await send(height)).status,400);
+  assert.equal((await send(30.4,false)).status,400);
 });
 
 test('3MF preserva os materiais da miniatura e rejeita cores e alturas inválidas',async t=>{
@@ -787,7 +795,7 @@ test('miniatura recusa medidas e opções inválidas antes da geração',()=>{
 
 test('o nome e a fonte definem a arte da etiqueta, o ajuste de encaixe preserva o desenho',()=>{
  const tag=patch=>afNameArt({...pencil.defaults,text:'Ana Júlia',...patch});
- assert.deepEqual(tag(),tag({profile:'hex',diameter:12,wall:2,clearance:0,relief:.8,size:7}));
+ assert.deepEqual(tag(),tag({profile:'hex',style:'outline',border:2,diameter:12,wall:2,clearance:0,relief:.8,size:7}));
  assert.deepEqual(tag(),tag({text:'Ana Ju\u0301lia'}));
  assert.notDeepEqual(tag().paths,tag({font:'Chewy'}).paths);
  assert.notDeepEqual(tag().paths,tag({text:'Ana Luísa'}).paths);

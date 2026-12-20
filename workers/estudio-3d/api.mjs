@@ -441,8 +441,8 @@ const AF_3MF_RELATIONSHIPS='<?xml version="1.0" encoding="UTF-8"?><Relationships
 function afModelInks(inks,count){
  const hex=c=>typeof c==='string'&&c.length===7&&/^#[a-f0-9]{6}$/i.test(c);
  const split=inks?.split;
- // Placa de miniatura de 1,6 a 6 mm ou corpo de etiqueta de 6,4 a 29 mm.
- const validHeight=Number.isFinite(split)&&((split>=1.6&&split<=6)||(count===1&&split>=6.4&&split<=29));
+ // Placa de miniatura de 1,6 a 6 mm ou etiqueta de 6,4 a 30,4 mm com a placa.
+ const validHeight=Number.isFinite(split)&&((split>=1.6&&split<=6)||(count===1&&split>=6.4&&split<=30.4));
  return validHeight&&hex(inks.plate)&&hex(inks.relief)&&
   ((count===1&&inks.base===undefined)||(count===2&&hex(inks.base)));
 }

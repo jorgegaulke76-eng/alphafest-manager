@@ -4,7 +4,7 @@ export const pencil={
  id:'etiqueta-lapis',title:'Etiqueta para lápis e caneta',
  description:'Personalize o nome em relevo e ajuste o furo para a peça deslizar pelo lápis ou pela caneta.',
  parts:[{id:'etiqueta',name:'Etiqueta'}],
- defaults:{text:'Sofia',font:'Fredoka',profile:'round',diameter:7,clearance:.2,wall:1.6,
+ defaults:{text:'Sofia',font:'Fredoka',style:'classic',border:1.8,profile:'round',diameter:7,clearance:.2,wall:1.6,
   size:8,relief:1,plateColor:'#1556b8',reliefColor:'#ffdf61'}
 };
 
@@ -47,11 +47,122 @@ function afGlyph(encoded){
  return {advance,paths};
 }
 
+// A fonte permanece no navegador. O projeto guarda somente os contornos do nome e a identificação da fonte.
+function afLocalArt(name,key){
+ const invalid=error=>({name:'Etiqueta',paths:[],example:false,error});
+ const family=afLocalFaces.get(key);
+ if(!family)return invalid('Selecione a fonte do computador novamente para editar o nome.');
+ try{
+  const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d',{willReadFrequently:true});
+  const useFont=px=>{ctx.font=px+'px "'+family+'"';ctx.textBaseline='alphabetic';ctx.direction='ltr'};
+  useFont(240);
+  const m=ctx.measureText(name);
+  const px=Math.floor(240*Math.min(1,3000/Math.max(1,m.actualBoundingBoxLeft+m.actualBoundingBoxRight),
+   640/Math.max(1,m.actualBoundingBoxAscent+m.actualBoundingBoxDescent)));
+  if(px<40)throw Error();
+  useFont(px);
+  const box=ctx.measureText(name);
+  const width=Math.ceil(box.actualBoundingBoxLeft+box.actualBoundingBoxRight)+16;
+  const height=Math.ceil(box.actualBoundingBoxAscent+box.actualBoundingBoxDescent)+16;
+  if(!(width>16&&width<=3200&&height>16&&height<=720))throw Error();
+  canvas.width=width;canvas.height=height;useFont(px);
+  ctx.fillText(name,8+box.actualBoundingBoxLeft,8+box.actualBoundingBoxAscent);
+  const paths=ox(ctx.getImageData(0,0,width,height),127,false).map(line=>{
+   // Remove degraus de um pixel e mantém o sentido dos vazados.
+   const eps=1.25/Math.max(width-16,height-16),k=Math.floor(line.length/2);
+   const loop=sx(line.slice(0,k+1),eps).slice(0,-1).concat(sx([...line.slice(k),line[0]],eps).slice(0,-1));
+   return loop.map(pt=>pt.map(v=>Math.round(v*1e6)/1e6));
+  }).filter(loop=>loop.length>2);
+  if(!paths.length||paths.flat().length>12000)throw Error();
+  return {name,paths,example:false};
+ }catch{return invalid('Não foi possível traçar o nome. Tente outra fonte ou um texto mais curto.')}
+}
+
+function afFontPicker({value,change,Select}){
+ const h=w.createElement;
+ const [list,setList]=Qt.useState(null),[message,tell]=Qt.useState(''),[busy,wait]=Qt.useState(false);
+ const [filter,search]=Qt.useState(''),active=Qt.useRef(true),file=Qt.useRef(null);
+ Qt.useEffect(()=>{active.current=true;return ()=>{active.current=false}},[]);
+ const options=Object.keys(afGlyphs).map(k=>[k,k]);
+ for(const key of afLocalFaces.keys())options.push([key,key.slice(6)+' · local']);
+ const missing=String(value).startsWith('local:')&&!afLocalFaces.has(value);
+ if(missing)options.push([value,value.slice(6)+' · salva']);
+ const canList=window.isSecureContext&&typeof window.queryLocalFonts==='function';
+ async function ask(){
+  tell('');wait(true);
+  try{
+   const entries=await window.queryLocalFonts();
+   if(!active.current)return;
+   setList(entries.sort((a,b)=>a.fullName.localeCompare(b.fullName,'pt-BR')));
+   if(!entries.length)tell('Nenhuma fonte disponível. Escolha um arquivo TTF ou OTF.');
+  }catch{tell('Sem acesso às fontes instaladas. Você pode escolher um arquivo TTF ou OTF.')}
+  finally{if(active.current)wait(false)}
+ }
+ async function load(source,label){
+  if(!source)return;
+  wait(true);tell('');
+  try{
+   const blob=typeof source.blob==='function'?await source.blob():source;
+   if(!blob.size||blob.size>16*1024*1024)throw Error();
+   const data=await blob.arrayBuffer(),signature=new DataView(data).getUint32(0);
+   if(![0x00010000,0x4f54544f,0x74727565].includes(signature))throw Error();
+   const family='afLocal'+crypto.randomUUID().replaceAll('-','');
+   const face=await new FontFace(family,data).load();
+   if(!active.current)return;
+   const base='local:'+label.trim().slice(0,75);
+   let key=base,copy=1;
+   while(afLocalFaces.has(key))key=base+' ('+(++copy)+')';
+   document.fonts.add(face);afLocalFaces.set(key,family);
+   change(key);tell('Fonte pronta. Confira o nome antes de gerar a etiqueta.');
+  }catch{if(active.current)tell('Fonte incompatível. Tente outro arquivo TTF ou OTF de até 16 MB.')}
+  finally{if(active.current)wait(false)}
+ }
+ const filtered=list?.filter(f=>f.fullName.toLowerCase().includes(filter.trim().toLowerCase()));
+ return h('div',{className:'af-font-picker'},
+  h(Select,{label:'Fonte',value,options,onChange:change}),
+  missing&&h('p',{className:'field-hint'},'O desenho foi preservado. Para mudar o nome, selecione a fonte novamente.'),
+  h('details',{className:'af-font-local',open:missing||undefined},
+   h('summary',null,'Fontes do computador'),
+   h('p',{className:'field-hint'},'O arquivo fica neste dispositivo. Use fontes autorizadas para o seu projeto.'),
+   canList&&!list?.length&&h('button',{type:'button',disabled:busy,onClick:ask},'Usar fontes instaladas'),
+   !canList&&h('p',{className:'field-hint'},'Para listar fontes instaladas, use Chrome ou Edge no computador.'),
+   !!list?.length&&h('div',{className:'af-font-list'},
+    h('input',{type:'search',className:'af-pencil-text','aria-label':'Buscar fonte instalada',placeholder:'Buscar fonte instalada',
+     value:filter,onChange:e=>search(e.target.value),onKeyDown:e=>{if(e.key==='Enter')e.preventDefault()}}),
+    h('label',{className:'field'},h('span',null,'Fontes instaladas'),
+     h('select',{'aria-label':'Fontes instaladas',disabled:busy,value:'',onChange:e=>{
+      const font=filtered[Number(e.target.value)];if(font)load(font,font.fullName);
+     }},h('option',{value:'',disabled:true},filtered.length?'Escolha uma fonte ('+filtered.length+')':'Nenhuma fonte encontrada'),
+      filtered.map((font,i)=>h('option',{key:font.postscriptName,value:String(i)},font.fullName))))),
+   h('input',{ref:file,type:'file',hidden:true,accept:'.ttf,.otf','aria-label':'Arquivo de fonte',
+    onChange:e=>{const f=e.target.files?.[0];e.target.value='';if(f)load(f,f.name.replace(/\.(ttf|otf)$/i,''))}}),
+   h('button',{type:'button',disabled:busy,onClick:()=>file.current?.click()},'Escolher arquivo TTF ou OTF'),
+   h('span',{role:'status',className:'field-hint'},busy?'Lendo fontes…':message)));
+}
+
+function afShapes(h,s,change){
+ const tile=(value,label,d)=>h('button',{type:'button','aria-pressed':s.style===value,onClick:()=>change('style')(value)},
+  h('svg',{viewBox:'0 0 46 26',width:44,height:26,'aria-hidden':true},
+   h('path',{d,stroke:'currentColor',strokeWidth:1.55,fill:'currentColor',fillOpacity:.09,strokeLinejoin:'round'}),
+   h('text',{x:23,y:18,fontSize:14,fontWeight:800,textAnchor:'middle',fill:'currentColor'},'Ab')),label);
+ return h('div',{className:'af-shape-picker',role:'group','aria-label':'Formato da etiqueta'},
+  h('strong',null,'Formato da etiqueta'),
+  tile('classic','Clássica','M5 3H41Q44 3 44 6V20Q44 23 41 23H5Q2 23 2 20V6Q2 3 5 3Z'),
+  tile('outline','Contorno','M10 16 14 5Q16 1 21 4Q28 0 30 6L31 8Q39 9 36 18Q34 24 24 21Q21 24 17 21Q7 25 10 16Z'),
+  tile('capsule','Cápsula','M12 3H34A10 10 0 0 1 34 23H12A10 10 0 0 1 12 3Z'),
+  tile('cloud','Nuvem','M9 8Q10 1 18 5Q23 -1 28 5Q36 1 37 8Q48 12 38 19Q36 25 28 21Q22 27 17 21Q9 25 8 19Q-2 12 9 8Z'));
+}
+
+
 export function afNameArt(s){
  const face=Object.hasOwn(afGlyphs,s.font)?afGlyphs[s.font]:null;
  const name=String(s.text||'').normalize('NFC').replaceAll('’',"'").trim();
  const paths=[],invalid=error=>({name:'Etiqueta',paths:[],example:false,error});
- if(!face||name.length>24||!/[a-zÀ-ÿ0-9]/i.test(name))return invalid('Digite um nome com até 24 caracteres.');
+ if(name.length>24||!/[a-zÀ-ÿ0-9]/i.test(name))return invalid('Digite um nome com até 24 caracteres.');
+ if(!face){
+  if(String(s.font).startsWith('local:')&&typeof document!=='undefined')return afLocalArt(name,s.font);
+  return invalid('Escolha uma fonte disponível.');
+ }
  let x=0,left=Infinity,right=-Infinity,top=-Infinity,bottom=Infinity;
  for(const ch of name){
   if(!Object.hasOwn(face,ch))return invalid('Use letras, números, espaço, ponto, hífen, apóstrofo, + ou &.');
@@ -70,6 +181,9 @@ export function afNameArt(s){
 export function buildPencil({CrossSection:C},{settings:s,paths},part){
  const owned=[],own=x=>{owned.push(x);return x};
  if(!s||!['round','hex'].includes(s.profile))throw Error('Escolha o formato do encaixe.');
+ const style=s.style??'classic';
+ if(!['classic','outline','capsule','cloud'].includes(style))throw Error('Escolha o formato da etiqueta.');
+ if(style!=='classic'&&(!Number.isFinite(s.border)||s.border<.8||s.border>4))throw Error('Confira a largura da borda.');
  for(const [key,min,max] of [['diameter',4,22],['clearance',0,1],['wall',1.2,3],['size',4,14],['relief',.4,2]]){
   if(!Number.isFinite(s[key])||s[key]<min||s[key]>max)throw Error('Confira as medidas da etiqueta.');
  }
@@ -85,22 +199,79 @@ export function buildPencil({CrossSection:C},{settings:s,paths},part){
   // A folga é diametral. No hexágono o diâmetro útil é a distância entre faces.
   const bore=s.diameter+s.clearance,n=s.profile==='hex'?6:96;
   const radius=bore/(2*Math.cos(Math.PI/n)),z=bore+2*s.wall;
-  const length=Math.max(16,width+5),depth=Math.max(2*(radius+s.wall),height+4);
-  const bevel=1;
+  // A luva fica inteira sob a placa. Variar a silhueta nunca recorta o canal.
+  const classic=style==='classic',edge=s.border,plateZ=classic?z:z+1.4;
+  const length=classic?Math.max(16,width+5):Math.max(12,width*.72);
+  const depth=classic?Math.max(2*(radius+s.wall),height+4):2*(radius+s.wall);
+  const bevel=classic?1:Math.min(z*.32,(depth-radius)/2);
+  const offset=(a,d)=>own(a.offset(d,'Round',2,48));
+  const box=(w,h)=>own(C.square([w,h],true));
+  const circle=(x,y,r)=>own(own(C.circle(r,48)).translate([x,y]));
   // Seção no plano (-Z,Y). A extrusão gira para o eixo X, aberta nas duas pontas.
   const hole=own(new C([Array.from({length:n},(_,i)=>{
    const angle=2*Math.PI*i/n;
    return [-radius*Math.sin(angle),radius*Math.cos(angle)];
   })],'NonZero'));
-  const stock=own(own(C.square([z-2*bevel,depth-2*bevel],true)).offset(bevel,'Round',2,48));
+  const stock=offset(box(z-2*bevel,depth-2*bevel),bevel);
   const tube=own(own(stock.subtract(hole)).extrude(length));
-  const body=own(own(tube.rotate([0,90,0])).translate([-length/2,0,z/2]));
-  const text=own(own(raised.extrude(s.relief+.04)).translate([0,0,z-.04]));
+  let body=own(own(tube.rotate([0,90,0])).translate([-length/2,0,z/2]));
+  const outer=a=>own(new C(a.toPolygons().filter(ring=>ring.reduce((sum,[x,y],i)=>{
+   const [u,v]=ring[(i+1)%ring.length];
+   return sum+x*v-y*u;
+  },0)>0),'NonZero'));
+  function outline(){
+   const base=outer(offset(outer(raised),edge));
+   // Acentos, pontos e nomes compostos ganham pontes nas bordas mais próximas.
+   const loops=own(base.simplify(.04)).toPolygons();
+   if(loops.length>90)throw Error('Use uma fonte com menos detalhes.');
+   let profile=base;
+   const links=[];
+   for(let i=0;i<loops.length;i++)for(let j=0;j<i;j++){
+    let best=Infinity,p,q;
+    for(const a of loops[i])for(const b of loops[j]){
+     const d=(a[0]-b[0])**2+(a[1]-b[1])**2;
+     if(d<best){best=d;p=a;q=b}
+    }
+    links.push({i,j,p,q,best});
+   }
+   const group=loops.map((_,i)=>i);
+   for(const {i,j,p,q} of links.sort((a,b)=>a.best-b.best)){
+    if(group[i]===group[j])continue;
+    const r=Math.min(1.4,edge);
+    const bridge=own(own(circle(...p,r).add(circle(...q,r))).hull());
+    profile=own(profile.add(bridge));
+    const old=group[j];
+    for(let k=0;k<group.length;k++)if(group[k]===old)group[k]=group[i];
+   }
+   return outer(offset(offset(profile,.34),-.34));
+  }
+  function panel(){
+   if(style==='outline')return outline();
+   if(style==='capsule'){
+    const r=height/2+edge;
+    // O trecho reto tem a largura da arte para não cortar as quinas das letras.
+    return own(own(circle(-width/2,0,r).add(circle(width/2,0,r))).hull());
+   }
+   const r=height*.31+edge,dy=height*.19;
+   let cloud=box(width,height);
+   const steps=Math.max(1,Math.ceil(width/(r*1.18)));
+   for(let j=0;j<=steps;j++)for(const sign of [-1,1])
+    cloud=own(cloud.add(circle(width*(j/steps-.5),sign*dy,r)));
+   return offset(offset(cloud,.45),-.45);
+  }
+  if(!classic){
+   const face=own(panel().simplify(.012));
+   const plate=own(own(face.extrude(1.44)).translate([0,0,z-.04]));
+   body=own(body.add(plate));
+  }
+  const text=own(own(raised.extrude(s.relief+.04)).translate([0,0,plateZ-.04]));
   const mesh=part(own(own(body.add(text)).simplify(.0001)),'Etiqueta','etiqueta',own);
-  mesh.plateZ=z;
-  mesh.layerZ=z+s.relief;
-  return {parts:[mesh],info:{bore,height,length,depth,z},warnings:height<s.size-.01?
-   ['Altura do nome ajustada para '+height.toFixed(1).replace('.',',')+' mm para caber na etiqueta.']:[]};
+  mesh.plateZ=plateZ;
+  mesh.layerZ=plateZ+s.relief;
+  const warnings=[];
+  if(!classic)warnings.push('Verifique os suportes sob a placa e evite deixá-los dentro do furo.');
+  if(height<s.size-.01)warnings.push('Altura do nome ajustada para '+height.toFixed(1).replace('.',',')+' mm para caber na etiqueta.');
+  return {parts:[mesh],info:{bore,height,length:mesh.width,depth:mesh.depth,z},warnings};
  }finally{for(const item of owned.reverse())item.delete()}
 }
 
@@ -135,10 +306,12 @@ function afPencilFields(h,tab,s,b,change,Select,Toggle){
   h('div',{className:'fields af-mini-fields','data-section':'medidas',hidden:tab!=='medidas'},
    h('label',{className:'field'},h('span',null,'Nome na etiqueta'),
     h('input',{className:'af-pencil-text',type:'text',autoComplete:'off',maxLength:24,required:true,
-     value:s.text,placeholder:'Ex. João Pedro',onChange:e=>change('text')(e.target.value)})),
-   choose('font','Fonte',Object.keys(afGlyphs).map(key=>[key,key])),
+     disabled:String(s.font).startsWith('local:')&&!afLocalFaces.has(s.font),value:s.text,placeholder:'Ex. João Pedro',onChange:e=>change('text')(e.target.value)})),
+   h(afFontPicker,{value:s.font,change:change('font'),Select}),
+   afShapes(h,s,change),
+   s.style!=='classic'&&b('border','Largura da borda',.8,4,.1),
    grid(b('size','Altura do nome',4,14,.5),b('relief','Relevo',.4,2,.1)),
-   hint('A etiqueta acompanha o nome até 115 mm de comprimento. Confira o furo na aba Encaixe.'),
+   hint(s.style==='classic'?'Ajuste o furo na aba Encaixe.':'A placa fica sobre o encaixe. Confira os suportes sob as bordas no fatiador.'),
    h('details',{className:'af-assembly'},h('summary',null,'Como imprimir e encaixar'),
     h('ol',null,h('li',null,'Meça o corpo do lápis ou da caneta com um paquímetro. Confira se a etiqueta passa pela ponta.'),
      h('li',null,'Imprima com as letras para cima. Confira a ponte sobre o furo no fatiador e evite suportes presos no canal.'),
@@ -180,13 +353,31 @@ export const pencilCSS=String.raw`
 .af-pencil-badge strong{color:#005ca8;font-size:14px}
 .af-bore-guide{display:flex;align-items:center;gap:12px}
 .af-bore-guide svg{flex:none}
+.af-shape-picker{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;min-width:0}
+.af-shape-picker strong{grid-column:1/-1;font-size:12px}
+.af-shape-picker button,.af-font-local button{border-radius:9px;border:1px solid #cadff7;color:#185386;cursor:pointer;font-family:inherit;background:white}
+.af-shape-picker button{padding:6px 0 7px;font-weight:650;font-size:11px;display:flex;flex-direction:column;align-items:center;gap:3px}
+.af-shape-picker button[aria-pressed=true]{background:#e7f4ff;color:#005fbf;border-color:#0078e0;box-shadow:inset 0 0 0 1px #0078e0}
+.af-shape-picker button:hover,.af-font-local button:hover{background:#eef8ff}
+.af-font-local{margin-top:7px;line-height:1.5}
+.af-font-local summary{font-size:12px;color:#005eae;cursor:pointer;font-weight:700}
+.af-font-local[open]{background:#f3f9ff;padding:10px;border-radius:9px}
+.af-font-local button,.af-font-local select{width:100%;display:block;font-size:13px;font-weight:600;padding:9px;margin-top:7px}
+.af-font-local select{min-width:0;border:1px solid #bbd8f2;border-radius:8px;color:#153a62;background:white}
+.af-font-local input[hidden]{display:none}
+.af-font-local .field-hint:not(:empty){display:block;margin:7px 0}
+.af-font-picker,.af-font-list,.af-font-picker .field,.af-font-picker .select-input{min-width:0;max-width:100%}
+.af-font-list{display:grid;gap:8px}
+.af-pencil-text:disabled{opacity:.75}
+@media(max-width:365px){.af-shape-picker{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(min-width:981px) and (max-width:1130px){.af-products button{font-size:13px;padding:10px 6px}}
 @media(min-width:581px) and (max-width:980px){.af-products{grid-template-columns:repeat(5,minmax(0,1fr))}.af-products button{flex-direction:column;padding:8px 3px}}
 @media(max-width:580px){.af-products button{padding:8px 6px}.af-products button:last-child{grid-column:1/-1;justify-content:center}}
 `;
 
 export function pencilClient(){
- return 'import {glyphs as afGlyphs} from "/estudio-3d/fontes-lapis-v1.js";\nconst afPencil='+JSON.stringify(pencil)+
+ return 'import {glyphs as afGlyphs} from "/estudio-3d/fontes-lapis-v2.js";\nconst afLocalFaces=new Map(),afPencil='+JSON.stringify(pencil)+
+  ',afLocalArt='+afLocalArt.toString()+',afFontPicker='+afFontPicker.toString()+',afShapes='+afShapes.toString()+
   ',afGlyph='+afGlyph.toString()+',afNameArt='+afNameArt.toString()+',afPencilUpdate='+afPencilUpdate.toString()+
   ',afPencilInfo='+afPencilInfo.toString()+',afPencilBadge='+afPencilBadge.toString()+',afPencilFields='+afPencilFields.toString()+';\n';
 }
