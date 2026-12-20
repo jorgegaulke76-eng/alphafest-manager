@@ -3,22 +3,24 @@ export const thermo={
  id:'termomoldagem',title:'Enfeite termomoldado',
  description:'Personalize a placa, veja a curvatura e prepare o par de moldes para impressão.',
  parts:[{id:'placa',name:'Placa plana'},{id:'convexo',name:'Macho convexo'},{id:'concavo',name:'Fêmea côncava'}],
- defaults:{source:'name',font:'Pacifico',text:'Laura',form:'rounded',width:70,height:42,thickness:1.4,cut:.5,
+ defaults:{source:'name',font:'Pacifico',text:'Laura',form:'rounded',letterSpacing:0,margin:2,width:70,height:42,thickness:1.4,cut:.5,
   angle:80,hanging:true,hole:4,molds:true,gap:.3,base:4,flange:6,guide:.3,mirror:false,stroke:0,smoothing:.04}
 };
 
 export function buildThermo({CrossSection:C},{settings:s,paths},part){
  const all=[],own=x=>{all.push(x);return x};
  const fail=msg=>{throw Error(msg)};
- if(!s||!['name','image'].includes(s.source)||!['rounded','oval','disc'].includes(s.form)||
+ if(!s||!['name','image'].includes(s.source)||!['rounded','oval','disc','contour'].includes(s.form)||
     ['molds','hanging','mirror'].some(k=>typeof s[k]!=='boolean'))fail('Restaure os ajustes do enfeite.');
  const measures=[['width',40,140],['height',30,120],['angle',20,100],['cut',.2,1],['thickness',.8,2.4],
   ['hole',2,6],['gap',.1,1],['base',3,8],['stroke',-1.5,2],['smoothing',0,.5]];
  for(const [k,lo,hi] of measures)if(!Number.isFinite(s[k])||s[k]<lo||s[k]>hi)fail('Confira as medidas do enfeite.');
  if(s.thickness-s.cut<.59999)fail('Deixe pelo menos 0,6 mm de fundo sob a gravação. Reduza a profundidade ou aumente a espessura.');
  if(!paths?.length)fail('Confira o nome ou envie uma imagem com áreas preenchidas.');
- const w=s.width,h=s.form==='disc'?w:s.height,t=s.thickness,a=s.angle*Math.PI/360,r=w/(2*a);
- const inner=r-(t+s.gap)/2,outer=r+(t+s.gap)/2;
+ const contour=s.form==='contour';
+ if(contour&&s.source!=='image')fail('Para seguir o contorno, escolha Imagem ou SVG.');
+ let w=s.width,h=s.form==='disc'?w:s.height;
+ const t=s.thickness,a=s.angle*Math.PI/360;
  const {flange=6,guide=.3}=s;
  if(s.molds&&(!Number.isFinite(flange)||flange<4||flange>12||!Number.isFinite(guide)||guide<.2||guide>.8))
   fail('Confira a borda do macho e a folga lateral da fêmea.');
@@ -33,30 +35,87 @@ export function buildThermo({CrossSection:C},{settings:s,paths},part){
  };
  try{
   const corner=Math.min(10,w*.2,h*.22);
-  let blank=s.form==='rounded'?offset(rect(w-2*corner,h-2*corner),corner):own(disk(1).scale([w/2,h/2]));
-  const perimeter=blank;
-  const gapTop=s.hanging?s.hole+4:0;
-  if(s.hanging){
-   const hole=own(disk(s.hole/2).translate([0,h/2-s.hole/2-2.5]));
-   blank=own(blank.subtract(hole));
-  }
+  let blank,perimeter;
   let logo=own(new C(paths.map(line=>line.map(([x,y])=>[x-.5,.5-y])),s.source==='name'?'NonZero':'EvenOdd'));
   if(logo.isEmpty())fail('A arte não contém áreas preenchidas.');
   if(s.source==='image'&&s.mirror)logo=own(logo.mirror([1,0]));
-  const fit=shape=>{
-   if(shape.isEmpty())fail('A imagem desapareceu. Reduza a simplificação.');
-   const {min,max}=shape.bounds(),dx=max[0]-min[0],dy=max[1]-min[1];
-   let scale=Math.min((w-8)/dx,(h-gapTop-7)/dy);
-   if(s.form!=='rounded'){
-    // Todo o retângulo do desenho deve caber na elipse, inclusive os cantos.
-    for(let i=0;i<80&&Math.hypot(dx*scale/(w-6),(dy*scale+gapTop)/(h-6))>1;i++)scale*=.975;
+  // O contorno usa a mesma arte da gravação. Vazados internos ficam no desenho,
+  // sem abrir a parede da placa nem gerar ilhas soltas no encaixe.
+  const positive=loop=>loop.reduce((sum,[x,y],i)=>{
+   const [a,b]=loop[(i+1)%loop.length];
+   return sum+x*b-y*a;
+  },0)>0;
+  const shell=section=>own(new C(section.toPolygons().filter(positive),'NonZero'));
+  const clean=(shape,d=.015)=>own(shape.simplify(d));
+  function shapedBlank(){
+   const margin=s.margin??2;
+   if(!Number.isFinite(margin)||margin<1||margin>6)fail('Escolha uma borda de 1 a 6 mm.');
+   const loopExtra=s.hanging?s.hole+2.2:0;
+   const resize=shape=>{
+    if(shape.isEmpty())fail('A arte desapareceu. Confira os ajustes de imagem.');
+    const {min,max}=shape.bounds(),dx=max[0]-min[0],dy=max[1]-min[1];
+    const k=Math.min((s.width-2*margin)/dx,(s.width-2*margin-loopExtra)/dy);
+    if(!Number.isFinite(k)||Math.min(dx,dy)*k<3)fail('A arte está muito estreita. Aumente o tamanho ou reduza a borda.');
+    return own(own(shape.translate([-(min[0]+max[0])/2,-(min[1]+max[1])/2])).scale(k));
+   };
+   logo=resize(logo);
+   if(s.stroke)logo=offset(logo,s.stroke);
+   logo=resize(clean(logo,Math.max(.012,s.smoothing)));
+   let body=clean(shell(offset(shell(logo),margin)),.035);
+   if(body.toPolygons().length!==1||offset(body,-.45).toPolygons().filter(positive).length!==1)
+    fail('A imagem tem partes separadas ou ligações muito finas. Aumente a borda ou una os elementos na imagem.');
+   let hole;
+   if(s.hanging){
+    // Apoie a alça sobre o ponto superior mais próximo do centro, sem cortar a gravação.
+    const {max}=body.bounds(),top=max[1],pts=body.toPolygons()[0];
+    let x=pts.reduce((best,[u,v],i)=>{
+     const [a,b]=pts[(i+1)%pts.length];
+     if(v<top-.02)return best;
+     if(b>=top-.02&&a*u<=0)return 0;
+     return Math.abs(u)<Math.abs(best)?u:best;
+    },Infinity);
+    const radius=s.hole/2,outer=radius+2.2;
+    // O olhal deve caber na largura prevista, inclusive em artes assimétricas.
+    x=Math.sign(x)*Math.min(Math.abs(x),s.width/2-outer);
+    const pos=[x,top+radius];
+    const ear=own(disk(outer).translate(pos));
+    body=clean(shell(own(body.add(ear))),.012);
+    if(body.toPolygons().length!==1||offset(body,-.5).toPolygons().filter(positive).length!==1)
+     fail('A alça ficou sem apoio. Aumente a borda ou desative o furo para pendurar.');
+    hole=own(disk(radius).translate(pos));
    }
-   if(!Number.isFinite(scale)||Math.min(dx,dy)*scale<1)fail('Use uma arte menos estreita ou amplie a placa.');
-   return own(own(own(shape.translate([-(min[0]+max[0])/2,-(min[1]+max[1])/2])).scale(scale)).translate([0,-gapTop/2]));
-  };
-  logo=fit(logo);
-  if(s.source==='image'&&s.stroke)logo=offset(logo,s.stroke);
-  logo=fit(own(logo.simplify(s.source==='name' ? .008 : Math.max(.008,s.smoothing))));
+   const {min,max}=body.bounds(),shift=[-(min[0]+max[0])/2,-(min[1]+max[1])/2];
+   w=max[0]-min[0];h=max[1]-min[1];
+   if(w<12||h<8)fail('Aumente o tamanho da arte para criar uma placa mais larga.');
+   perimeter=own(body.translate(shift));
+   blank=hole?own(perimeter.subtract(own(hole.translate(shift)))):perimeter;
+   logo=own(logo.translate(shift));
+  }
+  if(contour)shapedBlank();
+  else{
+   blank=s.form==='rounded'?offset(rect(w-2*corner,h-2*corner),corner):own(disk(1).scale([w/2,h/2]));
+   perimeter=blank;
+   const gapTop=s.hanging?s.hole+4:0;
+   if(s.hanging){
+    const hole=own(disk(s.hole/2).translate([0,h/2-s.hole/2-2.5]));
+    blank=own(blank.subtract(hole));
+   }
+   const fit=shape=>{
+    if(shape.isEmpty())fail('A imagem desapareceu. Reduza a simplificação.');
+    const {min,max}=shape.bounds(),dx=max[0]-min[0],dy=max[1]-min[1];
+    let scale=Math.min((w-8)/dx,(h-gapTop-7)/dy);
+    if(s.form!=='rounded'){
+     // Todo o retângulo do desenho deve caber na elipse, inclusive os cantos.
+     for(let i=0;i<80&&Math.hypot(dx*scale/(w-6),(dy*scale+gapTop)/(h-6))>1;i++)scale*=.975;
+    }
+    if(!Number.isFinite(scale)||Math.min(dx,dy)*scale<1)fail('Use uma arte menos estreita ou amplie a placa.');
+    return own(own(own(shape.translate([-(min[0]+max[0])/2,-(min[1]+max[1])/2])).scale(scale)).translate([0,-gapTop/2]));
+   };
+   logo=fit(logo);
+   if(s.source==='image'&&s.stroke)logo=offset(logo,s.stroke);
+   logo=fit(own(logo.simplify(s.source==='name' ? .008 : Math.max(.008,s.smoothing))));
+  }
+  const r=w/(2*a),inner=r-(t+s.gap)/2,outer=r+(t+s.gap)/2;
   if(!own(logo.subtract(offset(blank,-.65))).isEmpty())fail('Falta margem para a gravação. Use uma placa maior.');
   const engraving=own(extrude(logo,s.cut+.1).translate([0,0,t-s.cut]));
   const plate=mesh(own(extrude(blank,t).subtract(engraving)),'Placa plana','placa',0x16aac6);
@@ -71,13 +130,48 @@ export function buildThermo({CrossSection:C},{settings:s,paths},part){
   const crown=rimZ-s.base-t-s.gap;
   let seated;
   if(s.molds){
+   // A face do macho segue a projeção da arte. No recorte livre as laterais
+   // podem avançar para dentro das reentrâncias durante a dobra. Libere apenas
+   // a faixa percorrida por cada aresta entre a forma plana e a curvada.
+   const project=x=>inner*Math.sin(x/r);
+   const loops=perimeter.toPolygons();
+   const rings=contour?loops.map(line=>line.flatMap(([x,y],i)=>{
+    const [u,v]=line[(i+1)%line.length],n=Math.ceil(Math.abs(u-x)/1.25)||1;
+    return Array.from({length:n},(_,j)=>[x+(u-x)*j/n,y+(v-y)*j/n]);
+   })):loops;
+   const curvedLoops=rings.map(line=>line.map(([x,y])=>[project(x),y]));
+   const face=own(new C(curvedLoops,'NonZero'));
+   let envelope=perimeter;
+   if(contour){
+    // A face externa, especialmente nas placas espessas, pode ir além da
+    // projeção plana no início da dobra. A folga regulável é aplicada depois.
+    const limits=rings.map(line=>line.map(([x,y])=>{
+     let span=Math.abs(x);
+     for(let j=1;j<=12;j++){
+      const radius=r*12/j;
+      span=Math.max(span,(radius+t/2)*Math.sin(Math.abs(x)/radius));
+     }
+     return [Math.sign(x)*span,y];
+    }));
+    const swept=[...limits,...curvedLoops];
+    limits.forEach((line,k)=>line.forEach((p,i)=>{
+     const j=(i+1)%line.length,a=curvedLoops[k][i],b=curvedLoops[k][j];
+     const strip=[p,line[j],b,a];
+     swept.push(positive(strip)?strip:strip.reverse());
+    }));
+    envelope=clean(shell(own(new C(swept,'NonZero'))),.012);
+   }
    const border=d=>s.form==='rounded'?offset(rect(w-2*corner,h-2*corner),corner+d):
-    own(offset(perimeter,d).simplify(.002));
+    contour?clean(shell(offset(envelope,d)),.02):clean(offset(perimeter,d),.002);
    const outside=border(flange),socket=border(guide);
    let rim=outside;
-   // Duas marcas no mesmo eixo das duas peças, visíveis com os moldes fechados.
    for(const dir of [-1,1]){
-    const groove=own(disk(1.7).translate([0,dir*(h/2+flange+.5)]));
+    let x=0,y=dir*(h/2+flange);
+    if(contour){
+     const extreme=outside.toPolygons().flat().reduce((a,b)=>dir*(a[1]-b[1])>0?a:b);
+     [x,y]=extreme;
+    }
+    const groove=own(disk(1.7).translate([x,y+dir*.5]));
     rim=own(rim.subtract(groove));
    }
    const W=w/2+flange+1,D=h+2*flange+2;
@@ -93,9 +187,6 @@ export function buildThermo({CrossSection:C},{settings:s,paths},part){
      return [xx,fn(sag(R,xx))];
     });
    }
-   // A aba plana roda todo o macho. A face segue a projeção da placa dobrada.
-   const face=own(new C(perimeter.toPolygons().map(line=>
-    line.map(([x,y])=>[inner*Math.sin(x/r),y])),'NonZero'));
    const dx=half+.04;
    const maleProfile=sweep([[-dx,s.base/2],[dx,s.base/2],...arc(inner,dx,d=>s.base+crown-d)]);
    const punch=own(maleProfile.intersect(extrude(face,s.base+crown+1)));
@@ -104,7 +195,10 @@ export function buildThermo({CrossSection:C},{settings:s,paths},part){
    const voidProfile=sweep([[-W,rimZ+1],[-W,seatZ],
     ...arc(outer,land,d=>s.base+d).reverse(),[W,seatZ],[W,rimZ+1]]);
    const pocket=own(voidProfile.intersect(extrude(socket,rimZ+2)));
-   const female=own(extrude(rim,rimZ).subtract(pocket));
+   // A placa vira sobre o eixo Y antes da prensagem. O macho é impresso
+   // com a face para cima e será virado na mesma direção na montagem.
+   const base=own(extrude(rim,rimZ).subtract(pocket));
+   const female=contour?own(base.mirror([1,0,0])):base;
    parts.push(mesh(male,'Macho convexo','convexo',0x3386de),mesh(female,'Fêmea côncava','concavo',0xf69638));
    // Gire a placa em torno de Y. A gravação fica para fora, voltada para a fêmea.
    const placed=plate.positions.slice();
@@ -160,7 +254,7 @@ export function buildThermo({CrossSection:C},{settings:s,paths},part){
    positions:Float32Array.from(vertices),indices:Uint32Array.from({length:vertices.length/3},(_,i)=>i),
    thermal:Uint8Array.from(shades),layerZ:t,tint:plate.tint};
   return {parts,mounted:[curved],seated,warnings:[],info:{w,h,span,rise,r,inner,outer,half,gap:s.gap,t,
-   land,flange,guide,recess,rimZ,seatZ,crown}};
+   land,flange,guide,recess,rimZ,seatZ,crown,contour}};
  }finally{for(const item of all.reverse())item.delete()}
 }
 
@@ -168,7 +262,8 @@ function afThermoUpdate(model,update){
  if(model.generator!=='termomoldagem')return afPencilUpdate(model,update);
  const settings=update(model.settings),old=model.settings;
  if(settings.source==='image')return {...model,settings,art:old.source==='image'?model.art:model.lastImage||afRocket()};
- const changed=old.source!=='name'||settings.text!==old.text||settings.font!==old.font;
+ if(settings.form==='contour')return {...model,settings:{...settings,form:'rounded'},art:afNameArt(settings),lastImage:model.art};
+ const changed=old.source!=='name'||settings.text!==old.text||settings.font!==old.font||settings.letterSpacing!==old.letterSpacing;
  return {...model,settings,art:changed?afNameArt(settings):model.art,
   lastImage:old.source==='image'?model.art:model.lastImage};
 }
@@ -192,9 +287,11 @@ function afThermoFields(h,tab,s,b,change,Select,Toggle,art){
     h('input',{type:'text',className:'af-pencil-text',maxLength:24,autoComplete:'off',required:true,value:s.text,
      disabled:String(s.font).startsWith('local:')&&!afLocalFaces.has(s.font),onChange:e=>change('text')(e.target.value)})),
    s.source==='name'&&h(afFontPicker,{value:s.font,change:change('font'),Select}),
+   s.source==='name'&&afLetterSpacing(h,s,change),
    art.error&&h('p',{role:'alert',className:'form-error'},art.error),
-   h(Select,{value:s.form,label:'Formato do enfeite',options:[['rounded','Retangular arredondado'],['oval','Oval'],['disc','Redondo']],onChange:change('form')}),
-   s.form==='disc'?b('width','Diâmetro plano',40,140,1):grid(b('width','Largura plana',40,140,1),b('height','Altura',30,120,1)),
+   h(Select,{value:s.form,label:'Formato do enfeite',options:[['rounded','Retangular arredondado'],['oval','Oval'],['disc','Redondo'],...(s.source==='image'?[['contour','Contorno da imagem']]:[])],onChange:change('form')}),
+   s.form==='contour'?grid(b('width','Tamanho máximo',40,140,1),b('margin','Borda da arte',1,6,.1)):s.form==='disc'?b('width','Diâmetro plano',40,140,1):grid(b('width','Largura plana',40,140,1),b('height','Altura',30,120,1)),
+   s.form==='contour'&&hint('A placa e os moldes seguem a silhueta. Os detalhes internos ficam gravados. Aumente a borda para unir elementos próximos.'),
    h('label',{className:'range-field'},h('span',null,'Curvatura ',h('output',null,s.angle+'°')),
     h('input',{type:'range','aria-label':'Curvatura',value:s.angle,min:20,max:100,step:1,onChange:e=>change('angle')(+e.target.value)})),
    hint('Quanto maior o ângulo, mais fechada fica a curva. Regule a gravação e a folga na aba Moldes.'),
@@ -224,7 +321,7 @@ function afThermoInfo(h,result,view,canExport,approved,setApproved){
  const bedWidth=result.parts.reduce((sum,p)=>sum+p.width,0)+(pair?24:0);
  const bedDepth=Math.max(...result.parts.map(p=>p.depth));
  const seat=['assento','convexo','concavo'].includes(view);
- const help={assento:'Placa no rebaixo da fêmea, com a gravação para baixo. Alinhe o furo, se houver, com a marca na borda.',
+ const help={assento:result.info.contour?'Coloque a placa com a gravação para baixo e alinhe as marcas do macho e da fêmea.':'Placa no rebaixo da fêmea, com a gravação para baixo. Alinhe o furo, se houver, com a marca na borda.',
   concavo:'O rebaixo mantém a placa no esquadro. Teste o encaixe a frio antes de aquecer.',
   convexo:'Segure o macho pela borda. Vire a face curva para baixo e alinhe as marcas com as da fêmea.',
   montada:'Curva simulada. Faça uma prova com o material escolhido.'};

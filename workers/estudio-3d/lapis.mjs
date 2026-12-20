@@ -4,7 +4,7 @@ export const pencil={
  id:'etiqueta-lapis',title:'Etiqueta para lápis e caneta',
  description:'Personalize o nome em relevo e ajuste o furo para a peça deslizar pelo lápis ou pela caneta.',
  parts:[{id:'etiqueta',name:'Etiqueta'}],
- defaults:{text:'Sofia',font:'Fredoka',letterStyle:'straight',intensity:60,style:'classic',border:1.8,profile:'round',diameter:7,clearance:.2,wall:1.6,
+ defaults:{text:'Sofia',font:'Fredoka',letterStyle:'straight',intensity:60,letterSpacing:0,style:'classic',border:1.8,profile:'round',diameter:7,clearance:.2,wall:1.6,
   size:8,relief:1,plateColor:'#1556b8',reliefColor:'#ffdf61'}
 };
 
@@ -50,7 +50,7 @@ function afGlyph(encoded){
 // As letras são posicionadas antes da normalização do desenho. Cada caractere
 // mantém seus vazados, acentos e pontos na mesma transformação rígida.
 function afLetterLayout(glyphs,s){
- const style=s.letterStyle;
+ const style=s.letterStyle??'straight';
  const amount=Math.min(1,Math.max(.1,(s.intensity??60)/100));
  const visible=glyphs.filter(g=>g.drawable);
  const em=Math.max(...visible.map(g=>g.top))-Math.min(...visible.map(g=>g.bottom));
@@ -68,7 +68,8 @@ function afLetterLayout(glyphs,s){
   const halfX=((g.x1-g.x0)*c+(g.top-g.bottom)*Math.abs(d))/2;
   const halfY=((g.top-g.bottom)*c+(g.x1-g.x0)*Math.abs(d))/2;
   // Mantém distância entre letras em fontes cursivas ou inclinadas.
-  x=Math.max(x,last+em*.042+halfX-cx);
+  if(style!=='straight')x=Math.max(x,last+em*.042+halfX-cx);
+  if(i>0)x+=em*(s.letterSpacing??0)/100;
   const tx=x+cx-c*cx+d*cy,ty=cy+dy-d*cx-c*cy;
   items.push({g,c,d,tx,ty});
   last=x+cx+halfX;
@@ -120,7 +121,7 @@ function afLocalArt(name,key,s){
   const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d',{willReadFrequently:true});
   const useFont=px=>{ctx.font=px+'px "'+family+'"';ctx.textBaseline='alphabetic';ctx.direction='ltr'};
   useFont(240);
-  if(s.letterStyle&&s.letterStyle!=='straight'){
+  if(s.letterSpacing||(s.letterStyle&&s.letterStyle!=='straight')){
    afDrawLocalLetters(canvas,ctx,name,s,useFont);
   }else{
    const m=ctx.measureText(name);
@@ -209,6 +210,18 @@ function afFontPicker({value,change,Select}){
    h('span',{role:'status',className:'field-hint'},busy?'Lendo fontes…':message)));
 }
 
+function afLetterSpacing(h,s,change){
+ const value=s.letterSpacing??0;
+ const disabled=String(s.font).startsWith('local:')&&!afLocalFaces.has(s.font);
+ const label='Espaçamento entre letras';
+ return h('div',{className:'af-spacing'},
+  h('label',{className:'range-field'},
+   h('span',null,label,h('output',null,(value>0?'+':'')+value+'%')),
+   h('input',{type:'range','aria-label':label,min:-10,max:50,step:1,value,disabled,
+    onChange:event=>change('letterSpacing')(Number(event.target.value))})),
+  h('button',{type:'button',disabled:disabled||value===0,onClick:()=>change('letterSpacing')(0)},'Restaurar espaçamento'));
+}
+
 function afLetterPicker(h,s,change){
  const style=s.letterStyle||'straight',amount=s.intensity??60;
  const missing=String(s.font).startsWith('local:')&&!afLocalFaces.has(s.font);
@@ -254,6 +267,8 @@ export function afNameArt(s){
  const invalid=error=>({name:'Etiqueta',paths:[],example:false,error});
  if(name.length>24||!/[a-zÀ-ÿ0-9]/i.test(name))return invalid('Digite um nome com até 24 caracteres.');
  const style=s.letterStyle??'straight';
+ if(!Number.isFinite(s.letterSpacing??0)||s.letterSpacing< -10||s.letterSpacing>50)
+  return invalid('O espaçamento deve ficar entre −10% e 50%.');
  if(!['straight','alternate','wave','dance'].includes(style)||
    (style!=='straight'&&(!Number.isFinite(s.intensity??60)||s.intensity<10||s.intensity>100)))return invalid('Revise o estilo das letras.');
  if(!face){
@@ -263,7 +278,7 @@ export function afNameArt(s){
  if(Array.from(name).some(ch=>!Object.hasOwn(face,ch)))
   return invalid('Use letras, números, espaço, ponto, hífen, apóstrofo, + ou &.');
  let paths=[];
- if(style==='straight'){
+ if(style==='straight'&&!s.letterSpacing){
   // Preserva exatamente os contornos dos projetos anteriores, inclusive avulsos.
   let x=0;
   for(const ch of name){
@@ -389,7 +404,7 @@ export function buildPencil({CrossSection:C},{settings:s,paths},part){
 
 function afPencilUpdate(model,update){
  const settings=update(model.settings);
- if(model.generator!==afPencil.id||['text','font','letterStyle','intensity'].every(k=>settings[k]===model.settings[k]))
+ if(model.generator!==afPencil.id||['text','font','letterStyle','intensity','letterSpacing'].every(k=>settings[k]===model.settings[k]))
   return {...model,settings};
  return {...model,settings,art:afNameArt(settings)};
 }
@@ -421,6 +436,7 @@ function afPencilFields(h,tab,s,b,change,Select,Toggle){
      disabled:String(s.font).startsWith('local:')&&!afLocalFaces.has(s.font),value:s.text,placeholder:'Ex. João Pedro',onChange:e=>change('text')(e.target.value)})),
    h(afFontPicker,{value:s.font,change:change('font'),Select}),
    afLetterPicker(h,s,change),
+   afLetterSpacing(h,s,change),
    afShapes(h,s,change),
    s.style!=='classic'&&b('border','Borda do corpo',.8,4,.1),
    grid(b('size','Altura do nome',4,14,.5),b('relief','Relevo',.4,2,.1)),
@@ -429,7 +445,7 @@ function afPencilFields(h,tab,s,b,change,Select,Toggle){
     h('ol',null,h('li',null,'Meça o corpo do lápis ou da caneta com um paquímetro. Confira se a etiqueta passa pela ponta.'),
      h('li',null,'Imprima com as letras para cima. Confira a ponte sobre o furo no fatiador e evite suportes presos no canal.'),
      h('li',null,'Teste uma peça antes de imprimir em série. Se apertar, aumente a folga em 0,1 mm.'))),
-   hint('No projeto avulso, defina nome, fonte, estilo das letras e intensidade antes de comprar. Depois, você ainda pode ajustar o encaixe e as cores.'),
+   hint('No projeto avulso, defina nome, fonte, estilo, intensidade e espaçamento antes de comprar. Depois, você ainda pode ajustar o encaixe e as cores.'),
    h('a',{href:'/estudio-3d/fontes-lapis.txt',target:'_blank',rel:'noopener',className:'field-hint'},'Créditos e licenças das fontes')),
   h('div',{className:'fields af-mini-fields','data-section':'peca',hidden:tab!=='peca'},
    choose('profile','Formato do furo',[['round','Redondo'],['hex','Sextavado']]),
@@ -466,6 +482,11 @@ export const pencilCSS=String.raw`
 .af-pencil-badge strong{color:#005ca8;font-size:14px}
 .af-bore-guide{display:flex;align-items:center;gap:12px}
 .af-bore-guide svg{flex:none}
+.af-spacing .range-field{margin:0;display:grid;gap:4px}
+.af-spacing .range-field>span{display:flex;justify-content:space-between;gap:6px}
+.af-spacing input{width:100%;margin:0;accent-color:#0671c7}
+.af-spacing button{background:none;border:0;padding:5px 0 0;color:#0564ac;font:inherit;font-size:12px;cursor:pointer}
+.af-spacing button:disabled{color:#6e7f98;cursor:default}
 .af-shape-picker{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;min-width:0}
 .af-shape-picker strong{grid-column:1/-1;font-size:12px}
 .af-shape-picker button,.af-font-local button{border-radius:9px;border:1px solid #cadff7;color:#185386;cursor:pointer;font-family:inherit;background:white}
@@ -494,7 +515,7 @@ export const pencilCSS=String.raw`
 
 export function pencilClient(){
  return 'import {glyphs as afGlyphs} from "/estudio-3d/fontes-lapis-v2.js";\nconst afLocalFaces=new Map(),afLetterSamples=new Map(),afPencil='+JSON.stringify(pencil)+
-  ',afLetterLayout='+afLetterLayout.toString()+',afStyledPaths='+afStyledPaths.toString()+
+  ',afLetterSpacing='+afLetterSpacing.toString()+',afLetterLayout='+afLetterLayout.toString()+',afStyledPaths='+afStyledPaths.toString()+
   ',afDrawLocalLetters='+afDrawLocalLetters.toString()+',afLetterPicker='+afLetterPicker.toString()+
   ',afLocalArt='+afLocalArt.toString()+',afFontPicker='+afFontPicker.toString()+',afShapes='+afShapes.toString()+
   ',afGlyph='+afGlyph.toString()+',afNameArt='+afNameArt.toString()+',afPencilUpdate='+afPencilUpdate.toString()+
