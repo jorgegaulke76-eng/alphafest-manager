@@ -101,11 +101,11 @@ function notice(env,topic,id,body={},valid=true) {
 async function access(env,user) {
   return (await (await get(api,studioApi+'/access',env,user)).json()).canExport;
 }
-function exportFile(env,user,origin=host,inks,single=false) {
+function exportFile(env,user,origin=host,inks,single=false,moldMaterial) {
   const mesh={positions:[0,0,0,10,0,0,0,10,0,0,0,10],indices:[0,2,1,0,1,3,1,2,3,2,0,3]};
   return api.fetch(new Request(host+studioApi+'/export/file',{method:'POST',headers:{
     origin,'content-type':'application/json',...cookieHeaders(user)
-  },body:JSON.stringify({kind:'3mf',filename:'projeto.3mf',parts:single?[mesh]:[mesh,mesh],inks})}),env);
+  },body:JSON.stringify({kind:'3mf',filename:'projeto.3mf',parts:single?[mesh]:moldMaterial?[mesh,mesh,mesh]:[mesh,mesh],inks,moldMaterial})}),env);
 }
 
 test('venda fechada, Stripe disponível como alternativa e acesso vitalício preservado', async t => {
@@ -393,6 +393,22 @@ test('3MF exige sessão válida e origem autorizada; gera pacote com todos os ob
   assert.ok(model.includes('<item objectid="2" transform="1 0 0 0 1 0 0 0 1 22 0 0"/>'));
   db.exec("UPDATE studio_sessions SET expires_at=0 WHERE user_id='lifetime'");
   assert.equal((await exportFile(env,'lifetime')).status,401);
+});
+
+test('3MF privado marca apenas os moldes em PETG e recusa PLA no conjunto',async t=>{
+ const {env,db}=fixture(t);
+ const send=(material,single=false)=>exportFile(env,'lifetime',host,undefined,single,material);
+ assert.equal((await send('PETG')).status,403);
+ db.exec("INSERT INTO studio_admins(user_id) VALUES('lifetime')");
+ assert.equal((await send('PLA')).status,400);
+ assert.equal((await send('PETG',true)).status,400);
+ const response=await send('PETG');
+ assert.equal(response.status,200);
+ const data=Buffer.from(await response.arrayBuffer()).toString('utf8');
+ assert.ok(data.includes('<base name="PETG"'));
+ assert.ok(data.includes('name="Placa plana"><mesh>'));
+ for(const label of ['Macho','Fêmea'])assert.ok(data.includes('name="'+label+' - PETG mínimo" pid="9" pindex="0"'));
+ assert.equal((data.match(/ pindex="0"/g)||[]).length,2);
 });
 
 test('a placa da etiqueta em uma peça aceita a faixa de altura ampliada no 3MF',async t=>{
