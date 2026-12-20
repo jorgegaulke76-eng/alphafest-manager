@@ -4,7 +4,7 @@ export const pencil={
  id:'etiqueta-lapis',title:'Etiqueta para lápis e caneta',
  description:'Personalize o nome em relevo e ajuste o furo para a peça deslizar pelo lápis ou pela caneta.',
  parts:[{id:'etiqueta',name:'Etiqueta'}],
- defaults:{text:'Sofia',font:'Fredoka',style:'classic',border:1.8,profile:'round',diameter:7,clearance:.2,wall:1.6,
+ defaults:{text:'Sofia',font:'Fredoka',letterStyle:'straight',intensity:60,style:'classic',border:1.8,profile:'round',diameter:7,clearance:.2,wall:1.6,
   size:8,relief:1,plateColor:'#1556b8',reliefColor:'#ffdf61'}
 };
 
@@ -47,8 +47,72 @@ function afGlyph(encoded){
  return {advance,paths};
 }
 
+// As letras são posicionadas antes da normalização do desenho. Cada caractere
+// mantém seus vazados, acentos e pontos na mesma transformação rígida.
+function afLetterLayout(glyphs,s){
+ const style=s.letterStyle;
+ const amount=Math.min(1,Math.max(.1,(s.intensity??60)/100));
+ const visible=glyphs.filter(g=>g.drawable);
+ const em=Math.max(...visible.map(g=>g.top))-Math.min(...visible.map(g=>g.bottom));
+ if(!visible.length||!(em>0))throw Error('Nome sem letras visíveis.');
+ const items=[];
+ let x=0,last=-Infinity,i=0,left=Infinity,right=-Infinity,top=-Infinity,bottom=Infinity;
+ for(const g of glyphs){
+  if(!g.drawable){x+=g.advance;continue}
+  const side=i%2===0?1:-1,phase=.45+i*Math.PI/2.6;
+  let dy=0,angle=0;
+  if(style==='alternate')dy=side*amount*em*.265;
+  if(style==='wave')dy=amount*em*.335*Math.sin(phase);
+  if(style==='dance'){angle=side*amount*Math.PI/11;dy=side*amount*em*.085}
+  const c=Math.cos(angle),d=Math.sin(angle),cx=(g.x0+g.x1)/2,cy=(g.top+g.bottom)/2;
+  const halfX=((g.x1-g.x0)*c+(g.top-g.bottom)*Math.abs(d))/2;
+  const halfY=((g.top-g.bottom)*c+(g.x1-g.x0)*Math.abs(d))/2;
+  // Mantém distância entre letras em fontes cursivas ou inclinadas.
+  x=Math.max(x,last+em*.042+halfX-cx);
+  const tx=x+cx-c*cx+d*cy,ty=cy+dy-d*cx-c*cy;
+  items.push({g,c,d,tx,ty});
+  last=x+cx+halfX;
+  left=Math.min(left,x+cx-halfX);right=Math.max(right,last);
+  top=Math.max(top,cy+dy+halfY);bottom=Math.min(bottom,cy+dy-halfY);
+  x+=g.advance;i++;
+ }
+ return {items,left,right,top,bottom};
+}
+
+function afStyledPaths(face,name,s){
+ const glyphs=Array.from(name,ch=>{
+  const g=afGlyph(face[ch]),points=g.paths.flat();
+  if(!points.length)return {advance:g.advance,drawable:false};
+  const xs=points.map(p=>p[0]),ys=points.map(p=>p[1]);
+  return {...g,drawable:true,x0:Math.min(...xs),x1:Math.max(...xs),bottom:Math.min(...ys),top:Math.max(...ys)};
+ });
+ const {items}=afLetterLayout(glyphs,s);
+ return items.flatMap(({g,c,d,tx,ty})=>g.paths.map(line=>line.map(([u,v])=>[u*c-v*d+tx,u*d+v*c+ty])));
+}
+
+function afDrawLocalLetters(canvas,ctx,name,s,useFont){
+ const chars=typeof Intl.Segmenter==='function'?
+  Array.from(new Intl.Segmenter('pt-BR',{granularity:'grapheme'}).segment(name),x=>x.segment):Array.from(name);
+ const glyphs=chars.map(ch=>{
+  const m=ctx.measureText(ch);
+  return {ch,advance:m.width,drawable:!!ch.trim(),x0:-m.actualBoundingBoxLeft,x1:m.actualBoundingBoxRight,
+   bottom:-m.actualBoundingBoxDescent,top:m.actualBoundingBoxAscent};
+ });
+ const {items,left,right,top,bottom}=afLetterLayout(glyphs,s);
+ const k=Math.min(1,3000/(right-left),640/(top-bottom));
+ if(!Number.isFinite(k)||k<1/6)throw Error();
+ canvas.width=Math.ceil((right-left)*k)+16;canvas.height=Math.ceil((top-bottom)*k)+16;
+ useFont(240);
+ for(const {g,c,d,tx,ty} of items){
+  ctx.setTransform(k*c,-k*d,k*d,k*c,8+(tx-left)*k,8+(top-ty)*k);
+  ctx.fillText(g.ch,0,0);
+ }
+ ctx.resetTransform();
+}
+
+
 // A fonte permanece no navegador. O projeto guarda somente os contornos do nome e a identificação da fonte.
-function afLocalArt(name,key){
+function afLocalArt(name,key,s){
  const invalid=error=>({name:'Etiqueta',paths:[],example:false,error});
  const family=afLocalFaces.get(key);
  if(!family)return invalid('Selecione a fonte do computador novamente para editar o nome.');
@@ -56,17 +120,22 @@ function afLocalArt(name,key){
   const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d',{willReadFrequently:true});
   const useFont=px=>{ctx.font=px+'px "'+family+'"';ctx.textBaseline='alphabetic';ctx.direction='ltr'};
   useFont(240);
-  const m=ctx.measureText(name);
-  const px=Math.floor(240*Math.min(1,3000/Math.max(1,m.actualBoundingBoxLeft+m.actualBoundingBoxRight),
-   640/Math.max(1,m.actualBoundingBoxAscent+m.actualBoundingBoxDescent)));
-  if(px<40)throw Error();
-  useFont(px);
-  const box=ctx.measureText(name);
-  const width=Math.ceil(box.actualBoundingBoxLeft+box.actualBoundingBoxRight)+16;
-  const height=Math.ceil(box.actualBoundingBoxAscent+box.actualBoundingBoxDescent)+16;
-  if(!(width>16&&width<=3200&&height>16&&height<=720))throw Error();
-  canvas.width=width;canvas.height=height;useFont(px);
-  ctx.fillText(name,8+box.actualBoundingBoxLeft,8+box.actualBoundingBoxAscent);
+  if(s.letterStyle&&s.letterStyle!=='straight'){
+   afDrawLocalLetters(canvas,ctx,name,s,useFont);
+  }else{
+   const m=ctx.measureText(name);
+   const px=Math.floor(240*Math.min(1,3000/Math.max(1,m.actualBoundingBoxLeft+m.actualBoundingBoxRight),
+    640/Math.max(1,m.actualBoundingBoxAscent+m.actualBoundingBoxDescent)));
+   if(px<40)throw Error();
+   useFont(px);
+   const box=ctx.measureText(name);
+   const width=Math.ceil(box.actualBoundingBoxLeft+box.actualBoundingBoxRight)+16;
+   const height=Math.ceil(box.actualBoundingBoxAscent+box.actualBoundingBoxDescent)+16;
+   if(!(width>16&&width<=3200&&height>16&&height<=720))throw Error();
+   canvas.width=width;canvas.height=height;useFont(px);
+   ctx.fillText(name,8+box.actualBoundingBoxLeft,8+box.actualBoundingBoxAscent);
+  }
+  const {width,height}=canvas;
   const paths=ox(ctx.getImageData(0,0,width,height),127,false).map(line=>{
    // Remove degraus de um pixel e mantém o sentido dos vazados.
    const eps=1.25/Math.max(width-16,height-16),k=Math.floor(line.length/2);
@@ -120,7 +189,7 @@ function afFontPicker({value,change,Select}){
  const filtered=list?.filter(f=>f.fullName.toLowerCase().includes(filter.trim().toLowerCase()));
  return h('div',{className:'af-font-picker'},
   h(Select,{label:'Fonte',value,options,onChange:change}),
-  missing&&h('p',{className:'field-hint'},'O desenho foi preservado. Para mudar o nome, selecione a fonte novamente.'),
+  missing&&h('p',{className:'field-hint'},'O desenho foi preservado. Para editar as letras, selecione a fonte novamente.'),
   h('details',{className:'af-font-local',open:missing||undefined},
    h('summary',null,'Fontes do computador'),
    h('p',{className:'field-hint'},'O arquivo fica neste dispositivo. Use fontes autorizadas para o seu projeto.'),
@@ -140,6 +209,31 @@ function afFontPicker({value,change,Select}){
    h('span',{role:'status',className:'field-hint'},busy?'Lendo fontes…':message)));
 }
 
+function afLetterPicker(h,s,change){
+ const style=s.letterStyle||'straight',amount=s.intensity??60;
+ const missing=String(s.font).startsWith('local:')&&!afLocalFaces.has(s.font);
+ const options=[['straight','Alinhadas'],['alternate','Intercaladas'],['wave','Onda'],['dance','Dançantes']];
+ function tile([id,label]){
+  if(!afLetterSamples.has(id)){
+   const {paths}=afNameArt({font:'Fredoka',text:'Abcd',letterStyle:id,intensity:95});
+   const shape=paths.map(line=>'M'+line.map(([x,y])=>Math.round(x*1000)+' '+Math.round(y*1000)).join('L')+'Z').join('');
+   afLetterSamples.set(id,shape);
+  }
+  return h('button',{key:id,type:'button','aria-pressed':style===id,disabled:missing,
+   onClick:()=>change('letterStyle')(id)},
+   h('svg',{viewBox:'-10 200 1020 600',width:44,height:26,'aria-hidden':true},
+    h('path',{d:afLetterSamples.get(id),fill:'currentColor'})),label);
+ }
+ return h('div',{className:'af-letter-picker'},
+  h('div',{className:'af-shape-picker',role:'group','aria-label':'Estilo das letras'},
+   h('strong',null,'Estilo das letras'),...options.map(tile)),
+  style!=='straight'&&h('label',{className:'range-field'},
+   h('span',null,'Intensidade ',h('output',null,amount+'%')),
+   h('input',{type:'range',min:10,max:100,step:5,value:amount,disabled:missing,'aria-label':'Intensidade das letras',
+    onChange:e=>change('intensity')(Number(e.target.value))})));
+}
+
+
 function afShapes(h,s,change){
  const tile=(value,label,d)=>h('button',{type:'button','aria-pressed':s.style===value,onClick:()=>change('style')(value)},
   h('svg',{viewBox:'0 0 46 26',width:44,height:26,'aria-hidden':true},
@@ -157,21 +251,30 @@ function afShapes(h,s,change){
 export function afNameArt(s){
  const face=Object.hasOwn(afGlyphs,s.font)?afGlyphs[s.font]:null;
  const name=String(s.text||'').normalize('NFC').replaceAll('’',"'").trim();
- const paths=[],invalid=error=>({name:'Etiqueta',paths:[],example:false,error});
+ const invalid=error=>({name:'Etiqueta',paths:[],example:false,error});
  if(name.length>24||!/[a-zÀ-ÿ0-9]/i.test(name))return invalid('Digite um nome com até 24 caracteres.');
+ const style=s.letterStyle??'straight';
+ if(!['straight','alternate','wave','dance'].includes(style)||
+   (style!=='straight'&&(!Number.isFinite(s.intensity??60)||s.intensity<10||s.intensity>100)))return invalid('Revise o estilo das letras.');
  if(!face){
-  if(String(s.font).startsWith('local:')&&typeof document!=='undefined')return afLocalArt(name,s.font);
+  if(String(s.font).startsWith('local:')&&typeof document!=='undefined')return afLocalArt(name,s.font,s);
   return invalid('Escolha uma fonte disponível.');
  }
- let x=0,left=Infinity,right=-Infinity,top=-Infinity,bottom=Infinity;
- for(const ch of name){
-  if(!Object.hasOwn(face,ch))return invalid('Use letras, números, espaço, ponto, hífen, apóstrofo, + ou &.');
-  const glyph=afGlyph(face[ch]);
-  for(const line of glyph.paths)paths.push(line.map(([u,v])=>{
-   left=Math.min(left,x+u);right=Math.max(right,x+u);top=Math.max(top,v);bottom=Math.min(bottom,v);
-   return [x+u,v];
-  }));
-  x+=glyph.advance;
+ if(Array.from(name).some(ch=>!Object.hasOwn(face,ch)))
+  return invalid('Use letras, números, espaço, ponto, hífen, apóstrofo, + ou &.');
+ let paths=[];
+ if(style==='straight'){
+  // Preserva exatamente os contornos dos projetos anteriores, inclusive avulsos.
+  let x=0;
+  for(const ch of name){
+   const glyph=afGlyph(face[ch]);
+   for(const line of glyph.paths)paths.push(line.map(([u,v])=>[x+u,v]));
+   x+=glyph.advance;
+  }
+ }else paths=afStyledPaths(face,name,s);
+ let left=Infinity,right=-Infinity,top=-Infinity,bottom=Infinity;
+ for(const line of paths)for(const [x,y] of line){
+  left=Math.min(left,x);right=Math.max(right,x);top=Math.max(top,y);bottom=Math.min(bottom,y);
  }
  const span=Math.max(right-left,top-bottom),cx=(left+right)/2,cy=(top+bottom)/2;
  const center=n=>Math.round((.5+n/span)*1e6)/1e6;
@@ -286,7 +389,7 @@ export function buildPencil({CrossSection:C},{settings:s,paths},part){
 
 function afPencilUpdate(model,update){
  const settings=update(model.settings);
- if(model.generator!==afPencil.id||settings.text===model.settings.text&&settings.font===model.settings.font)
+ if(model.generator!==afPencil.id||['text','font','letterStyle','intensity'].every(k=>settings[k]===model.settings[k]))
   return {...model,settings};
  return {...model,settings,art:afNameArt(settings)};
 }
@@ -317,6 +420,7 @@ function afPencilFields(h,tab,s,b,change,Select,Toggle){
     h('input',{className:'af-pencil-text',type:'text',autoComplete:'off',maxLength:24,required:true,
      disabled:String(s.font).startsWith('local:')&&!afLocalFaces.has(s.font),value:s.text,placeholder:'Ex. João Pedro',onChange:e=>change('text')(e.target.value)})),
    h(afFontPicker,{value:s.font,change:change('font'),Select}),
+   afLetterPicker(h,s,change),
    afShapes(h,s,change),
    s.style!=='classic'&&b('border','Borda do corpo',.8,4,.1),
    grid(b('size','Altura do nome',4,14,.5),b('relief','Relevo',.4,2,.1)),
@@ -325,7 +429,7 @@ function afPencilFields(h,tab,s,b,change,Select,Toggle){
     h('ol',null,h('li',null,'Meça o corpo do lápis ou da caneta com um paquímetro. Confira se a etiqueta passa pela ponta.'),
      h('li',null,'Imprima com as letras para cima. Confira a ponte sobre o furo no fatiador e evite suportes presos no canal.'),
      h('li',null,'Teste uma peça antes de imprimir em série. Se apertar, aumente a folga em 0,1 mm.'))),
-   hint('No projeto avulso, finalize o nome e a fonte antes da compra. Depois, você ainda pode ajustar o encaixe e as cores.'),
+   hint('No projeto avulso, defina nome, fonte, estilo das letras e intensidade antes de comprar. Depois, você ainda pode ajustar o encaixe e as cores.'),
    h('a',{href:'/estudio-3d/fontes-lapis.txt',target:'_blank',rel:'noopener',className:'field-hint'},'Créditos e licenças das fontes')),
   h('div',{className:'fields af-mini-fields','data-section':'peca',hidden:tab!=='peca'},
    choose('profile','Formato do furo',[['round','Redondo'],['hex','Sextavado']]),
@@ -377,7 +481,11 @@ export const pencilCSS=String.raw`
 .af-font-local .field-hint:not(:empty){display:block;margin:7px 0}
 .af-font-picker,.af-font-list,.af-font-picker .field,.af-font-picker .select-input{min-width:0;max-width:100%}
 .af-font-list{display:grid;gap:8px}
-.af-pencil-text:disabled{opacity:.75}
+.af-letter-picker{display:grid;gap:9px;min-width:0}
+.af-letter-picker .range-field{gap:5px}
+.af-letter-picker button{font-size:10.5px}
+.af-letter-picker button:disabled,.af-pencil-text:disabled{opacity:.68;cursor:default}
+.af-shape-picker button:focus-visible{outline:2px solid #036adc;outline-offset:1px}
 @media(max-width:365px){.af-shape-picker{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(min-width:981px) and (max-width:1130px){.af-products button{font-size:13px;padding:10px 6px}}
 @media(min-width:581px) and (max-width:980px){.af-products{grid-template-columns:repeat(5,minmax(0,1fr))}.af-products button{flex-direction:column;padding:8px 3px}}
@@ -385,7 +493,9 @@ export const pencilCSS=String.raw`
 `;
 
 export function pencilClient(){
- return 'import {glyphs as afGlyphs} from "/estudio-3d/fontes-lapis-v2.js";\nconst afLocalFaces=new Map(),afPencil='+JSON.stringify(pencil)+
+ return 'import {glyphs as afGlyphs} from "/estudio-3d/fontes-lapis-v2.js";\nconst afLocalFaces=new Map(),afLetterSamples=new Map(),afPencil='+JSON.stringify(pencil)+
+  ',afLetterLayout='+afLetterLayout.toString()+',afStyledPaths='+afStyledPaths.toString()+
+  ',afDrawLocalLetters='+afDrawLocalLetters.toString()+',afLetterPicker='+afLetterPicker.toString()+
   ',afLocalArt='+afLocalArt.toString()+',afFontPicker='+afFontPicker.toString()+',afShapes='+afShapes.toString()+
   ',afGlyph='+afGlyph.toString()+',afNameArt='+afNameArt.toString()+',afPencilUpdate='+afPencilUpdate.toString()+
   ',afPencilInfo='+afPencilInfo.toString()+',afPencilBadge='+afPencilBadge.toString()+',afPencilFields='+afPencilFields.toString()+';\n';

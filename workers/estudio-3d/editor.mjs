@@ -225,7 +225,7 @@ export default {
       const thermoNote=!wantsThermo?'':privateThermo?
        '<p class="afstudio-support"><strong>Termomoldagem · teste privado</strong> Abra os projetos de enfeites por este mesmo link. Faça uma impressão de prova antes de produzir em série.</p>':
        '<p class="afstudio-support">Para testar a termomoldagem, entre com a conta administradora e volte a este link. <a href="/estudio-3d/conta/">Minha conta</a></p>';
-      const moduleLink=privateThermo?'/estudio-3d/editor-BCrS_WZV.js?termo=1&access=20261220termo':serverPilot?'/estudio-3d/editor-BCrS_WZV.js?af_export=server&access=20261220corpo-pilot':'/estudio-3d/editor-BCrS_WZV.js?access=20261220corpo';
+      const moduleLink=privateThermo?'/estudio-3d/editor-BCrS_WZV.js?termo=1&access=20261220termoletras':serverPilot?'/estudio-3d/editor-BCrS_WZV.js?af_export=server&access=20261220letras-pilot':'/estudio-3d/editor-BCrS_WZV.js?access=20261220letras';
       if(!isLanding||request.method!=='GET'||!page.ok||
         !page.headers.get('content-type')?.includes('text/html')) return page;
       if(ctx&&browserRequest(request)){
