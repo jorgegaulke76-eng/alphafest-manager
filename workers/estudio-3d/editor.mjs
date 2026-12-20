@@ -134,7 +134,7 @@ export default {
     if(request.method==='GET'&&['/estudio-3d/fontes-lapis-v1.js','/estudio-3d/fontes-lapis-v2.js'].includes(pathname))
       return new Response('export const glyphs='+JSON.stringify(glyphs)+';\n/* '+notices.replaceAll('*/','* /')+' */',{
         headers:{'content-type':'application/javascript; charset=utf-8','cache-control':'public, max-age=604800','x-content-type-options':'nosniff'}});
-    if(['/estudio-3d/modelos-ejetor-v1.js','/estudio-3d/modelos-estudio-v2.js','/estudio-3d/modelos-estudio-v3.js','/estudio-3d/modelos-estudio-v4.js','/estudio-3d/modelos-estudio-v5.js','/estudio-3d/modelos-estudio-v6.js'].includes(pathname)&&request.method==='GET'){
+    if(['/estudio-3d/modelos-ejetor-v1.js','/estudio-3d/modelos-estudio-v2.js','/estudio-3d/modelos-estudio-v3.js','/estudio-3d/modelos-estudio-v4.js','/estudio-3d/modelos-estudio-v5.js','/estudio-3d/modelos-estudio-v6.js','/estudio-3d/modelos-estudio-v7.js'].includes(pathname)&&request.method==='GET'){
       const asset=await env.ASSETS.fetch(new Request(new URL('/assets/estudio-3d/model-worker-WywWKGfq.js',request.url)));
       if(!asset.ok)return new Response('Modelo indisponível',{status:503});
       const code=await asset.text();
@@ -202,7 +202,7 @@ export default {
       const page=original.status===404 ? await env.ASSETS.fetch(request) : original;
       const isLanding=pathname==='/estudio-3d'||pathname==='/estudio-3d/';
       const serverPilot=new URL(request.url).searchParams.get('af_export')==='server'&&(await studioCanExport(request,env));
-      const moduleLink=serverPilot?'/estudio-3d/editor-BCrS_WZV.js?af_export=server&access=20261220formatos-pilot':'/estudio-3d/editor-BCrS_WZV.js?access=20261220formatos';
+      const moduleLink=serverPilot?'/estudio-3d/editor-BCrS_WZV.js?af_export=server&access=20261220corpo-pilot':'/estudio-3d/editor-BCrS_WZV.js?access=20261220corpo';
       if(!isLanding||request.method!=='GET'||!page.ok||
         !page.headers.get('content-type')?.includes('text/html')) return page;
       if(ctx&&browserRequest(request)){

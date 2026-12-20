@@ -199,11 +199,11 @@ export function buildPencil({CrossSection:C},{settings:s,paths},part){
   // A folga é diametral. No hexágono o diâmetro útil é a distância entre faces.
   const bore=s.diameter+s.clearance,n=s.profile==='hex'?6:96;
   const radius=bore/(2*Math.cos(Math.PI/n)),z=bore+2*s.wall;
-  // A luva fica inteira sob a placa. Variar a silhueta nunca recorta o canal.
-  const classic=style==='classic',edge=s.border,plateZ=classic?z:z+1.4;
-  const length=classic?Math.max(16,width+5):Math.max(12,width*.72);
-  const depth=classic?Math.max(2*(radius+s.wall),height+4):2*(radius+s.wall);
-  const bevel=classic?1:Math.min(z*.32,(depth-radius)/2);
+  // Uma única extrusão da silhueta, perfurada de ponta a ponta.
+  const classic=style==='classic',edge=s.border,plateZ=z;
+  const depth=2*(radius+s.wall);
+  const length=Math.max(16,width+5);
+  const across=(shape,len)=>own(own(own(shape.extrude(len)).rotate([0,90,0])).translate([-len/2,0,z/2]));
   const offset=(a,d)=>own(a.offset(d,'Round',2,48));
   const box=(w,h)=>own(C.square([w,h],true));
   const circle=(x,y,r)=>own(own(C.circle(r,48)).translate([x,y]));
@@ -212,15 +212,19 @@ export function buildPencil({CrossSection:C},{settings:s,paths},part){
    const angle=2*Math.PI*i/n;
    return [-radius*Math.sin(angle),radius*Math.cos(angle)];
   })],'NonZero'));
-  const stock=offset(box(z-2*bevel,depth-2*bevel),bevel);
-  const tube=own(own(stock.subtract(hole)).extrude(length));
-  let body=own(own(tube.rotate([0,90,0])).translate([-length/2,0,z/2]));
   const outer=a=>own(new C(a.toPolygons().filter(ring=>ring.reduce((sum,[x,y],i)=>{
    const [u,v]=ring[(i+1)%ring.length];
    return sum+x*v-y*u;
   },0)>0),'NonZero'));
   function outline(){
-   const base=outer(offset(outer(raised),edge));
+   const border=outer(offset(outer(raised),edge));
+   // Preserva o desenho em volta do texto e estende as curvas até além da parede do canal.
+   const scaleY=Math.max(1,(depth+2*edge+height*.25)/(height+2*edge));
+   const spread=own(border.scale([1,scaleY]));
+   const span=Math.max(10,width+2*edge);
+   const corner=Math.min(1.6,depth/5,span/6);
+   const core=offset(box(span-2*corner,depth-2*corner),corner);
+   const base=outer(own(own(core.add(border)).add(spread)));
    // Acentos, pontos e nomes compostos ganham pontes nas bordas mais próximas.
    const loops=own(base.simplify(.04)).toPolygons();
    if(loops.length>90)throw Error('Use uma fonte com menos detalhes.');
@@ -245,31 +249,36 @@ export function buildPencil({CrossSection:C},{settings:s,paths},part){
    }
    return outer(offset(offset(profile,.34),-.34));
   }
-  function panel(){
+  function footprint(){
    if(style==='outline')return outline();
    if(style==='capsule'){
-    const r=height/2+edge;
+    const r=Math.max(height,depth)/2+edge;
     // O trecho reto tem a largura da arte para não cortar as quinas das letras.
     return own(own(circle(-width/2,0,r).add(circle(width/2,0,r))).hull());
    }
-   const r=height*.31+edge,dy=height*.19;
-   let cloud=box(width,height);
+   const d=Math.max(height,depth*1.16);
+   const r=d*.31+edge,dy=d*.19;
+   let cloud=box(width,d);
    const steps=Math.max(1,Math.ceil(width/(r*1.18)));
    for(let j=0;j<=steps;j++)for(const sign of [-1,1])
     cloud=own(cloud.add(circle(width*(j/steps-.5),sign*dy,r)));
    return offset(offset(cloud,.45),-.45);
   }
-  if(!classic){
-   const face=own(panel().simplify(.012));
-   const plate=own(own(face.extrude(1.44)).translate([0,0,z-.04]));
-   body=own(body.add(plate));
+  let body;
+  if(classic){
+   const stock=offset(box(z-2,Math.max(depth,height+4)-2),1);
+   body=across(own(stock.subtract(hole)),length);
+  }else{
+   const shape=own(footprint().simplify(.012));
+   const {min,max}=shape.bounds();
+   const drill=across(hole,2*Math.max(Math.abs(min[0]),Math.abs(max[0]))+4);
+   body=own(own(shape.extrude(z)).subtract(drill));
   }
   const text=own(own(raised.extrude(s.relief+.04)).translate([0,0,plateZ-.04]));
   const mesh=part(own(own(body.add(text)).simplify(.0001)),'Etiqueta','etiqueta',own);
   mesh.plateZ=plateZ;
   mesh.layerZ=plateZ+s.relief;
   const warnings=[];
-  if(!classic)warnings.push('Verifique os suportes sob a placa e evite deixá-los dentro do furo.');
   if(height<s.size-.01)warnings.push('Altura do nome ajustada para '+height.toFixed(1).replace('.',',')+' mm para caber na etiqueta.');
   return {parts:[mesh],info:{bore,height,length:mesh.width,depth:mesh.depth,z},warnings};
  }finally{for(const item of owned.reverse())item.delete()}
@@ -309,9 +318,9 @@ function afPencilFields(h,tab,s,b,change,Select,Toggle){
      disabled:String(s.font).startsWith('local:')&&!afLocalFaces.has(s.font),value:s.text,placeholder:'Ex. João Pedro',onChange:e=>change('text')(e.target.value)})),
    h(afFontPicker,{value:s.font,change:change('font'),Select}),
    afShapes(h,s,change),
-   s.style!=='classic'&&b('border','Largura da borda',.8,4,.1),
+   s.style!=='classic'&&b('border','Borda do corpo',.8,4,.1),
    grid(b('size','Altura do nome',4,14,.5),b('relief','Relevo',.4,2,.1)),
-   hint(s.style==='classic'?'Ajuste o furo na aba Encaixe.':'A placa fica sobre o encaixe. Confira os suportes sob as bordas no fatiador.'),
+   hint(s.style==='classic'?'Ajuste o furo na aba Encaixe.':'O formato vai do fundo até o relevo. O corpo se alarga onde o furo precisa de mais parede.'),
    h('details',{className:'af-assembly'},h('summary',null,'Como imprimir e encaixar'),
     h('ol',null,h('li',null,'Meça o corpo do lápis ou da caneta com um paquímetro. Confira se a etiqueta passa pela ponta.'),
      h('li',null,'Imprima com as letras para cima. Confira a ponte sobre o furo no fatiador e evite suportes presos no canal.'),
