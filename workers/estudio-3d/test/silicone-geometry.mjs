@@ -171,6 +171,64 @@ function verifyPencils(lib,An){
  console.log('Etiquetas verificadas em 24 fontes, com 384 combinações de medidas e perfis e 72 de letras estilizadas.');
 }
 
+// Mede o topo de uma malha por interseção vertical, sem usar a prévia ou o tamanho declarado.
+function topAt({positions:p,indices:t},x,y){
+ let z=-Infinity;
+ for(let i=0;i<t.length;i+=3){
+  const a=t[i]*3,b=t[i+1]*3,c=t[i+2]*3;
+  const dx=x-p[a],dy=y-p[a+1],u=p[b]-p[a],v=p[b+1]-p[a+1],s=p[c]-p[a],r=p[c+1]-p[a+1];
+  const area=u*r-v*s;
+  if(Math.abs(area)<1e-9)continue;
+  const m=(dx*r-dy*s)/area,n=(u*dy-v*dx)/area;
+  if(m< -1e-6||n< -1e-6||m+n>1.000001)continue;
+  z=Math.max(z,p[a+2]*(1-m-n)+p[b+2]*m+p[c+2]*n);
+ }
+ return z;
+}
+
+function checkPair({parts:[plate,male,female],seated,info},base){
+ const {w,h,inner,outer,half,t,gap,guide,flange,rimZ,seatZ}=info;
+ const close=(a,b,eps=.005)=>assert.ok(Math.abs(a-b)<eps,a+' difere de '+b);
+ for(const mold of [male,female]){
+  close(mold.width,w+2*flange,.04);
+  // As duas referências centrais retiram parte da borda, sem entrar no encaixe.
+  assert.equal(topAt(mold,0,h/2+flange-.5),-Infinity);
+  assert.ok(topAt(mold,0,h/2+flange-2)>0);
+ }
+ close(female.height,rimZ);
+ close(male.height-base,info.crown);
+ assert.ok(seatZ+t<rimZ);
+ for(const k of [-1,1]){
+  close(topAt(female,k*(w/2+guide+.05),0),rimZ);
+  close(topAt(female,k*(w/2+guide-.05),0),seatZ);
+  close(topAt(female,0,k*(h/2+guide+.05)),rimZ);
+  close(topAt(female,0,k*(h/2+guide-.05)),base);
+  close(topAt(male,k*(w/2+guide+.05),0),base);
+  close(topAt(female,k*(w/2-.01),0),seatZ);
+ }
+ // Amostra pontos correspondentes na mesma direção radial com as abas encostadas.
+ for(let i=-12;i<=12;i++){
+  const sin=i/12*.99*half/inner;
+  const x=sin*inner,y=sin*outer;
+  const z=rimZ+base-topAt(male,x,0);
+  close(Math.hypot(x,base+outer-z),inner,.012);
+  // A zona de apoio plano nas pontas pode dar mais espaço à borda.
+  const q=topAt(female,y,0);
+  if(Math.abs(y)<info.land-.01){
+   close(Math.hypot(y,base+outer-q),outer,.012);
+   close(Math.hypot(y-x,z-q),t+gap,.012);
+  }else assert.ok(Math.hypot(y-x,z-q)>=t+gap-.012);
+ }
+ assert.equal(seated[0],female);
+ assert.notEqual(seated[1].positions,plate.positions);
+ for(let j=0;j<plate.positions.length;j+=3){
+  close(seated[1].positions[j],-plate.positions[j]);
+  close(seated[1].positions[j+1],plate.positions[j+1]);
+  close(seated[1].positions[j+2],seatZ+t-plate.positions[j+2]);
+ }
+}
+
+
 function verifyThermo(lib,An){
  const gen=(patch={})=>{
   const settings={...thermo.defaults,...patch};
@@ -179,7 +237,8 @@ function verifyThermo(lib,An){
  };
  for(const form of ['disc','rounded','oval'])for(const angle of [20,80,100]){
   for(const source of ['image','name'])for(const molds of [true,false]){
-   const {parts,mounted:[preview],info}=gen({form,angle,source,molds,hanging:angle!==20});
+   const result=gen({form,angle,source,molds,hanging:angle!==20});
+   const {parts,mounted:[preview],info}=result;
    assert.deepEqual(parts.map(p=>p.id),molds?['placa','convexo','concavo']:['placa']);
    for(const p of parts)verifyMesh(p);
    assert.equal(preview.id,'curvo');
@@ -188,18 +247,24 @@ function verifyThermo(lib,An){
    assert.ok(Math.abs(parts[0].height-info.t)<.001);
    assert.ok(Math.abs(info.r*angle*Math.PI/180-info.w)<.0001);
    assert.ok(Math.abs(info.outer-info.inner-info.t-info.gap)<.0001);
-   if(molds)for(const [index,rad] of [[1,info.inner],[2,info.outer]]){
-    const p=parts[index].positions;
-    for(let j=0;j<p.length;j+=3){
-     if(p[j+2]<.01)continue;
-     const z=index===1?p[j+2]-thermo.defaults.base+Math.sqrt(rad**2-info.half**2):
-      thermo.defaults.base+rad-p[j+2];
-     assert.ok(Math.abs(Math.hypot(p[j],z)-rad)<.002);
-    }
-   }
+   if(molds)checkPair(result,thermo.defaults.base);
+   else assert.equal(result.seated,undefined);
   }
+ }
+ for(const patch of [{flange:3.9},{guide:0},{flange:Infinity},{guide:.81}]){
+  assert.throws(()=>gen(patch),/borda/);
+ }
+ for(const patch of [
+  {form:'rounded',width:40,height:30,angle:100,thickness:2.4,base:3,guide:.2,flange:4,gap:1},
+  {form:'oval',width:140,height:120,angle:20,thickness:.8,cut:.2,base:8,guide:.8,flange:12,gap:.1},
+  {form:'disc',width:140,angle:100,base:5,guide:.45,flange:8},
+  {form:'rounded',angle:80,base:4,guide:undefined,flange:undefined}
+ ]){
+  const result=gen(patch);
+  for(const p of result.parts)verifyMesh(p);
+  checkPair(result,patch.base);
  }
  assert.throws(()=>gen({thickness:.8,cut:.6}),/fundo/);
  assert.throws(()=>gen({angle:200}),/medidas/);
- console.log('Enfeites, 36 configurações de placa, curvatura e ferramentas verificadas.');
+ console.log('Enfeites, 40 configurações de placa, encaixe, curso e ferramentas verificadas.');
 }

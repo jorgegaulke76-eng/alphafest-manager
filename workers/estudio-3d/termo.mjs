@@ -2,9 +2,9 @@
 export const thermo={
  id:'termomoldagem',title:'Enfeite termomoldado',
  description:'Personalize a placa, veja a curvatura e prepare o par de moldes para impressão.',
- parts:[{id:'placa',name:'Placa plana'},{id:'convexo',name:'Molde convexo'},{id:'concavo',name:'Molde côncavo'}],
+ parts:[{id:'placa',name:'Placa plana'},{id:'convexo',name:'Macho convexo'},{id:'concavo',name:'Fêmea côncava'}],
  defaults:{source:'name',font:'Pacifico',text:'Laura',form:'rounded',width:70,height:42,thickness:1.4,cut:.5,
-  angle:80,hanging:true,hole:4,molds:true,gap:.3,base:4,mirror:false,stroke:0,smoothing:.04}
+  angle:80,hanging:true,hole:4,molds:true,gap:.3,base:4,flange:6,guide:.3,mirror:false,stroke:0,smoothing:.04}
 };
 
 export function buildThermo({CrossSection:C},{settings:s,paths},part){
@@ -19,8 +19,9 @@ export function buildThermo({CrossSection:C},{settings:s,paths},part){
  if(!paths?.length)fail('Confira o nome ou envie uma imagem com áreas preenchidas.');
  const w=s.width,h=s.form==='disc'?w:s.height,t=s.thickness,a=s.angle*Math.PI/360,r=w/(2*a);
  const inner=r-(t+s.gap)/2,outer=r+(t+s.gap)/2;
- const half=outer*Math.sin(a)+1.5;
- if(half>=inner*.98)fail('Diminua a curvatura ou aumente a largura para acomodar os moldes.');
+ const {flange=6,guide=.3}=s;
+ if(s.molds&&(!Number.isFinite(flange)||flange<4||flange>12||!Number.isFinite(guide)||guide<.2||guide>.8))
+  fail('Confira a borda do macho e a folga lateral da fêmea.');
  const offset=(region,d)=>own(region.offset(d,'Round',2,48));
  const rect=(x,y)=>own(C.square([x,y],true));
  const disk=r=>own(C.circle(r,112));
@@ -33,6 +34,7 @@ export function buildThermo({CrossSection:C},{settings:s,paths},part){
  try{
   const corner=Math.min(10,w*.2,h*.22);
   let blank=s.form==='rounded'?offset(rect(w-2*corner,h-2*corner),corner):own(disk(1).scale([w/2,h/2]));
+  const perimeter=blank;
   const gapTop=s.hanging?s.hole+4:0;
   if(s.hanging){
    const hole=own(disk(s.hole/2).translate([0,h/2-s.hole/2-2.5]));
@@ -58,19 +60,61 @@ export function buildThermo({CrossSection:C},{settings:s,paths},part){
   if(!own(logo.subtract(offset(blank,-.65))).isEmpty())fail('Falta margem para a gravação. Use uma placa maior.');
   const engraving=own(extrude(logo,s.cut+.1).translate([0,0,t-s.cut]));
   const plate=mesh(own(extrude(blank,t).subtract(engraving)),'Placa plana','placa',0x16aac6);
-  const parts=[plate],steps=96;
-  // Ambos os perfis ficam apoiados na mesa. Para usar, vire o côncavo sobre o convexo.
-  function mold(male){
-   const R=male?inner:outer,side=Math.sqrt(R*R-half*half),points=[[-half,0],[half,0]];
-   for(let j=0;j<=steps;j++){
-    const x=half*(1-2*j/steps),y=Math.sqrt(R*R-x*x);
-    points.push([x,s.base+(male?y-side:R-y)]);
+  const parts=[plate];
+  // Os planos externos do macho e da fêmea coincidem no fim do curso.
+  // A profundidade do berço não é a folga radial nem a folga lateral da placa.
+  const sag=(R,x)=>R-Math.sqrt(R*R-x*x);
+  const half=inner*Math.sin(a);
+  // Patamares laterais para apoiar a placa ainda plana sem invadir o arco do macho.
+  const land=Math.max(half,Math.min(w/2-.7,outer*Math.sin(a)+.3));
+  const seatZ=s.base+sag(outer,land),recess=t+s.gap+1,rimZ=seatZ+recess;
+  const crown=rimZ-s.base-t-s.gap;
+  let seated;
+  if(s.molds){
+   const border=d=>s.form==='rounded'?offset(rect(w-2*corner,h-2*corner),corner+d):
+    own(offset(perimeter,d).simplify(.002));
+   const outside=border(flange),socket=border(guide);
+   let rim=outside;
+   // Duas marcas no mesmo eixo das duas peças, visíveis com os moldes fechados.
+   for(const dir of [-1,1]){
+    const groove=own(disk(1.7).translate([0,dir*(h/2+flange+.5)]));
+    rim=own(rim.subtract(groove));
    }
-   const block=extrude(own(new C([points],'NonZero')),h+6);
-   const centered=own(own(block.rotate([90,0,0])).translate([0,(h+6)/2,0]));
-   return mesh(centered,male?'Molde convexo':'Molde côncavo',male?'convexo':'concavo',male?0x3386de:0xf69638);
+   const W=w/2+flange+1,D=h+2*flange+2;
+   // Varre o perfil XZ em Y e recorta pela silhueta XY.
+   function sweep(points){
+    const body=extrude(own(new C([points],'NonZero')),D);
+    return own(own(body.rotate([90,0,0])).translate([0,D/2,0]));
+   }
+   function arc(R,x,fn){
+    const steps=128;
+    return Array.from({length:steps+1},(_,j)=>{
+     const xx=x*(1-2*j/steps);
+     return [xx,fn(sag(R,xx))];
+    });
+   }
+   // A aba plana roda todo o macho. A face segue a projeção da placa dobrada.
+   const face=own(new C(perimeter.toPolygons().map(line=>
+    line.map(([x,y])=>[inner*Math.sin(x/r),y])),'NonZero'));
+   const dx=half+.04;
+   const maleProfile=sweep([[-dx,s.base/2],[dx,s.base/2],...arc(inner,dx,d=>s.base+crown-d)]);
+   const punch=own(maleProfile.intersect(extrude(face,s.base+crown+1)));
+   const male=own(extrude(rim,s.base).add(punch));
+   // Subtração pelo contorno externo completo, sem criar um pino no furo do enfeite.
+   const voidProfile=sweep([[-W,rimZ+1],[-W,seatZ],
+    ...arc(outer,land,d=>s.base+d).reverse(),[W,seatZ],[W,rimZ+1]]);
+   const pocket=own(voidProfile.intersect(extrude(socket,rimZ+2)));
+   const female=own(extrude(rim,rimZ).subtract(pocket));
+   parts.push(mesh(male,'Macho convexo','convexo',0x3386de),mesh(female,'Fêmea côncava','concavo',0xf69638));
+   // Gire a placa em torno de Y. A gravação fica para fora, voltada para a fêmea.
+   const placed=plate.positions.slice();
+   for(let i=0;i<placed.length;i+=3){
+    placed[i]=-placed[i];
+    placed[i+2]=seatZ+t-placed[i+2];
+   }
+   plate.moldMaterial='PETG';
+   seated=[parts[2],{...plate,positions:placed,height:seatZ+t}];
   }
-  if(s.molds)parts.push(mold(true),mold(false));
   if(parts.reduce((n,p)=>n+p.indices.length,0)>360000)fail('Simplifique os detalhes da arte para exportar.');
   // Apenas a prévia recebe a dobra. Recortamos os triângulos em faixas para que
   // diagonais longas e a gravação acompanhem exatamente o mesmo arco.
@@ -115,7 +159,8 @@ export function buildThermo({CrossSection:C},{settings:s,paths},part){
   const curved={id:'curvo',label:'Enfeite curvo',width:span,depth:h,height:rise,
    positions:Float32Array.from(vertices),indices:Uint32Array.from({length:vertices.length/3},(_,i)=>i),
    thermal:Uint8Array.from(shades),layerZ:t,tint:plate.tint};
-  return {parts,mounted:[curved],warnings:[],info:{w,h,span,rise,r,inner,outer,half,gap:s.gap,t}};
+  return {parts,mounted:[curved],seated,warnings:[],info:{w,h,span,rise,r,inner,outer,half,gap:s.gap,t,
+   land,flange,guide,recess,rimZ,seatZ,crown}};
  }finally{for(const item of all.reverse())item.delete()}
 }
 
@@ -158,31 +203,51 @@ function afThermoFields(h,tab,s,b,change,Select,Toggle,art){
    grid(b('thickness','Espessura',.8,2.4,.1),b('cut','Gravação',.2,1,.1)),
    hint('A gravação é em baixo-relevo. Deixe pelo menos 0,6 mm no fundo da placa.'),
    toggle('Gerar o par de moldes','molds'),
-   s.molds&&grid(b('gap','Folga total',.1,1,.1),b('base','Base dos moldes',3,8,.5)),
-   s.molds&&hint('A distância entre as faces dos moldes inclui a espessura da placa e a folga total.'),
+   s.molds&&h('p',{className:'af-petg'},h('strong',null,'Moldes em PETG, no mínimo. PLA proibido. '),
+    'Confira a resistência térmica do filamento sob pressão. O PETG também pode deformar com o calor.'),
+   s.molds&&grid(b('gap','Folga entre faces',.1,1,.1),b('base','Base dos moldes',3,8,.5)),
+   s.molds&&grid(b('flange','Borda do macho',4,12,.5),b('guide','Folga por lado',.2,.8,.05)),
+   s.molds&&hint('A borda serve de pega e bate na fêmea ao fechar. A folga por lado regula o encaixe da placa plana. A folga entre faces se soma à espessura da placa.'),
    h('details',{className:'af-assembly',open:true},h('summary',null,'Como montar e testar'),
-    h('ol',null,h('li',null,'Imprima a placa plana com a gravação para cima. Imprima os moldes com as bases planas apoiadas na mesa.'),
-     h('li',null,'Use moldes que resistam à temperatura de conformação da placa. Faça uma prova pequena e siga as instruções do filamento.'),
-     h('li',null,'Com proteção térmica e ventilação, aqueça apenas a placa. Centralize sobre o convexo, com a gravação para fora.'),
-     h('li',null,'Vire o côncavo por cima e alinhe os moldes. Pressione aos poucos, sem forçar. Espere esfriar antes de soltar.')))));
+    h('ol',null,h('li',null,'Imprima a placa com a gravação para cima. Apoie as bases planas dos moldes na mesa.'),
+     h('li',null,'Teste o encaixe a frio. A placa deve entrar sem forçar. Use as marcas centrais para alinhar o furo, principalmente no formato redondo.'),
+     h('li',null,'Com proteção térmica e ventilação, aqueça apenas a placa conforme as instruções do fabricante. Encaixe-a na fêmea com a gravação para baixo.'),
+     h('li',null,'Vire o macho sobre a placa e alinhe as marcas das bordas. Mantenha os dedos fora da área de fechamento. Pressione aos poucos, sem forçar. Espere esfriar antes de soltar.')))));
 }
 
-function afThermoInfo(h,result,view){
- const {w,h:height,span,rise,t,gap}=result.info;
- const fmt=n=>n.toFixed(1).replace('.',',');
+function afThermoInfo(h,result,view,canExport,approved,setApproved){
+ const {w,h:height,span,rise,t,gap,flange,guide,recess}=result.info;
+ const fmt=n=>Number(n.toFixed(2)).toString().replace('.',',');
  const dims=(...ns)=>ns.map(fmt).join(' × ')+' mm';
  const stats=(a,b)=>h('div',null,h('small',null,a),h('strong',null,b));
  const pair=result.parts.length===3;
  const bedWidth=result.parts.reduce((sum,p)=>sum+p.width,0)+(pair?24:0);
  const bedDepth=Math.max(...result.parts.map(p=>p.depth));
+ const seat=['assento','convexo','concavo'].includes(view);
+ const help={assento:'Placa no rebaixo da fêmea, com a gravação para baixo. Alinhe o furo, se houver, com a marca na borda.',
+  concavo:'O rebaixo mantém a placa no esquadro. Teste o encaixe a frio antes de aquecer.',
+  convexo:'Segure o macho pela borda. Vire a face curva para baixo e alinhe as marcas com as da fêmea.',
+  montada:'Curva simulada. Faça uma prova com o material escolhido.'};
  return h('div',{className:'af-si-info af-mini-info',role:'status'},
   h('div',{className:'af-si-summary'},stats('Placa plana',dims(w,height,t)),
-   stats('Largura após a dobra',dims(span)),stats('Profundidade',dims(rise)),pair&&stats('Vão entre moldes',dims(t+gap))),
-  h('p',null,view==='montada'?'Curva simulada. O resultado depende do material e do resfriamento. ':
-   'Confira a orientação e a área de impressão no fatiador. ',pair?'Placa e moldes no 3MF. Área ocupada de '+dims(bedWidth,bedDepth)+'. Reorganize as peças no fatiador se necessário.':'Arquivo somente com a placa plana.'));
+   ...(seat?[stats('Borda do macho',dims(flange)),stats('Folga por lado',dims(guide)),stats('Rebaixo',dims(recess))]:
+   [stats('Largura após a dobra',dims(span)),stats('Profundidade',dims(rise)),pair&&stats('Vão entre moldes',dims(t+gap))])),
+  h('p',null,help[view]||(pair?'Área do conjunto no 3MF de '+dims(bedWidth,bedDepth)+'. Reorganize no fatiador se necessário.':'O arquivo inclui somente a placa plana.')),
+  pair&&h('div',{className:'af-petg'},
+   h('strong',null,'PLA proibido nos moldes. PETG é o mínimo. '),
+   canExport?'Confirme para baixar os moldes e confira o filamento no fatiador.':'Verifique a resistência ao calor sob pressão.',
+   canExport&&h('label',null,h('input',{type:'checkbox',checked:approved===result.info,
+    onChange:event=>setApproved(event.target.checked?result.info:null)}),
+    'Usarei PETG ou material de maior resistência térmica, adequado à temperatura de trabalho.')));
 }
 
 const thermoCSS=String.raw`
+.af-petg{padding:10px 12px;border:1px solid #ffd699;border-radius:9px;background:#fff8e9;color:#774009;font-size:13px;line-height:1.48;margin:9px 0 0}
+.af-si-fields .af-petg{margin:0;color:#774009}
+.af-petg label{display:flex;align-items:flex-start;gap:9px;margin-top:6px;font-weight:600;cursor:pointer}
+.af-petg input{flex:0 0 auto;width:17px;height:17px;accent-color:#0766aa;margin:1px 0 0}
+.preview-panel:has(.af-petg) .download-menu button:disabled{color:#768293;cursor:not-allowed;background:#f4f6f9}
+.preview-panel:has(.af-petg) .preview-tabs{flex-wrap:wrap}
 .af-thermo-header{padding:13px 14px;background:#fff;border-bottom:1px solid #dce9f8}
 .af-thermo-header .af-si-options{grid-template-columns:1fr 1fr}
 .af-products button{padding:10px 8px;font-size:13px}
@@ -209,11 +274,26 @@ export function thermoStudio(src){
   ['!(o.id==="etiqueta-lapis")&&w.createElement("div",{className:"fields","data-section":"imagem"','!'+isName+'&&!(o.id==="etiqueta-lapis")&&w.createElement("div",{className:"fields","data-section":"imagem"'],
   ['label:o.id==="miniatura-relevo"?"Espelhar a arte"', 'label:('+is+'||o.id==="miniatura-relevo")?"Espelhar a arte"'],
   ['help:o.id==="miniatura-relevo"?"Inverte o desenho na horizontal."', 'help:('+is+'||o.id==="miniatura-relevo")?"Inverte o desenho na horizontal."'],
-  ['[z,P]=Qt.useState(o.id==="miniatura-relevo"','[z,P]=Qt.useState(('+is+'||o.id==="miniatura-relevo")'],
+  ['[z,P]=Qt.useState(o.id==="miniatura-relevo"',
+   '[afApproved,afConfirm]=Qt.useState(null),afBlocked='+is+'&&u?.parts?.length===3&&afApproved!==u.info,[z,P]=Qt.useState(('+is+'||o.id==="miniatura-relevo")'],
+  ['function L(j=null){if(!te||!E)return;', 'function L(j=null){if(!te||!E||(afBlocked&&j!=="placa"))return;'],
+  ['type:"button",onClick:()=>L()','type:"button",disabled:afBlocked,onClick:()=>L()'],
+  ['type:"button",onClick:()=>L(j.id)','type:"button",disabled:afBlocked&&j.id!=="placa",onClick:()=>L(j.id)'],
+  ['const gt=YC(g||e.name);','const gt=YC(g||e.name),afFileId=id=>'+is+'&&id!=="placa"?id+"-petg":id;'],
+  ['gt+"-"+j+".stl"','gt+"-"+afFileId(j)+".stl"'],
+  ...(src.includes('gt+"-"+zt.id+".stl"')?[['gt+"-"+zt.id+".stl"','gt+"-"+afFileId(zt.id)+".stl"']]:[]),
+  ...(src.includes('afDownload3mf(')?[
+   ['filename,inks:parts[0]?.inks','filename,moldMaterial:parts[0]?.moldMaterial,inks:parts[0]?.inks'],
+   ['type:"button",onClick:()=>{$(false);afDownload3mf(u.parts)}',
+    'type:"button",disabled:afBlocked,onClick:()=>{if(!afBlocked){$(false);afDownload3mf(u.parts)}}']]:[]),
+  ['Tt=z==="montada"&&u?.mounted?', 'Tt=z==="assento"&&u?.seated?"assento":z==="montada"&&u?.mounted?'],
+  ['Tt==="montada"?u.mounted:', 'Tt==="assento"?u.seated:Tt==="montada"?u.mounted:'],
+  ['if(e==="montada")return o.map(', 'if(e==="montada"||e==="assento")return o.map('],
+  ['label:gt,value:r[j],min:ct','label:gt,value:r[j]??('+is+'?afThermo.defaults[j]:r[j]),min:ct'],
   ['_t?z:"kit",Mt=', '_t?z:o.id==="termomoldagem"&&u?.parts?.length===1?"placa":"kit",Mt='],
-  ['be=o.id==="etiqueta-lapis"?[]:', 'be='+is+'?[["montada","Curva"],["placa","Plana"],...(u?.parts.length===3?[["convexo","Convexo"],["concavo","Côncavo"],["kit","Conjunto"]]:[])]:o.id==="etiqueta-lapis"?[]:'],
-  ['o.id==="etiqueta-lapis"?"Etiqueta para lápis e caneta"',is+'?(Tt==="montada"?"Enfeite curvado":"Peças para impressão"):o.id==="etiqueta-lapis"?"Etiqueta para lápis e caneta"'],
-  ['te&&o.id==="etiqueta-lapis"&&afPencilInfo','te&&'+is+'&&afThermoInfo(w.createElement,u,Tt),te&&o.id==="etiqueta-lapis"&&afPencilInfo'],
+  ['be=o.id==="etiqueta-lapis"?[]:', 'be='+is+'?[["montada","Curva"],["placa","Plana"],...(u?.parts.length===3?[["convexo","Macho"],["concavo","Fêmea"],["assento","Encaixe"],["kit","Conjunto"]]:[])]:o.id==="etiqueta-lapis"?[]:'],
+  ['o.id==="etiqueta-lapis"?"Etiqueta para lápis e caneta"',is+'?(Tt==="montada"?"Enfeite curvado":Tt==="assento"?"Placa na fêmea":"Peças para impressão"):o.id==="etiqueta-lapis"?"Etiqueta para lápis e caneta"'],
+  ['te&&o.id==="etiqueta-lapis"&&afPencilInfo','te&&'+is+'&&afThermoInfo(w.createElement,u,Tt,E,afApproved,afConfirm),te&&o.id==="etiqueta-lapis"&&afPencilInfo'],
   ['afProducts(w.createElement,o.id,afChoose,d||O)', 'w.createElement("style",null,'+JSON.stringify(thermoCSS)+'),afProducts(w.createElement,o.id,afChoose,d||O)'],
   ['afShade=function shade(mesh,k){','afShade=function shade(mesh,k){if(mesh.thermal)return mesh.thermal[k/3] ? .12 : 1;']
  ];
