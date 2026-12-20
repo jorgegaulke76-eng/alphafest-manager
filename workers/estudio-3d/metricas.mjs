@@ -39,8 +39,24 @@ async function hash(value){
  return Array.from(new Uint8Array(bytes),b=>b.toString(16).padStart(2,'0')).join('');
 }
 export async function cleanMetrics(db){
- await Promise.all(['studio_traffic_events','studio_metrics_links'].map(t=>
+ await Promise.all(['studio_traffic_events','studio_metrics_links','studio_internal_events'].map(t=>
    db.prepare("DELETE FROM "+t+" WHERE at_s<unixepoch()-31*86400").bind().run()));
+}
+// O grupo vem da sessão da requisição. Um plano vitalício, por si só, não indica teste.
+async function internalGroup(req,db){
+ const session=(req.headers.get('Cookie')||'').match(/(?:^|;\s*)afstudio_session=([a-f0-9]{64})(?:;|$)/);
+ if(!session)return null;
+ const row=await db.prepare(`SELECT CASE
+  WHEN EXISTS(SELECT 1 FROM studio_admins a WHERE a.user_id=s.user_id) THEN 'admin'
+  WHEN EXISTS(SELECT 1 FROM studio_mp_checkout_intents i
+    JOIN studio_mp_paid_periods p ON p.reference=i.reference
+    WHERE i.user_id=s.user_id AND i.application_id='3748340846476421'
+      AND i.seller_id='188552618' AND i.plan='weekly'
+      AND i.created_at=1797619963 AND p.starts_at=1797620128) THEN 'test'
+  END AS segment
+  FROM studio_sessions s WHERE s.session_hash=? AND s.expires_at>unixepoch() LIMIT 1`)
+  .bind(await hash(session[1])).first();
+ return row?.segment;
 }
 export async function traffic(req,env,params,ctx){
  const reply=status=>new Response(null,{status,headers:{'Cache-Control':'no-store'}});
@@ -49,12 +65,19 @@ export async function traffic(req,env,params,ctx){
  if(!channels.includes(source)||!uuid.test(event)||!['open','engaged','generated'].includes(kind)
     ||(kind==='generated'?!uuid.test(project):project!==null))return reply(400);
  const db=env.STUDIO_DB;
- const v=await hash(visitor),p=project?await hash(visitor+project):null;
- // Somente o navegador que abriu a página pode registrar atividade. Limite por janela móvel.
- await db.prepare(`INSERT OR IGNORE INTO studio_traffic_events(event_id,visitor,source,kind,project_key)
-  SELECT ?,?,?,?,? WHERE (SELECT count(*) FROM studio_traffic_events WHERE visitor=? AND at_s>unixepoch()-86400)<500
-  AND (?='open' OR EXISTS(SELECT 1 FROM studio_traffic_events WHERE visitor=? AND kind='open' AND at_s>unixepoch()-86400))`)
-  .bind(event,v,source,kind,p,v,kind,v).run();
+ const segment=await internalGroup(req,db);
+ const table=segment?'studio_internal_events':'studio_traffic_events';
+ const other=segment?'studio_traffic_events':'studio_internal_events';
+ const v=await hash(visitor),internal=await hash('internal:'+visitor);
+ const p=project?await hash((segment?'internal:':'')+visitor+project):null;
+ // O limite e a abertura valem mesmo quando há login ou saída com o editor aberto.
+ await db.prepare(`INSERT OR IGNORE INTO ${table}(event_id,visitor,source,kind,project_key)
+  SELECT ?1,?2,?3,?4,?5 WHERE NOT EXISTS(SELECT 1 FROM ${other} WHERE event_id=?1)
+  AND (SELECT count(*) FROM studio_traffic_events WHERE visitor=?6 AND at_s>unixepoch()-86400)
+    + (SELECT count(*) FROM studio_internal_events WHERE visitor=?7 AND at_s>unixepoch()-86400)<500
+  AND (?4='open' OR EXISTS(SELECT 1 FROM studio_traffic_events WHERE visitor=?6 AND kind='open' AND at_s>unixepoch()-86400)
+    OR EXISTS(SELECT 1 FROM studio_internal_events WHERE visitor=?7 AND kind='open' AND at_s>unixepoch()-86400))`)
+  .bind(event,segment?internal:v,segment||source,kind,p,v,internal).run();
  if(kind==='open'&&ctx)ctx.waitUntil(cleanMetrics(db).catch(()=>{}));
  return reply(204);
 }

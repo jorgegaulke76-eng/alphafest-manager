@@ -438,9 +438,12 @@ function afZip(entries){
 }
 const AF_3MF_CONTENT_TYPES='<?xml version="1.0" encoding="UTF-8"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="model" ContentType="application/vnd.ms-package.3dmanufacturing-3dmodel+xml"/></Types>';
 const AF_3MF_RELATIONSHIPS='<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="model" Type="http://schemas.microsoft.com/3dmanufacturing/2013/01/3dmodel" Target="/3D/3dmodel.model"/></Relationships>';
-function afMiniatureInks(inks,count){
+function afModelInks(inks,count){
  const hex=c=>typeof c==='string'&&c.length===7&&/^#[a-f0-9]{6}$/i.test(c);
- return inks&&hex(inks.plate)&&hex(inks.relief)&&Number.isFinite(inks.split)&&inks.split>=1.6&&inks.split<=6&&
+ const split=inks?.split;
+ // Placa de miniatura de 1,6 a 6 mm ou corpo de etiqueta de 6,4 a 29 mm.
+ const validHeight=Number.isFinite(split)&&((split>=1.6&&split<=6)||(count===1&&split>=6.4&&split<=29));
+ return validHeight&&hex(inks.plate)&&hex(inks.relief)&&
   ((count===1&&inks.base===undefined)||(count===2&&hex(inks.base)));
 }
 function afMesh3mf(parts,inks){
@@ -497,7 +500,7 @@ async function afExportFile(req,env){
  let data;try{data=await afReadBounded(req,AF_MAX_EXPORT_BODY)}catch(e){return afApiError(e?.message==='too_large'?'Arquivo muito grande':'Dados inválidos',e?.message==='too_large'?413:400)}
  if(scoped){
   const project=data?.project;
-  if(typeof project?.id!=='string'||project.id.length!==36||!['cortador-carimbo','ejetor-brigadeiro','forma-silicone','miniatura-relevo'].includes(project.generator)||
+  if(typeof project?.id!=='string'||project.id.length!==36||!['cortador-carimbo','ejetor-brigadeiro','forma-silicone','miniatura-relevo','etiqueta-lapis'].includes(project.generator)||
      !Array.isArray(project.paths)||!project.paths.length||typeof project.example!=='boolean')return afApiError('Abra o projeto contratado.',403);
   const hash=await digest(JSON.stringify([project.generator,project.paths,project.example]));
   const allowed=await env.STUDIO_DB.prepare('SELECT 1 FROM studio_mp_project_access WHERE user_id=? AND project_id=? AND artwork_hash=?').bind(u.id,project.id,hash).first();
@@ -507,7 +510,7 @@ async function afExportFile(req,env){
  if(typeof kind!=='string'||!Object.hasOwn(AF_EXPORT_TYPES,kind)||!Array.isArray(parts)||parts.length<1||parts.length>8||(kind==='stl'&&parts.length!==1))return afApiError('Modelo inválido',400);
  const filename=String(data?.filename||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
  if(filename.length>100||!(/^[a-z0-9][a-z0-9._-]*\.(?:stl|zip|3mf)$/.test(filename))||!filename.endsWith('.'+kind))return afApiError('Nome de arquivo inválido',400);
- if(kind==='3mf'&&data.inks!==undefined&&!afMiniatureInks(data.inks,parts.length))return afApiError('Cores da miniatura inválidas',400);
+ if(kind==='3mf'&&data.inks!==undefined&&!afModelInks(data.inks,parts.length))return afApiError('Cores do modelo inválidas',400);
  let triangles=0,vertices=0;
  for(const part of parts){
   if(!part||!Array.isArray(part.positions)||!Array.isArray(part.indices)||part.positions.length<9||part.positions.length%3||part.indices.length<3||part.indices.length%3||part.positions.length>360000)return afApiError('Geometria inválida',400);

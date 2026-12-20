@@ -5,6 +5,8 @@ import {join} from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {studioModelWorker} from '../ejetor.mjs';
 import {miniature,rocket} from '../miniatura.mjs';
+import {glyphs} from '../fontes.mjs';
+import {pencil,afNameArt} from '../lapis.mjs';
 import {heart,silicone} from '../silicone.mjs';
 
 // Teste opcional com os dois ativos originais e confiáveis do próprio Estúdio.
@@ -47,6 +49,7 @@ async function run(modelPath,wasmPath){
   }
   assert.throws(()=>generate(marks,{mode:'positiva',withBase:false}),/separadas/);
   assert.throws(()=>generate(heart(),{size:180,cols:2}),/300 mm/);
+  verifyPencils(lib,An);
   verifyMiniatures(lib,An,[rocket(),hollow,marks]);
   console.log('Formas, cavidades, volume e matrizes verificados.');
  }finally{await rm(dir,{recursive:true,force:true})}
@@ -116,3 +119,35 @@ function verifyMesh({positions:v,indices:t}){
 }
 
 if(process.argv[2]&&process.argv[3])await run(process.argv[2],process.argv[3]);
+
+function verifyPencils(lib,An){
+ const shapes=new Set();
+ const generate=settings=>An[pencil.id](lib,{settings,...afNameArt(settings)});
+ for(const font of Object.keys(glyphs)){
+  const s={...pencil.defaults,font,text:'João & Lívia'};
+  shapes.add(JSON.stringify(afNameArt(s).paths));
+  for(const [diameter,clearance,profile] of [[4,0,'round'],[7,.2,'hex'],[10.5,.3,'round'],[22,1,'hex']]){
+   const {parts:[mesh],info}=generate({...s,diameter,clearance,profile});
+   verifyMesh(mesh);
+   assert.equal(mesh.id,'etiqueta');
+   const {positions:v,indices:t}=mesh;
+   assert.ok(Math.abs(mesh.height-(diameter+clearance+2*s.wall+s.relief))<.001);
+   // Distância do eixo longitudinal a cada segmento projetado no plano YZ.
+   // As duas aberturas devem ter a medida pedida e o canal deve ser passante.
+   const minima=[Infinity,Infinity,Infinity];
+   for(let i=0;i<t.length;i++){
+    const a=3*t[i],b=3*t[i%3===2?i-2:i+1];
+    const x=v[a+1],y=v[a+2]-info.z/2,dx=v[b+1]-v[a+1],dy=v[b+2]-v[a+2];
+    const f=Math.min(1,Math.max(0,-(x*dx+y*dy)/(dx*dx+dy*dy||1)));
+    const k=v[a]!==v[b]?2:v[a]<0?0:1;
+    minima[k]=Math.min(minima[k],Math.hypot(x+f*dx,y+f*dy));
+   }
+   for(const m of minima)assert.ok(Math.abs(2*m-diameter-clearance)<.001,font+' '+profile+' '+m);
+  }
+ }
+ assert.equal(shapes.size,11);
+ for(const patch of [{text:''},{text:'💥'},{clearance:-1},{diameter:0},{diameter:23},{profile:'triangle'}]){
+  assert.throws(()=>generate({...pencil.defaults,...patch}));
+ }
+ console.log('Etiquetas verificadas em 11 fontes, com 44 combinações de medidas e perfis.');
+}

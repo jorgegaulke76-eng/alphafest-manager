@@ -175,10 +175,11 @@ function miniatureFields(h,tab,s,b,change,Select,Toggle){
    h('input',{type:'color',value:color,'aria-label':aria,onChange:e=>change(key)(e.target.value)}),
    h('span',null,title),h('code',null,color.toUpperCase()));
  };
+ const keys=s.stand?afColorKeys:afColorKeys.slice(0,2);
  const preset=(name,colors)=>h('button',{type:'button',title:name,'aria-label':'Paleta '+name,
-  'aria-pressed':afColorKeys.every((k,i)=>afMiniHex(s,k)===colors[i]),
-  onClick:()=>afColorKeys.forEach((k,i)=>change(k)(colors[i]))},
-  h('span',null,...colors.map(c=>h('i',{key:c,style:{backgroundColor:c}}))),name);
+  'aria-pressed':keys.every((k,i)=>afMiniHex(s,k)===colors[i]),
+  onClick:()=>keys.forEach((k,i)=>change(k)(colors[i]))},
+  h('span',null,...colors.slice(0,keys.length).map(c=>h('i',{key:c,style:{backgroundColor:c}}))),name);
  if(tab==='cores')return section('cores',
   h('strong',null,'Escolha as cores'),
   swatch('plateColor','Placa','Cor da placa'),swatch('reliefColor','Relevo','Cor do relevo'),
@@ -240,7 +241,7 @@ function miniHex(s,key){
 }
 
 function colorMiniature(result,s){
- if(result?.parts?.[0]?.id!=='miniatura')return result;
+ if(!['miniatura','etiqueta'].includes(result?.parts?.[0]?.id))return result;
  const [plate,relief,base]=afColorKeys.map(k=>afMiniHex(s,k));
  const bytes=c=>[1,3,5].map(i=>parseInt(c.slice(i,i+2),16));
  const linear=c=>bytes(c).map(n=>n<=10?n/3294.6:((n/255+.055)/1.055)**2.4);

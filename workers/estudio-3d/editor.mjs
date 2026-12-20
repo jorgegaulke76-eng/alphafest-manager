@@ -1,3 +1,4 @@
+import {glyphs,notices} from './fontes.mjs';
 import {studioModelWorker,studioProducts} from './ejetor.mjs';
 import {browserRequest,channel,identify} from './metricas.mjs';
 import {header,headerStyle,PLANS} from './navegacao.mjs';
@@ -128,7 +129,12 @@ export default {
     if(request.method==='GET'&&pathname==='/estudio-3d/buscar/')return searchSite(request);
     if(request.method==='GET'&&['/estudio-3d/planos','/estudio-3d/planos/'].includes(pathname))
       return Response.redirect(new URL(PLANS,request.url),302);
-    if(['/estudio-3d/modelos-ejetor-v1.js','/estudio-3d/modelos-estudio-v2.js','/estudio-3d/modelos-estudio-v3.js','/estudio-3d/modelos-estudio-v4.js'].includes(pathname)&&request.method==='GET'){
+    if(request.method==='GET'&&pathname==='/estudio-3d/fontes-lapis.txt')
+      return new Response(notices,{headers:{'content-type':'text/plain; charset=utf-8','cache-control':'public, max-age=86400'}});
+    if(request.method==='GET'&&pathname==='/estudio-3d/fontes-lapis-v1.js')
+      return new Response('export const glyphs='+JSON.stringify(glyphs)+';\n/* '+notices.replaceAll('*/','* /')+' */',{
+        headers:{'content-type':'application/javascript; charset=utf-8','cache-control':'public, max-age=604800','x-content-type-options':'nosniff'}});
+    if(['/estudio-3d/modelos-ejetor-v1.js','/estudio-3d/modelos-estudio-v2.js','/estudio-3d/modelos-estudio-v3.js','/estudio-3d/modelos-estudio-v4.js','/estudio-3d/modelos-estudio-v5.js'].includes(pathname)&&request.method==='GET'){
       const asset=await env.ASSETS.fetch(new Request(new URL('/assets/estudio-3d/model-worker-WywWKGfq.js',request.url)));
       if(!asset.ok)return new Response('Modelo indisponível',{status:503});
       const code=await asset.text();
@@ -196,7 +202,7 @@ export default {
       const page=original.status===404 ? await env.ASSETS.fetch(request) : original;
       const isLanding=pathname==='/estudio-3d'||pathname==='/estudio-3d/';
       const serverPilot=new URL(request.url).searchParams.get('af_export')==='server'&&(await studioCanExport(request,env));
-      const moduleLink=serverPilot?'/estudio-3d/editor-BCrS_WZV.js?af_export=server&access=20261219miniatura-pilot':'/estudio-3d/editor-BCrS_WZV.js?access=20261219miniatura';
+      const moduleLink=serverPilot?'/estudio-3d/editor-BCrS_WZV.js?af_export=server&access=20261220lapis-pilot':'/estudio-3d/editor-BCrS_WZV.js?access=20261220lapis';
       if(!isLanding||request.method!=='GET'||!page.ok||
         !page.headers.get('content-type')?.includes('text/html')) return page;
       if(ctx&&browserRequest(request)){
@@ -232,7 +238,7 @@ export default {
       return new HTMLRewriter()
         .on('header.header',{element(el){el.replace(header,{html:true});}})
         .on('nav.site-nav',{element(el){el.remove();}})
-        .on('.af-estudio-head p',{element(el){el.setInnerContent('Crie cortadores com carimbo, ejetores de brigadeiro, formas para silicone e miniaturas em relevo. Ajuste as medidas e confira as peças em 3D. Com o <a href="'+PLANS+'">plano Studio</a>, baixe os arquivos em STL, ZIP e 3MF.',{html:true});}})
+        .on('.af-estudio-head p',{element(el){el.setInnerContent('Crie cortadores com carimbo, ejetores de brigadeiro, formas para silicone, miniaturas em relevo e etiquetas para lápis e canetas. Ajuste as medidas e confira as peças em 3D. Com o <a href="'+PLANS+'">plano Studio</a>, baixe os arquivos em STL, ZIP e 3MF.',{html:true});}})
         .on('#alphafest-studio-root',{element(el){el.before(strip+supportHTML+(serverPilot?'<p style="padding:9px 14px;background:#e7f6ff;color:#06508c;border-radius:9px"><strong>Teste de exportação no servidor:</strong> use STL ou ZIP normalmente e confira o arquivo. Esta prévia não altera o editor padrão.</p>':''),{html:true});}})
         .on('head',{element(el){el.append(headerStyle+style+supportCSS+unifiedPlansScript+statusScript+analyticsScript+metrics,{html:true});}})
         .on('script[src="/assets/estudio-3d/estudio-BCrS_WZV.js"]',{element(el){el.setAttribute('src',moduleLink);}})
