@@ -50,6 +50,7 @@ async function run(modelPath,wasmPath){
   }
   assert.throws(()=>generate(marks,{mode:'positiva',withBase:false}),/separadas/);
   assert.throws(()=>generate(heart(),{size:180,cols:2}),/300 mm/);
+  verifyImageOutline(lib,An);
   verifyThermo(lib,An);
   verifyPencils(lib,An);
   verifyMiniatures(lib,An,[rocket(),hollow,marks]);
@@ -128,6 +129,10 @@ function verifyPencils(lib,An){
  for(const font of Object.keys(glyphs)){
   const s={...pencil.defaults,font,text:'João & Lívia'};
   shapes.add(JSON.stringify(afNameArt(s).paths));
+  for(const letterSpacing of [-10,50]){
+   const {parts:[mesh]}=generate({...s,letterSpacing,style:'outline'});
+   verifyMesh(mesh);
+  }
   for(const letterStyle of ['alternate','wave','dance']){
    const {parts:[tag],info}=generate({...s,style:'outline',letterStyle});
    verifyMesh(tag);
@@ -267,4 +272,54 @@ function verifyThermo(lib,An){
  assert.throws(()=>gen({thickness:.8,cut:.6}),/fundo/);
  assert.throws(()=>gen({angle:200}),/medidas/);
  console.log('Enfeites, 40 configurações de placa, encaixe, curso e ferramentas verificadas.');
+}
+
+function verifyImageOutline(lib,An){
+ const shape=[[[0,0],[.27,0],[.27,.67],[1,.67],[1,1],[0,1]]];
+ const generate=(paths,options={})=>An.termomoldagem(lib,{paths,settings:{
+  ...thermo.defaults,source:'image',form:'contour',width:90,hanging:false,...options}});
+ for(const mirror of [true,false])for(const angle of [20,80,100]){
+  const result=generate(shape,{mirror,angle});
+  const {parts:[plate,male,female],info,seated}=result;
+  for(const piece of result.parts)verifyMesh(piece);
+  // A parte estreita do L muda de lado na fêmea e no encaixe.
+  const x=mirror?31:-31,y=22;
+  assert.ok(topAt(plate,x,y)>0);
+  assert.equal(topAt(plate,-x,y),-Infinity);
+  assert.equal(topAt(seated[1],x,y),-Infinity);
+  assert.ok(topAt(seated[1],-x,y)>info.seatZ);
+  assert.ok(topAt(male,info.inner*Math.sin(x/info.r),y)>thermo.defaults.base);
+  assert.equal(topAt(male,-x,y),-Infinity);
+  assert.equal(topAt(female,x,y),-Infinity);
+  assert.ok(topAt(female,-x,y)>0&&topAt(female,-x,y)<info.rimZ);
+  // Em todo o curso os vértices da placa devem cair dentro do berço.
+  for(let j=0;j<plate.positions.length;j+=3){
+   const p=plate.positions[j],q=plate.positions[j+1],b=info.inner*Math.sin(p/info.r);
+   for(const f of [.25,.5,1]){
+    const r=info.r/f;
+    const z=topAt(female,-(r+info.t/2)*Math.sin(p/r),q);
+    assert.ok(Number.isFinite(z)&&z<=info.seatZ+.01);
+   }
+   for(const f of [0,.5,1]){
+    const z=topAt(female,-(p+(b-p)*f),q);
+    assert.ok(Number.isFinite(z)&&z<=info.seatZ+.01);
+   }
+  }
+ }
+ const outline=[[[.5,0],[1,.53],[.8,.53],[1,.92],[.57,.92],[.57,1],[.43,1],[.43,.92],[0,.92],[.2,.53],[0,.53]]];
+ for(const margin of [1,2,6]){
+  const result=generate(outline,{hanging:true,margin});
+  for(const p of result.parts)verifyMesh(p);
+  const {info,parts:[plate]}=result;
+  assert.ok(Math.abs(info.h-90)<.1);
+  assert.equal(topAt(plate,0,info.h/2-4.2),-Infinity);
+  assert.ok(topAt(plate,0,info.h/2-1)>0);
+ }
+ const plateOnly=generate(shape,{molds:false});
+ assert.equal(plateOnly.parts.length,1);
+ assert.equal(plateOnly.seated,undefined);
+ assert.throws(()=>generate(shape,{margin:.7}),/borda/);
+ assert.throws(()=>generate(shape,{source:'name'}),/Imagem/);
+ assert.throws(()=>generate([[[0,0],[.1,0],[.1,1],[0,1]],[[.9,0],[1,0],[1,1],[.9,1]]]),/separadas/);
+ console.log('Contorno, alça, espelhamento e passagem no berço verificados.');
 }

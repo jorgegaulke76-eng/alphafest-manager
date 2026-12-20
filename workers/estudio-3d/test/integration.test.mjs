@@ -847,6 +847,20 @@ test('estilos da etiqueta preservam os acentos, a ordem e os projetos alinhados'
  }
 });
 
+test('o espaçamento altera a distância das letras, preserva acentos e mantém o desenho anterior em zero',()=>{
+ for(const letterStyle of ['straight','alternate','wave','dance']){
+  const tag=(letterSpacing,text='Í Í Í')=>afNameArt({...pencil.defaults,letterStyle,letterSpacing,text});
+  assert.deepEqual(tag(0),tag(undefined));
+  assert.deepEqual(tag(24,'I\u0301sis'),tag(24,'Ísis'));
+  const ratio=spacing=>{
+   const points=tag(spacing).paths.flat(),xs=points.map(p=>p[0]),ys=points.map(p=>p[1]);
+   return (Math.max(...xs)-Math.min(...xs))/(Math.max(...ys)-Math.min(...ys));
+  };
+  assert.ok(ratio(-10)<ratio(0)&&ratio(0)<ratio(50));
+  for(const value of [-11,51,Infinity,'a'])assert.ok(tag(value).error);
+ }
+});
+
 test('equipe e conta de validação ficam fora do tráfego público apenas com sessão ativa',async t=>{
  const {env,db}=fixture(t);
  const id=crypto.randomUUID(),project=crypto.randomUUID(),visitor=crypto.randomUUID();
