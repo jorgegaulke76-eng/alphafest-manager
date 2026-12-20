@@ -807,6 +807,30 @@ test('o nome e a fonte definem a arte da etiqueta, o ajuste de encaixe preserva 
  }
 });
 
+test('estilos da etiqueta preservam os acentos, a ordem e os projetos alinhados',()=>{
+ const art=patch=>afNameArt({...pencil.defaults,text:'Ana Júlia',...patch});
+ assert.deepEqual(art(),art({letterStyle:undefined,intensity:undefined}));
+ assert.deepEqual(art(),art({intensity:100}));
+ const variants=new Set([JSON.stringify(art().paths)]);
+ for(const letterStyle of ['alternate','wave','dance']){
+  const model=art({letterStyle});
+  variants.add(JSON.stringify(model.paths));
+  assert.deepEqual(model,art({letterStyle,text:'Ana Ju\u0301lia',profile:'hex',style:'cloud',diameter:10}));
+  assert.notDeepEqual(model.paths,art({letterStyle,intensity:90}).paths);
+  assert.ok(model.paths.flat().every(p=>p.every(x=>Number.isFinite(x)&&x>=0&&x<=1)));
+ }
+ assert.equal(variants.size,4);
+ const n=art({text:'A'}).paths.length;
+ const letters=art({letterStyle:'alternate',text:'A A A'}).paths;
+ const top=i=>Math.min(...letters.slice(i*n,(i+1)*n).flat().map(p=>p[1]));
+ assert.equal(letters.length,3*n);
+ assert.equal(top(0),top(2));
+ assert.ok(top(0)<top(1));
+ for(const patch of [{letterStyle:'bad'},{letterStyle:'wave',intensity:0},{letterStyle:'alternate',intensity:Infinity}]){
+  assert.ok(art(patch).error);
+ }
+});
+
 test('equipe e conta de validação ficam fora do tráfego público apenas com sessão ativa',async t=>{
  const {env,db}=fixture(t);
  const id=crypto.randomUUID(),project=crypto.randomUUID(),visitor=crypto.randomUUID();

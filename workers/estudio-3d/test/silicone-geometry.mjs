@@ -128,6 +128,11 @@ function verifyPencils(lib,An){
  for(const font of Object.keys(glyphs)){
   const s={...pencil.defaults,font,text:'João & Lívia'};
   shapes.add(JSON.stringify(afNameArt(s).paths));
+  for(const letterStyle of ['alternate','wave','dance']){
+   const {parts:[tag],info}=generate({...s,style:'outline',letterStyle});
+   verifyMesh(tag);
+   assert.ok(Math.abs(info.bore-7.2)<.001);
+  }
   for(const [diameter,clearance,profile] of [[4,0,'round'],[7,.2,'hex'],[10.5,.3,'round'],[22,1,'hex']]){
    for(const style of ['classic','outline','capsule','cloud']){
     const {parts:[mesh],info}=generate({...s,diameter,clearance,profile,style});
@@ -163,7 +168,7 @@ function verifyPencils(lib,An){
  for(const patch of [{style:'invalid'},{style:'outline',border:0},{text:''},{text:'💥'},{clearance:-1},{diameter:0},{diameter:23},{profile:'triangle'}]){
   assert.throws(()=>generate({...pencil.defaults,...patch}));
  }
- console.log('Etiquetas verificadas em 24 fontes, com 384 combinações de medidas e perfis.');
+ console.log('Etiquetas verificadas em 24 fontes, com 384 combinações de medidas e perfis e 72 de letras estilizadas.');
 }
 
 function verifyThermo(lib,An){
