@@ -7,6 +7,7 @@ import {studioModelWorker} from '../ejetor.mjs';
 import {miniature,rocket} from '../miniatura.mjs';
 import {glyphs} from '../fontes.mjs';
 import {pencil,afNameArt} from '../lapis.mjs';
+import {thermo} from '../termo.mjs';
 import {heart,silicone} from '../silicone.mjs';
 
 // Teste opcional com os dois ativos originais e confiáveis do próprio Estúdio.
@@ -15,7 +16,7 @@ async function run(modelPath,wasmPath){
  const dir=await mkdtemp(join(tmpdir(),'alphafest-silicone-'));
  const script=join(dir,'test-worker.mjs');
  try{
-  const src=studioModelWorker(await readFile(modelPath,'utf8'));
+  const src=studioModelWorker(await readFile(modelPath,'utf8'),true);
   assert.ok(src,'Alteração de versão do motor 3D');
   await writeFile(join(dir,'manifold.wasm'),await readFile(wasmPath));
   await writeFile(script,src.replace('Promise.resolve().then(function(){return Bn})','import("node:module")')
@@ -49,6 +50,7 @@ async function run(modelPath,wasmPath){
   }
   assert.throws(()=>generate(marks,{mode:'positiva',withBase:false}),/separadas/);
   assert.throws(()=>generate(heart(),{size:180,cols:2}),/300 mm/);
+  verifyThermo(lib,An);
   verifyPencils(lib,An);
   verifyMiniatures(lib,An,[rocket(),hollow,marks]);
   console.log('Formas, cavidades, volume e matrizes verificados.');
@@ -162,4 +164,37 @@ function verifyPencils(lib,An){
   assert.throws(()=>generate({...pencil.defaults,...patch}));
  }
  console.log('Etiquetas verificadas em 24 fontes, com 384 combinações de medidas e perfis.');
+}
+
+function verifyThermo(lib,An){
+ const gen=(patch={})=>{
+  const settings={...thermo.defaults,...patch};
+  const model=settings.source==='image'?rocket():afNameArt(settings);
+  return An.termomoldagem(lib,{settings,...model});
+ };
+ for(const form of ['disc','rounded','oval'])for(const angle of [20,80,100]){
+  for(const source of ['image','name'])for(const molds of [true,false]){
+   const {parts,mounted:[preview],info}=gen({form,angle,source,molds,hanging:angle!==20});
+   assert.deepEqual(parts.map(p=>p.id),molds?['placa','convexo','concavo']:['placa']);
+   for(const p of parts)verifyMesh(p);
+   assert.equal(preview.id,'curvo');
+   assert.ok(preview.positions.every(Number.isFinite));
+   assert.ok(preview.thermal.includes(1));
+   assert.ok(Math.abs(parts[0].height-info.t)<.001);
+   assert.ok(Math.abs(info.r*angle*Math.PI/180-info.w)<.0001);
+   assert.ok(Math.abs(info.outer-info.inner-info.t-info.gap)<.0001);
+   if(molds)for(const [index,rad] of [[1,info.inner],[2,info.outer]]){
+    const p=parts[index].positions;
+    for(let j=0;j<p.length;j+=3){
+     if(p[j+2]<.01)continue;
+     const z=index===1?p[j+2]-thermo.defaults.base+Math.sqrt(rad**2-info.half**2):
+      thermo.defaults.base+rad-p[j+2];
+     assert.ok(Math.abs(Math.hypot(p[j],z)-rad)<.002);
+    }
+   }
+  }
+ }
+ assert.throws(()=>gen({thickness:.8,cut:.6}),/fundo/);
+ assert.throws(()=>gen({angle:200}),/medidas/);
+ console.log('Enfeites, 36 configurações de placa, curvatura e ferramentas verificadas.');
 }

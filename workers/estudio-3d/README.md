@@ -91,3 +91,11 @@ O editor usa `modelos-estudio-v7.js`, mantendo as rotas anteriores. Publique o e
 ## Separação do uso interno
 
 Aplique `migrations/005_internos.sql` após a migração 004 e antes de publicar a Central. As sessões ativas de administrador e da conta usada para o Pix de validação são identificadas no servidor. Os eventos de uso desses dois grupos ficam em tabela separada com retenção de 31 dias. A consulta `SELECT * FROM studio_metrics_internal WHERE period='daily'` complementa as três consultas diárias do painel. Compare `started_at` com o intervalo da janela. A separação vale desde sua ativação e preserva o histórico, as métricas comerciais e os direitos de acesso. Sem login, a equipe pode aparecer nos totais públicos.
+
+## Enfeites termomoldados em teste privado
+
+Abra `/estudio-3d/?produto=termomoldagem` com uma sessão de administração verificada. Use o mesmo link para voltar a um projeto salvo. A extensão do editor e o motor `modelos-termo-v1.js` são restritos e não usam cache compartilhado. O gerador segue as permissões de exportação da conta. Não há contratação avulsa para este teste.
+
+A placa plana recebe uma gravação em baixo-relevo e furo opcional. A prévia dobra a malha em um eixo, preservando o comprimento da linha neutra. Ela é apenas uma simulação. O 3MF e o ZIP contêm a placa plana e, se selecionados, os dois moldes com a base na mesa. Os raios diferem pela soma da espessura da placa e da folga total. A gravação não interfere no fechamento. Centralize a placa sobre o convexo, com a arte para fora, e vire o côncavo para fechar o conjunto.
+
+A deformação real, o retorno após a dobra e a resistência dos materiais ao calor exigem prova física antes de produção em série. Confira a área útil do fatiador e reorganize as peças se necessário. O teste com os ativos originais verifica as malhas de impressão, os perfis do par, o comprimento desenvolvido e a separação entre prévia e exportações.
