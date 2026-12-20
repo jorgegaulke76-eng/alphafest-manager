@@ -1,3 +1,4 @@
+import {pencil,afNameArt} from '../lapis.mjs';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { DatabaseSync } from 'node:sqlite';
@@ -16,6 +17,7 @@ const schema = await readFile(new URL('./schema.sql', import.meta.url), 'utf8');
 const merchantPilot = await readFile(new URL('../migrations/001_merchant_pilot.sql', import.meta.url), 'utf8');
 const deliveries = await readFile(new URL('../migrations/002_3mf_deliveries.sql', import.meta.url), 'utf8');
 const singleProject = await readFile(new URL("../migrations/003_project.sql", import.meta.url), "utf8");
+const internal = await readFile(new URL('../migrations/005_internos.sql', import.meta.url), 'utf8');
 const metrics = await readFile(new URL('../migrations/004_metricas.sql', import.meta.url), 'utf8');
 const host = 'https://alphafest.com.br';
 const mp = '/estudio-3d/mercadopago-novo';
@@ -38,7 +40,7 @@ function fixture(t) {
   db.exec(merchantPilot);
   db.exec(deliveries);
   db.exec(singleProject);
-  db.exec(metrics);
+  db.exec(metrics);db.exec(internal);
   for (const [user,token] of Object.entries(tokens)) {
     db.prepare('INSERT INTO studio_users(id,email,email_verified_at) VALUES(?,?,CURRENT_TIMESTAMP)').run(user,user+'@example.org');
     db.prepare('INSERT INTO studio_sessions(session_hash,user_id,expires_at) VALUES(?,?,?)').run(sha(token),user,current+86400);
@@ -651,7 +653,7 @@ test('origem restrita, cookie de visita, privacidade e filtros de pré-visualiza
 
 test('visitantes e projetos distintos, sem duplicação por repetição, vendas falsas ou vazamento pelo CSV',async t=>{
  const {env,db}=fixture(t);
- db.exec(metrics);
+ db.exec(metrics);db.exec(internal);
  const a=crypto.randomUUID(),b=crypto.randomUUID(),id=crypto.randomUUID(),project=crypto.randomUUID();
  assert.equal((await event(env,a,'open',{}, {origin:'https://example.org'})).status,403);
  assert.equal((await event(env,a,'open',{source:'<script>'})).status,400);
@@ -723,7 +725,7 @@ test('origem da contratação, aprovação avulsa, reentrega do webhook, reembol
  assert.deepEqual([counts().attempts,counts().converted,counts().revenue_cents],[1,0,0]);
 });
 
-const generators=[ejector,silicone,miniature];
+const generators=[ejector,silicone,miniature,pencil];
 for(const tool of generators)test(tool.title+' mantém a autorização do avulso restrita ao gerador, arte e projeto contratados',async t=>{
  const {open,fields,project,env,approve,notify,db}=projectSetup(t,tool.id);
  open();
@@ -781,4 +783,44 @@ test('miniatura recusa medidas e opções inválidas antes da geração',()=>{
   assert.throws(()=>buildMiniature({},{...model,settings:{...miniature.defaults,...bad}}),/medidas|ajustes|formato/);
  }
  assert.throws(()=>buildMiniature({},{paths:[],settings:miniature.defaults}),/arte/);
+});
+
+test('o nome e a fonte definem a arte da etiqueta, o ajuste de encaixe preserva o desenho',()=>{
+ const tag=patch=>afNameArt({...pencil.defaults,text:'Ana Júlia',...patch});
+ assert.deepEqual(tag(),tag({profile:'hex',diameter:12,wall:2,clearance:0,relief:.8,size:7}));
+ assert.deepEqual(tag(),tag({text:'Ana Ju\u0301lia'}));
+ assert.notDeepEqual(tag().paths,tag({font:'Chewy'}).paths);
+ assert.notDeepEqual(tag().paths,tag({text:'Ana Luísa'}).paths);
+ assert.ok(tag().paths.flat().every(p=>p.every(x=>x>=0&&x<=1)));
+ for(const invalid of [{text:' '},{text:'☀'},{text:'A'.repeat(25)},{font:'__proto__'}]){
+  assert.ok(tag(invalid).error);
+  assert.deepEqual(tag(invalid).paths,[]);
+ }
+});
+
+test('equipe e conta de validação ficam fora do tráfego público apenas com sessão ativa',async t=>{
+ const {env,db}=fixture(t);
+ const id=crypto.randomUUID(),project=crypto.randomUUID(),visitor=crypto.randomUUID();
+ const headers=user=>({cookie:webHeaders(visitor).cookie+'; '+cookie(user)});
+ await event(env,visitor,'open',{id,segment:'admin'},headers('lifetime'));
+ db.exec("INSERT INTO studio_admins(user_id) VALUES('lifetime')");
+ db.prepare("INSERT INTO studio_mp_checkout_intents(reference,user_id,plan,expected_amount_cents,seller_id,application_id,created_at,expires_at) VALUES('test','buyer','weekly',1490,?,?,1797619963,1797621000)").run(seller,application);
+ db.exec("INSERT INTO studio_mp_payments(provider_payment_id,user_id,plan,amount_cents,provider_status,live_mode,verified_at) VALUES('pay','buyer','weekly',1490,'approved',1,CURRENT_TIMESTAMP)");
+ db.exec("INSERT INTO studio_mp_paid_periods(provider_payment_id,reference,starts_at,ends_at) VALUES('pay','test',1797620128,1798224928)");
+ await event(env,visitor,'open',{id},headers('lifetime'));
+ await event(env,visitor,'engaged',{},headers('lifetime'));
+ await event(env,visitor,'open',{},headers('lifetime'));
+ await event(env,visitor,'open',{},headers('buyer'));
+ for(let i=0;i<2;i++)await event(env,visitor,'generated',{project},headers('buyer'));
+ await event(env,visitor,'generated',{project},headers('other'));
+ db.exec("UPDATE studio_sessions SET expires_at=0 WHERE user_id='lifetime'");
+ await event(env,visitor,'open',{},headers('lifetime'));
+ const counts=db.prepare("SELECT * FROM studio_metrics_totals WHERE period='today'").get();
+ assert.deepEqual([counts.visitors,counts.views,counts.engaged,counts.projects,counts.generations],[1,2,0,1,1]);
+ const grouped=db.prepare("SELECT segment,visitors,views,engaged,projects,generations FROM studio_metrics_internal WHERE period='today' ORDER BY segment").all();
+ assert.deepEqual(grouped.map(r=>Object.values(r)),[['admin',1,1,1,0,0],['test',1,1,0,1,2]]);
+ assert.equal(db.prepare("SELECT count(*) n FROM studio_traffic_events t JOIN studio_internal_events i USING(visitor)").get().n,0);
+ db.exec("UPDATE studio_internal_events SET at_s=unixepoch()-32*86400");
+ await cleanMetrics(env.STUDIO_DB);
+ assert.equal(db.prepare('SELECT count(*) n FROM studio_internal_events').get().n,0);
 });

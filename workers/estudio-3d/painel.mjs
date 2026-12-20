@@ -1,5 +1,6 @@
 const periods={launch:'Desde a divulgação',today:'Hoje',yesterday:'Ontem',week:'7 dias',month:'30 dias',daily:'Fechamento das 17h'};
 const names={facebook:'Facebook',instagram:'Instagram',google:'Google',meta:'Meta sem canal',whatsapp:'WhatsApp',site:'Site AlphaFest',direct:'Direto ou sem referência',other:'Outros sites',unknown:'Origem desconhecida'};
+const internalNames={admin:'Equipe',test:'Conta de teste'};
 const planNames={project:'Projeto avulso',weekly:'Semanal',monthly:'Mensal',annual:'Anual'};
 const num=v=>Number(v||0).toLocaleString('pt-BR');
 const price=c=>Number((c||0)/100).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
@@ -15,21 +16,23 @@ async function data(req,db){
  const t=(await one(period))||await one('week');
  if(!t)throw Error('metrics_unavailable');
  const all=async name=>(await db.prepare('SELECT * FROM studio_metrics_'+name+' WHERE period=?').bind(t.period).all()).results;
- const [sources,rows,trend]=await Promise.all(['sources','plans','trend'].map(all));
+ const [sources,rows,trend,internal]=await Promise.all(['sources','plans','trend','internal'].map(all));
  sources.sort((a,b)=>b.visitors-a.visitors||b.sales-a.sales||b.attempts-a.attempts);
  trend.sort((a,b)=>b.day.localeCompare(a.day));
  const plans=Object.keys(planNames).map(plan=>rows.find(r=>r.plan===plan)||{plan});
- return {t,sources,plans,trend};
+ return {t,sources,plans,trend,internal};
 }
 
 export async function resultsCSV(req,db){
- const {t,sources,plans,trend}=await data(req,db);
+ const {t,sources,plans,trend,internal}=await data(req,db);
  const columns=['Grupo','Item','Início (Brasília)','Fim exclusivo','Medição de visitas desde','Visitantes estimados','Aberturas','Com interação','Projetos','Gerações','Cadastros','E-mails confirmados','Tentativas','Convertidas','Conversão','Vendas','Renovações','Receita (R$)'];
  const row=(group,label,r,plan=false)=>[group,label,when(t.start_s),when(t.end_s),when(t.started_at),
   ...['visitors','views','engaged','projects','generations','signups','verified'].map((k,i)=>
    plan||i<5&&t.end_s<=t.started_at?'':Number(r[k]||0)),
   r.attempts||0,r.converted||0,rate(r),r.sales||0,r.renewals||0,((r.revenue_cents||0)/100).toFixed(2).replace('.',',')];
  const lines=[columns,row('Total',periods[t.period],t),
+  ...internal.map(r=>['Uso interno',internalNames[r.segment],when(t.start_s),when(t.end_s),when(r.started_at),
+    ...['visitors','views','engaged','projects','generations'].map(k=>t.end_s<=r.started_at?'':r[k]),...Array(8).fill('')]),
   ...plans.map(r=>row('Plano',planNames[r.plan],r,true)),
   ...sources.map(r=>row('Origem',sourceLabel(r),r)),
   ...trend.map(r=>row('Dia com atividade',dayLabel(r.day),r))];
@@ -73,7 +76,7 @@ const table=(headers,rows,title)=>`<div class="scroll" role="region" tabindex="0
  <tbody>${rows.map(values=>'<tr>'+values.map(value=>'<td>'+value+'</td>').join('')+'</tr>').join('')}</tbody></table></div>`;
 
 export async function resultsPanel(req,db){
- const {t,sources,plans,trend}=await data(req,db);
+ const {t,sources,plans,trend,internal}=await data(req,db);
  const canMeasure=t.end_s>t.started_at;
  const measured=n=>canMeasure?num(n):'—';
  const showLaunch=t.end_s<=Date.parse('2027-01-17T20:23:00Z')/1000&&Date.now()<=Date.parse('2027-01-17T20:23:00Z');
@@ -82,6 +85,8 @@ export async function resultsPanel(req,db){
  const coverage=t.start_s>=t.started_at?'':canMeasure?
   `<p class="note">Visitas, interações e projetos medidos a partir de <strong>${when(t.started_at)}</strong>. Os cadastros e pagamentos cobrem todo o período escolhido.</p>`:
   '<p class="note">Este período é anterior à medição de visitantes e projetos. Os traços indicam dados indisponíveis.</p>';
+ const since=internal[0]?.started_at;
+ const separated=since<t.end_s;
  const commonHeaders=['Visitantes','Interações¹','Projetos','Cadastros','Tentativas','Vendas','Receita'];
  const cells=r=>[measured(r.visitors),measured(r.engaged),measured(r.projects),num(r.signups),num(r.attempts),num(r.sales),price(r.revenue_cents)];
  const sourceRows=sources.map(r=>[sourceLabel(r)+`<div class="bar"><i style="width:${Math.round(100*r.visitors/Math.max(1,t.visitors))}%"></i></div>`,...cells(r)]);
@@ -99,6 +104,13 @@ export async function resultsPanel(req,db){
  ${box('Novas vendas',num(t.sales),num(t.renewals)+' renovações à parte')}
  ${box('Receita bruta',price(t.revenue_cents),'Vendas e renovações','amount')}
  </div>${coverage}
+ <section class="block"><h2>Uso interno</h2>
+ <p class="sub">${separated?`Desde ${when(since)}, o uso da equipe e da conta de teste com sessão ativa fica fora dos totais de visitantes, interações e projetos acima.`:'Neste período ainda não havia separação do uso interno.'}
+ ${t.start_s<since?'Os registros anteriores podem incluir testes.':''}
+ Visitas sem identificação ficam no público e podem incluir testes sem login.</p>
+ ${separated?table(['Grupo','Visitantes','Aberturas','Com interação','Projetos','Gerações'],
+  internal.map(r=>[internalNames[r.segment],num(r.visitors),num(r.views),num(r.engaged),num(r.projects),num(r.generations)]),'Atividade interna por grupo'):''}
+ </section>
  <section class="block"><h2>De onde vieram os visitantes</h2>
  <p class="sub">As barras mostram a parcela de visitantes em cada canal. Um navegador pode aparecer em mais de um canal.</p>
  ${sources.length?table(['Origem',...commonHeaders],sourceRows,'Resultados por origem'):'<div class="empty">Ainda não há atividade registrada neste período.</div>'}
