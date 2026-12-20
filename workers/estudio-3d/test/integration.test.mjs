@@ -1,3 +1,4 @@
+import studioEditor from '../editor.mjs';
 import {pencil,afNameArt} from '../lapis.mjs';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
@@ -831,4 +832,20 @@ test('equipe e conta de validação ficam fora do tráfego público apenas com s
  db.exec("UPDATE studio_internal_events SET at_s=unixepoch()-32*86400");
  await cleanMetrics(env.STUDIO_DB);
  assert.equal(db.prepare('SELECT count(*) n FROM studio_internal_events').get().n,0);
+});
+
+test('o motor de termomoldagem exige sessão administrativa válida, mesmo para assinantes',async t=>{
+ const {db,env}=fixture(t);
+ env.ASSETS={fetch:async()=>new Response('function wt(){};const qr=W=>W.reduce(()=>1),An={"cortador-carimbo":Fn};')};
+ const load=(user,model='modelos-termo-v1.js')=>studioEditor.fetch(
+  new Request(host+'/estudio-3d/'+model,{headers:cookieHeaders(user)}),env);
+ for(const user of [undefined,'buyer','lifetime'])assert.equal((await load(user)).status,403);
+ db.exec("INSERT INTO studio_admins(user_id) VALUES('lifetime')");
+ const pilot=await load('lifetime');
+ assert.equal(pilot.status,200);
+ assert.match(pilot.headers.get('cache-control'),/private, no-store/);
+ assert.match(await pilot.text(),/An\.termomoldagem/);
+ assert.doesNotMatch(await (await load('lifetime','modelos-estudio-v7.js')).text(),/An\.termomoldagem/);
+ db.exec("UPDATE studio_sessions SET expires_at=0 WHERE user_id='lifetime'");
+ assert.equal((await load('lifetime')).status,403);
 });

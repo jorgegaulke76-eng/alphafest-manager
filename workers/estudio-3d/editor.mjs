@@ -1,3 +1,4 @@
+import {thermoStudio} from './termo.mjs';
 import {glyphs,notices} from './fontes.mjs';
 import {studioModelWorker,studioProducts} from './ejetor.mjs';
 import {browserRequest,channel,identify} from './metricas.mjs';
@@ -19,6 +20,19 @@ async function studioCanExport(request,env,includeProjects=false){
   console.error('studio-export-entitlement-error',error?.name||'unknown');
   return false;
  }
+}
+
+// Ensaio privado. A permissão de exportação continua sendo verificada separadamente.
+async function thermoAdmin(request,env){
+ const session=(request.headers.get('Cookie')||'').match(/(?:^|;\s*)afstudio_session=([a-f0-9]{64})(?:;|$)/);
+ if(!session)return false;
+ try{
+  const bytes=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(session[1]));
+  const key=Array.from(new Uint8Array(bytes),v=>v.toString(16).padStart(2,'0')).join('');
+  return !!await env.STUDIO_DB.prepare(`SELECT 1 FROM studio_sessions s
+   JOIN studio_admins a ON a.user_id=s.user_id JOIN studio_users u ON u.id=s.user_id
+   WHERE s.session_hash=? AND s.expires_at>unixepoch() AND u.email_verified_at IS NOT NULL`).bind(key).first();
+ }catch{return false}
 }
 
 async function studioLogMemberVisit(request,env,day){
@@ -134,14 +148,16 @@ export default {
     if(request.method==='GET'&&['/estudio-3d/fontes-lapis-v1.js','/estudio-3d/fontes-lapis-v2.js'].includes(pathname))
       return new Response('export const glyphs='+JSON.stringify(glyphs)+';\n/* '+notices.replaceAll('*/','* /')+' */',{
         headers:{'content-type':'application/javascript; charset=utf-8','cache-control':'public, max-age=604800','x-content-type-options':'nosniff'}});
-    if(['/estudio-3d/modelos-ejetor-v1.js','/estudio-3d/modelos-estudio-v2.js','/estudio-3d/modelos-estudio-v3.js','/estudio-3d/modelos-estudio-v4.js','/estudio-3d/modelos-estudio-v5.js','/estudio-3d/modelos-estudio-v6.js','/estudio-3d/modelos-estudio-v7.js'].includes(pathname)&&request.method==='GET'){
+    const thermoModel=pathname==='/estudio-3d/modelos-termo-v1.js';
+    if(thermoModel&&!await thermoAdmin(request,env))return new Response('Teste privado',{status:403,headers:{'cache-control':'private, no-store'}});
+    if((thermoModel||['/estudio-3d/modelos-ejetor-v1.js','/estudio-3d/modelos-estudio-v2.js','/estudio-3d/modelos-estudio-v3.js','/estudio-3d/modelos-estudio-v4.js','/estudio-3d/modelos-estudio-v5.js','/estudio-3d/modelos-estudio-v6.js','/estudio-3d/modelos-estudio-v7.js'].includes(pathname))&&request.method==='GET'){
       const asset=await env.ASSETS.fetch(new Request(new URL('/assets/estudio-3d/model-worker-WywWKGfq.js',request.url)));
       if(!asset.ok)return new Response('Modelo indisponível',{status:503});
       const code=await asset.text();
-      const bundle=studioModelWorker(code);
+      const bundle=studioModelWorker(code,thermoModel);
       if(!bundle)console.error('studio-model-worker-version-mismatch');
       return new Response(bundle||code,{headers:{
-       'content-type':'application/javascript; charset=utf-8','cache-control':'public, max-age=300',
+       'content-type':'application/javascript; charset=utf-8','cache-control':thermoModel?'private, no-store':'public, max-age=300',
        'x-content-type-options':'nosniff'
       }});
     }
@@ -187,6 +203,8 @@ export default {
         if(!output)return new Response('Versão do editor indisponível',{status:503,headers:{'cache-control':'no-store'}});
       }
       output=studioProducts(measureModels(output));
+      if(new URL(request.url).searchParams.get('termo')==='1'&&await thermoAdmin(request,env))
+        output=thermoStudio(output);
       const headers=new Headers(asset.headers);
       headers.set('Content-Type','application/javascript; charset=utf-8');
       headers.set('Cache-Control','private, no-store, max-age=0');
@@ -202,7 +220,12 @@ export default {
       const page=original.status===404 ? await env.ASSETS.fetch(request) : original;
       const isLanding=pathname==='/estudio-3d'||pathname==='/estudio-3d/';
       const serverPilot=new URL(request.url).searchParams.get('af_export')==='server'&&(await studioCanExport(request,env));
-      const moduleLink=serverPilot?'/estudio-3d/editor-BCrS_WZV.js?af_export=server&access=20261220corpo-pilot':'/estudio-3d/editor-BCrS_WZV.js?access=20261220corpo';
+      const wantsThermo=isLanding&&new URL(request.url).searchParams.get('produto')==='termomoldagem';
+      const privateThermo=wantsThermo&&await thermoAdmin(request,env);
+      const thermoNote=!wantsThermo?'':privateThermo?
+       '<p class="afstudio-support"><strong>Termomoldagem · teste privado</strong> Abra os projetos de enfeites por este mesmo link. Faça uma impressão de prova antes de produzir em série.</p>':
+       '<p class="afstudio-support">Para testar a termomoldagem, entre com a conta administradora e volte a este link. <a href="/estudio-3d/conta/">Minha conta</a></p>';
+      const moduleLink=privateThermo?'/estudio-3d/editor-BCrS_WZV.js?termo=1&access=20261220termo':serverPilot?'/estudio-3d/editor-BCrS_WZV.js?af_export=server&access=20261220corpo-pilot':'/estudio-3d/editor-BCrS_WZV.js?access=20261220corpo';
       if(!isLanding||request.method!=='GET'||!page.ok||
         !page.headers.get('content-type')?.includes('text/html')) return page;
       if(ctx&&browserRequest(request)){
@@ -239,7 +262,7 @@ export default {
         .on('header.header',{element(el){el.replace(header,{html:true});}})
         .on('nav.site-nav',{element(el){el.remove();}})
         .on('.af-estudio-head p',{element(el){el.setInnerContent('Crie cortadores com carimbo, ejetores de brigadeiro, formas para silicone, miniaturas em relevo e etiquetas para lápis e canetas. Ajuste as medidas e confira as peças em 3D. Com o <a href="'+PLANS+'">plano Studio</a>, baixe os arquivos em STL, ZIP e 3MF.',{html:true});}})
-        .on('#alphafest-studio-root',{element(el){el.before(strip+supportHTML+(serverPilot?'<p style="padding:9px 14px;background:#e7f6ff;color:#06508c;border-radius:9px"><strong>Teste de exportação no servidor:</strong> use STL ou ZIP normalmente e confira o arquivo. Esta prévia não altera o editor padrão.</p>':''),{html:true});}})
+        .on('#alphafest-studio-root',{element(el){el.before(strip+supportHTML+thermoNote+(serverPilot?'<p style="padding:9px 14px;background:#e7f6ff;color:#06508c;border-radius:9px"><strong>Teste de exportação no servidor:</strong> use STL ou ZIP normalmente e confira o arquivo. Esta prévia não altera o editor padrão.</p>':''),{html:true});}})
         .on('head',{element(el){el.append(headerStyle+style+supportCSS+unifiedPlansScript+statusScript+analyticsScript+metrics,{html:true});}})
         .on('script[src="/assets/estudio-3d/estudio-BCrS_WZV.js"]',{element(el){el.setAttribute('src',moduleLink);}})
         .transform(personalizedPage);

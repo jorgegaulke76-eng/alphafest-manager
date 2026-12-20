@@ -1,3 +1,4 @@
+import {buildThermo} from './termo.mjs';
 import {buildPencil,pencilClient,pencilCSS} from './lapis.mjs';
 import {miniatureCamera,buildMiniature,miniatureCSS,miniatureClient} from './miniatura.mjs';
 import {buildSilicone,siliconeCSS,siliconeClient} from './silicone.mjs';
@@ -117,11 +118,12 @@ export function buildEjector({CrossSection:C,Manifold:M},{settings:s,paths,examp
  }
 }
 
-export function studioModelWorker(code){
+export function studioModelWorker(code,thermal=false){
  const marker='An={"cortador-carimbo":Fn}';
  if(code.split(marker).length!==2||!code.includes('function wt(')||!code.includes('qr=W=>W.reduce('))return null;
- return code.replace(marker,()=>`An={"cortador-carimbo":Fn,"ejetor-brigadeiro":(lib,args)=>afBuildEjector(lib,args,wt,qr),"forma-silicone":(lib,args)=>afBuildSilicone(lib,args,wt,qr),"miniatura-relevo":(lib,args)=>afBuildMiniature(lib,args,wt,qr),"etiqueta-lapis":(lib,args)=>afBuildPencil(lib,args,wt)}`)
+ const result=code.replace(marker,()=>`An={"cortador-carimbo":Fn,"ejetor-brigadeiro":(lib,args)=>afBuildEjector(lib,args,wt,qr),"forma-silicone":(lib,args)=>afBuildSilicone(lib,args,wt,qr),"miniatura-relevo":(lib,args)=>afBuildMiniature(lib,args,wt,qr),"etiqueta-lapis":(lib,args)=>afBuildPencil(lib,args,wt)}`)
   +'\nconst afBuildEjector='+buildEjector.toString()+',afBuildSilicone='+buildSilicone.toString()+',afBuildMiniature='+buildMiniature.toString()+',afBuildPencil='+buildPencil.toString()+';\n';
+ return thermal?result+'const afBuildThermo='+buildThermo.toString()+';An.termomoldagem=(lib,args)=>afBuildThermo(lib,args,wt);\n':result;
 }
 
 // Roseta com centro e pétalas separados. A haste se apoia no miolo.
