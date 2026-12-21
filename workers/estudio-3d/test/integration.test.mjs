@@ -416,7 +416,7 @@ test('3MF Studio marca apenas os moldes em PETG e recusa PLA no conjunto',async 
  const full=await kit('PETG');
  assert.equal(full.status,200);
  const xml=Buffer.from(await full.arrayBuffer()).toString('utf8');
- for(const label of ['Macho duplo','Fêmea dupla'])assert.ok(xml.includes('name="'+label+' - PETG mínimo" pid="9" pindex="0"'));
+ for(const label of ['Macho do enfeite','Fêmea vazada'])assert.ok(xml.includes('name="'+label+' - PETG mínimo" pid="9" pindex="0"'));
  for(const label of ['Frente','Verso espelhado','Presilha 1','Presilha 2','Presilha 3'])assert.ok(xml.includes('name="'+label+'"><mesh>'));
  assert.equal((xml.match(/ pindex="0"/g)||[]).length,2);
 });
@@ -905,7 +905,7 @@ test('equipe e conta de validação ficam fora do tráfego público apenas com s
 test('prévia pública de termomoldagem e miniaturas preserva rotas anteriores e restringe a exportação',async t=>{
  const {env}=fixture(t);
  env.ASSETS={fetch:async()=>new Response('function wt(){};const qr=W=>W.reduce(()=>1),An={"cortador-carimbo":Fn};')};
- for(const model of ['modelos-estudio-v11.js','modelos-estudio-v10.js','modelos-estudio-v9.js','modelos-termo-v1.js','modelos-estudio-v8.js']){
+ for(const model of ['modelos-estudio-v12.js','modelos-estudio-v11.js','modelos-estudio-v10.js','modelos-estudio-v9.js','modelos-termo-v1.js','modelos-estudio-v8.js']){
   const response=await studioEditor.fetch(new Request(host+'/estudio-3d/'+model),env);
   assert.equal(response.status,200);
   const body=await response.text();
