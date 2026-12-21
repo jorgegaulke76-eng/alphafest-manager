@@ -1,3 +1,4 @@
+import {coloringStudio} from './colorir.mjs';
 import {thermoStudio} from './termo.mjs';
 import {glyphs,notices} from './fontes.mjs';
 import {studioModelWorker,studioProducts} from './ejetor.mjs';
@@ -136,7 +137,7 @@ export default {
       return new Response('export const glyphs='+JSON.stringify(glyphs)+';\n/* '+notices.replaceAll('*/','* /')+' */',{
         headers:{'content-type':'application/javascript; charset=utf-8','cache-control':'public, max-age=604800','x-content-type-options':'nosniff'}});
     // Mantém as URLs de abas abertas e do primeiro editor de termomoldagem.
-    if(request.method==='GET'&&/^\/estudio-3d\/modelos-(?:(?:ejetor|termo)-v1|estudio-v(?:[2-9]|10|11|12|13|14|15|16|17|18|19))\.js$/.test(pathname)){
+    if(request.method==='GET'&&/^\/estudio-3d\/modelos-(?:(?:ejetor|termo)-v1|estudio-v(?:[2-9]|10|11|12|13|14|15|16|17|18|19|20))\.js$/.test(pathname)){
       const asset=await env.ASSETS.fetch(new Request(new URL('/assets/estudio-3d/model-worker-WywWKGfq.js',request.url)));
       if(!asset.ok)return new Response('Modelo indisponível',{status:503});
       const code=await asset.text();
@@ -188,7 +189,7 @@ export default {
         output=projectEditor(output,access);
         if(!output)return new Response('Versão do editor indisponível',{status:503,headers:{'cache-control':'no-store'}});
       }
-      output=thermoStudio(studioProducts(measureModels(output)));
+      output=coloringStudio(thermoStudio(studioProducts(measureModels(output))));
       const headers=new Headers(asset.headers);
       headers.set('Content-Type','application/javascript; charset=utf-8');
       headers.set('Cache-Control','private, no-store, max-age=0');
@@ -240,7 +241,7 @@ export default {
       return new HTMLRewriter()
         .on('header.header',{element(el){el.replace(header,{html:true});}})
         .on('nav.site-nav',{element(el){el.remove();}})
-        .on('.af-estudio-head p',{element(el){el.setInnerContent('Crie cortadores com carimbo, ejetores de brigadeiro, formas para silicone, miniaturas em relevo, enfeites termomoldados, etiquetas para lápis e canetas, chaveiros com nome e marcadores de taça. Ajuste as medidas e confira as peças em 3D. Com o <a href="'+PLANS+'">plano Studio</a>, baixe os arquivos em STL, ZIP e 3MF.',{html:true});}})
+        .on('.af-estudio-head p',{element(el){el.setInnerContent('Crie cortadores com carimbo, ejetores de brigadeiro, formas para silicone, miniaturas em relevo, enfeites termomoldados, etiquetas para lápis e canetas, chaveiros com nome, marcadores de taça e plaquinhas para colorir. Ajuste as medidas e confira as peças em 3D. Com o <a href="'+PLANS+'">plano Studio</a>, baixe os arquivos em STL, ZIP e 3MF.',{html:true});}})
         .on('#alphafest-studio-root',{element(el){el.before(strip+supportHTML+(serverPilot?'<p style="padding:9px 14px;background:#e7f6ff;color:#06508c;border-radius:9px"><strong>Teste de exportação no servidor:</strong> use STL ou ZIP normalmente e confira o arquivo. Esta prévia não altera o editor padrão.</p>':''),{html:true});}})
         .on('head',{element(el){el.append(headerStyle+style+supportCSS+unifiedPlansScript+statusScript+analyticsScript+metrics,{html:true});}})
         .on('script[src="/assets/estudio-3d/estudio-BCrS_WZV.js"]',{element(el){el.setAttribute('src',moduleLink);}})
