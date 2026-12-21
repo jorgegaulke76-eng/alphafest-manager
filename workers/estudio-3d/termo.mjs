@@ -409,8 +409,10 @@ export function buildDouble({Manifold:M,Mesh,CrossSection:C,triangulate},s,tools
   }
   smooth=z;
  }
- // Até o vértice mais distante de cada triângulo fica dentro da abertura.
- const inset=land+Math.hypot(dx,dy)+.08;
+ // A distância assinada é 1-Lipschitz. A média baricêntrica das
+ // distâncias aos vértices de um triângulo da grade é no máximo metade
+ // da diagonal. Reserve essa margem e .08 mm, além do apoio da fêmea.
+ const inset=land+Math.hypot(dx,dy)/2+.08;
  const radii=smooth.map((a,k)=>Math.max(0,Math.min(a,field[k])-inset));
  const radius=Math.max(...radii);
  const target=autoDepth?Math.round(2.7*Math.max(w,h))/10:pocket;
@@ -433,7 +435,11 @@ export function buildDouble({Manifold:M,Mesh,CrossSection:C,triangulate},s,tools
    return z<.01?0:z;
   }
   const span=radius-clearance,u=(r-clearance)/span;
-  return shoulder+(deep-shoulder)*u*u*(3-2*u)+slope*span*u*(1-u)**2;
+  // Perfil monotônico, com tangente contínua no ombro e no topo.
+  // Antecipa o relevo no miolo próximo à aba, sem reentrâncias nem
+  // degrau na rampa de segurança junto à abertura da fêmea.
+  const v=1-u;
+  return shoulder+(deep-shoulder)*u*u*(3-2*u+1.5*v*v)+slope*span*u*v*v;
  });
  // Volume sob a superfície, com laterais e fundo fechados e orientação consistente.
  function column(values){
@@ -806,7 +812,7 @@ function afThermoInfo(h,result,view,canExport,approved,setApproved){
   d&&pair&&h('details',{className:'af-screen-help'},
    h('summary',null,'Como o macho se ajusta à fêmea'),
    h('p',null,'A fêmea tem '+dims(result.parts[3].height)+'. O relevo do macho ocupa '+dims(result.info.deep)+'. O restante corresponde à placa de '+dims(t)+', à folga de '+dims(gap)+' e aos 2 mm livres até a mesa.'),
-   h('p',null,'O macho acompanha o contorno, com menos relevo nas partes estreitas. A borda de apoio e as abas das presilhas ficam planas. Se algum detalhe ficar plano demais, aumente o tamanho ou a borda da arte.'),
+   h('p',null,'O macho aproxima a curvatura da aba com uma rampa progressiva e ganha relevo mais cedo. A faixa de apoio e as abas das presilhas continuam planas. Se algum detalhe ficar plano demais, aumente o tamanho ou a borda da arte.'),
    h('p',null,'A base de '+dims(result.parts[2].height-result.info.deep)+' fica fora do encaixe. Por isso o macho mede '+dims(result.parts[2].height)+' no total.')),
   d&&result.info.deep+.01<result.info.target&&h('p',{role:'status'},result.info.frameLimited?
    'A altura máxima da fêmea limitou a profundidade a '+dims(result.info.deep)+' por lado. Para aprofundar, aumente esse limite em Essencial e gere o conjunto novamente.':

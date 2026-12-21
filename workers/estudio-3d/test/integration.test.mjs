@@ -945,7 +945,7 @@ test('equipe e conta de validação ficam fora do tráfego público apenas com s
 test('prévia pública de termomoldagem e miniaturas preserva rotas anteriores e restringe a exportação',async t=>{
  const {env}=fixture(t);
  env.ASSETS={fetch:async()=>new Response('function wt(){};const qr=W=>W.reduce(()=>1),An={"cortador-carimbo":Fn};')};
- for(const model of ['modelos-estudio-v15.js','modelos-estudio-v14.js','modelos-estudio-v13.js','modelos-estudio-v12.js','modelos-estudio-v11.js','modelos-estudio-v10.js','modelos-estudio-v9.js','modelos-termo-v1.js','modelos-estudio-v8.js']){
+ for(const model of ['modelos-estudio-v16.js','modelos-estudio-v15.js','modelos-estudio-v14.js','modelos-estudio-v13.js','modelos-estudio-v12.js','modelos-estudio-v11.js','modelos-estudio-v10.js','modelos-estudio-v9.js','modelos-termo-v1.js','modelos-estudio-v8.js']){
   const response=await studioEditor.fetch(new Request(host+'/estudio-3d/'+model),env);
   assert.equal(response.status,200);
   const body=await response.text();
