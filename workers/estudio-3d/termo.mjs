@@ -287,7 +287,7 @@ export function buildThermo(lib,{settings:s,paths},part){
 
 // As metades são moldadas com a gravação para fora. As presilhas são impressas
 // separadas, deitadas de lado para que a flexão ocorra no plano das camadas.
-export function buildDouble({Manifold:M,Mesh,CrossSection:C},s,tools){
+export function buildDouble({Manifold:M,Mesh,CrossSection:C,triangulate},s,tools){
  const {own,fail,logo,perimeter,offset,shell,clean,extrude,mesh,positive,nameHeight,adapted}=tools;
  const {gap,base,thickness:t,flange=6,guide=.3,clipFit=.2,clipPhase=0,pocket=20,autoDepth=false,frameMax=30}=s;
  if(!Number.isFinite(frameMax)||frameMax<10||frameMax>70)fail('Defina a altura máxima da fêmea entre 10 e 70 mm.');
@@ -445,8 +445,93 @@ export function buildDouble({Manifold:M,Mesh,CrossSection:C},s,tools){
   const block=own(M.ofMesh(new Mesh({vertProperties:Float32Array.from(v),triVerts:Uint32Array.from(f)})));
   return own(block.simplify(.025));
  }
+ // A malha de exibição fica separada das peças para impressão. O 3MF
+ // continua entregando os parâmetros ao fatiador, que calcula os fios reais.
+ function screenPlates(){
+  const xyz=[],faces=[],tone=[];
+  const point=(x,y,z)=>{xyz.push(x-cx,y-cy,z);return xyz.length/3-1};
+  function skin(region,z,shade){
+   const loops=region.toPolygons();
+   if(!loops.length)return;
+   const off=xyz.length/3;
+   for(const line of loops)for(const [x,y] of line)point(x,y,z);
+   for(const [a,b,c] of triangulate(loops)){
+    faces.push(off+a,off+b,off+c);tone.push(shade);
+   }
+  }
+  function sides(region,z0,z1,shade){
+   for(const path of region.toPolygons()){
+    let [x,y]=path.at(-1),a=point(x,y,z0),b=point(x,y,z1);
+    for(const [u,v] of path){
+     const c=point(u,v,z0),d=point(u,v,z1);
+     faces.push(a,c,d,a,d,b);tone.push(shade,shade);a=c;b=d;
+    }
+   }
+  }
+  const raised=cut(blank,logo),floor=t-s.cut;
+  const inside=offset(blank,-.86),top=offset(raised,-.86);
+  sides(blank,0,floor,186);
+  sides(raised,floor,t,194);
+  skin(cut(blank,inside),0,145);
+  skin(cut(raised,top),t,255);
+  // Seções de sen(x)cos(y) + sen(y)cos(z) + sen(z)cos(x) = 0.
+  // Parametrize pelo eixo de maior amplitude para não interromper as ondas.
+  // Aproximação a 25%, bico de 0,4 mm e camadas de 0,2 mm.
+  const pitch=4.8,k=2*Math.PI/pitch;
+  function wave(z){
+   const phase=k*z,sin=Math.sin(phase),cos=Math.cos(phase);
+   const swap=Math.abs(sin)>Math.abs(cos);
+   const a=swap?sin:cos,b=swap?cos:sin;
+   const span=swap?H:W,cross=swap?W:H;
+   const count=Math.ceil(cross/(2*pitch))+2;
+   const runs=[],step=pitch/12;
+   const sample=(u,side)=>{
+    const phase=k*u,v=swap?Math.cos(phase):Math.sin(phase);
+    const target=-b*(swap?Math.sin(phase):Math.cos(phase))/Math.hypot(a,v);
+    const angle=Math.asin(Math.min(1,Math.max(-1,target)));
+    const value=(side?Math.PI-angle:angle)-Math.atan(v/a)-(a<0?Math.PI:0);
+    return (swap?Math.PI/2-value:value)/k;
+   };
+   for(const side of [false,true]){
+    const line=[];
+    for(let n=-Math.ceil(span/2/step)-2;n<=Math.ceil(span/2/step)+2;n++){
+     const u=n*step,v=sample(u,side);
+     const slope=(sample(u+step/2,side)-sample(u-step/2,side))/step;
+     line.push([u,v,.225*Math.hypot(1,slope)]);
+    }
+    for(let n=-count;n<=count;n++){
+     const ring=[];
+     for(const sign of [-1,1])for(let j=0;j<line.length;j++){
+      const [u,v,r]=line[sign<0?j:line.length-1-j],d=v+n*pitch+sign*r;
+      ring.push(swap?[d+cx,u+cy]:[u+cx,d+cy]);
+     }
+     runs.push(ring);
+    }
+   }
+   return own(new C(runs,'NonZero'));
+  }
+  // As três seções representam o fundo, uma camada intermediária e o
+  // acabamento. Na gravação, a última camada fica abaixo da superfície.
+  skin(both(inside,wave(.16)),.07,106);
+  skin(both(inside,wave(Math.max(.34,floor*.56))),floor*.54,160);
+  skin(both(both(inside,logo),wave(floor-.04)),floor,96);
+  skin(both(top,wave(t-.04)),t,245);
+  const v=Float32Array.from(xyz),f=Uint32Array.from(faces);
+  const r=v.slice(),g=f.slice();
+  for(let i=0;i<r.length;i+=3)r[i]=-r[i];
+  for(let i=0;i<g.length;i+=3)[g[i],g[i+1]]=[g[i+1],g[i]];
+  const view=(p,positions,indices)=>({...p,positions,indices,weave:true,thermal:Uint8Array.from(tone)});
+  return [view(front,v,f),view(back,r,g)];
+ }
+ let views,screenUnavailable=false;
+ if(s.screen===true){
+  // Uma triangulação de visualização nunca deve invalidar as peças para impressão.
+  try{views=screenPlates()}catch{screenUnavailable=true}
+ }
+
  const parts=[front,back];
  if(s.screen===true)front.plateInfill='gyroid25';
+ const preview=views?{}:undefined;
  let seated,secondSeat,toolWidth,toolDepth;
  if(s.molds){
   const half=shared?0:W/2+flange*.52;
@@ -479,6 +564,10 @@ export function buildDouble({Manifold:M,Mesh,CrossSection:C},s,tools){
    seated=[parts[3],place(front,-cx)];
    secondSeat=[parts[3],place(back,cx)];
   }else seated=[parts[3],place(front,half),place(back,-half)];
+  if(preview){
+   preview.seated=shared?[parts[3],place(views[0],-cx)]:[parts[3],place(views[0],half),place(views[1],-half)];
+   if(shared)preview.secondSeat=[parts[3],place(views[1],cx)];
+  }
  }
 
  // A abertura do C passa pela borda do par. Os ressaltos param nas janelas.
@@ -509,7 +598,6 @@ export function buildDouble({Manifold:M,Mesh,CrossSection:C},s,tools){
  if(parts.reduce((n,p)=>n+p.indices.length,0)>360000)fail('Simplifique a imagem para exportar as peças do conjunto.');
  // A montagem é somente uma simulação. Subdivida as faces longas antes de
  // interpolar o mesmo campo das ferramentas, sem alterar os arquivos planos.
- const curved=[],shades=[];
  function height(x,y){
   const a=(x+cx-min[0])/dx+1,b=(y+cy-min[1])/dy+1,i=Math.floor(a),j=Math.floor(b);
   if(i<0||i>=nx||j<0||j>=ny)return 0;
@@ -518,29 +606,42 @@ export function buildDouble({Manifold:M,Mesh,CrossSection:C},s,tools){
   if(shared&&i>=nx/2)return f+g<=1?(1-f-g)*a0+f*a1+g*b0:(f+g-1)*b1+(1-f)*b0+(1-g)*a1;
   return f>=g?(1-f)*a0+(f-g)*a1+g*b1:(1-g)*a0+(g-f)*b0+f*b1;
  }
- function face(a,b,c,color,level=0){
-  const size=(p,q)=>(p[0]-q[0])**2+(p[1]-q[1])**2;
-  const ab=size(a,b),bc=size(b,c),ca=size(c,a);
-  if(Math.max(ab,bc,ca)>11&&level<12){
-   if(bc>ab&&bc>=ca)[a,b,c]=[b,c,a];
-   else if(ca>ab&&ca>bc)[a,b,c]=[c,a,b];
-   const mid=a.map((x,i)=>(x+b[i])/2);
-   face(a,mid,c,color,level+1);face(mid,b,c,color,level+1);return;
+ // Compartilhe os vértices dos fios e subdivida apenas as faces que
+ // atravessam a curvatura. Assim, a montagem ocupa menos memória no celular.
+ function fold(piece){
+  const v=Array.from(piece.positions),faces=[],shades=[];
+  const lift=height;
+  const distance2=(a,b)=>(v[a]-v[b])**2+(v[a+1]-v[b+1])**2;
+  function face(a,b,c,color,level=0){
+   const ab=distance2(a,b),bc=distance2(b,c),ca=distance2(c,a);
+   if(Math.max(ab,bc,ca)>11&&level<12){
+    if(bc>ab&&bc>=ca)[a,b,c]=[b,c,a];
+    else if(ca>ab&&ca>bc)[a,b,c]=[c,a,b];
+    const x=(v[a]+v[b])/2,y=(v[a+1]+v[b+1])/2;
+    if(!piece.weave||lift(x,y)>0||lift(v[a],v[a+1])>0||lift(v[b],v[b+1])>0||
+     lift(v[c],v[c+1])>0||Math.max(ab,bc,ca)>100){
+     const mid=v.length;
+     v.push(x,y,(v[a+2]+v[b+2])/2);
+     face(a,mid,c,color,level+1);face(mid,b,c,color,level+1);return;
+    }
+   }
+   if(faces.length>600000)fail('Reduza o tamanho ou simplifique a imagem antes de gerar.');
+   faces.push(a/3,b/3,c/3);shades.push(color);
   }
-  if(curved.length>1800000)fail('Reduza o tamanho ou simplifique a imagem antes de gerar.');
-  for(const [x,y,z] of [a,b,c])curved.push(x,y,z+height(x,y));
-  shades.push(color);
+  const f=piece.indices;
+  for(let k=0;k<f.length;k+=3)face(3*f[k],3*f[k+1],3*f[k+2],piece.thermal[k/3]);
+  for(let k=0;k<v.length;k+=3)v[k+2]+=height(v[k],v[k+1]);
+  return {...piece,formed:true,positions:Float32Array.from(v),indices:Uint32Array.from(faces),
+   height:t+deep,thermal:Uint8Array.from(shades)};
  }
- const pt=i=>front.positions.subarray(3*i,3*i+3);
- for(let k=0;k<front.indices.length;k+=3){
-  const f=front.indices;
-  face(pt(f[k]),pt(f[k+1]),pt(f[k+2]),front.thermal[k/3]);
+ let shellMesh;
+ if(preview){
+  try{shellMesh=fold(views[0])}catch{screenUnavailable=true}
  }
- const shellMesh={...front,positions:Float32Array.from(curved),indices:Uint32Array.from({length:curved.length/3},(_,i)=>i),
-  height:t+deep,thermal:Uint8Array.from(shades)};
+ if(!shellMesh)shellMesh=fold(front);
  const reverse=shellMesh.positions.slice(),indices=shellMesh.indices.slice();
  for(let k=2;k<reverse.length;k+=3)reverse[k]*=-1;
- for(let k=0;k<indices.length;k+=3){indices[k]++;indices[k+1]--}
+ for(let k=0;k<indices.length;k+=3)[indices[k],indices[k+1]]=[indices[k+1],indices[k]];
  const mounted=[shellMesh,{...shellMesh,positions:reverse,indices,id:'verso',tint:back.tint},...clips];
  const centerZ=Math.max(deep+t,free+wall,s.hanging?s.hole/2+1.8:0);
  for(const p of mounted){
@@ -548,12 +649,14 @@ export function buildDouble({Manifold:M,Mesh,CrossSection:C},s,tools){
   for(let i=2;i<v.length;i+=3)v[i]+=centerZ;
   p.height=centerZ*2;
  }
+ if(preview)preview.parts=[...views,...parts.slice(2)];
  const positions=anchors.map(({arc,x,y,ux,uy})=>({arc,x:x-cx,y:y-cy,ux,uy}));
  const arcs=anchors.map((p,i)=>mod(anchors[(i+1)%3].arc-p.arc));
  const warnings=[];
+ if(screenUnavailable)warnings.push('A simulação da tela ficou complexa. A prévia mostra as placas fechadas. Confira a tela ao fatiar o 3MF.');
  if(Math.max(toolWidth,toolDepth)>240)warnings.push('Confira se o molde duplo cabe na mesa da impressora. Se precisar, reduza o tamanho do enfeite e gere novamente.');
  if(adapted)warnings.push('Unimos as áreas separadas por uma borda comum. Confira o contorno antes de imprimir.');
- return {parts,mounted,seated,secondSeat,warnings,info:{double:true,screen:s.screen===true,shared,target,frameLimited,frameMax,anchors:positions,arcs,length,deep,toolWidth,toolDepth,w:W,h:H,t,gap,guide,flange,
+ return {parts,preview:screenUnavailable?undefined:preview,mounted,seated,secondSeat,warnings,info:{double:true,screen:s.screen===true,shared,target,frameLimited,frameMax,anchors:positions,arcs,length,deep,toolWidth,toolDepth,w:W,h:H,t,gap,guide,flange,
   nameHeight,limited:nameHeight!=null&&!s.autoSize&&nameHeight<s.size-.01,adapted}};
 }
 
@@ -608,7 +711,7 @@ function afThermoFields(h,tab,s,b,change,Select,Toggle,art){
    s.form==='contour'?grid(b('width','Tamanho máximo',40,140,1),b('margin','Borda da arte',1,6,.1)):s.form==='disc'?b('width','Diâmetro plano',40,140,1):grid(b('width','Largura plana',40,140,1),b('height','Altura',30,120,1)),
    s.form==='contour'&&hint('A placa e os moldes seguem a silhueta. Os detalhes internos ficam gravados. Aumente a borda para unir elementos próximos.'),
    s.double&&toggle('Tela no 3MF · Giroide 25%','screen'),
-   s.double&&hint(s.screen?'A frente e o verso abrem em tela no fatiamento. A prévia 3D e o STL mostram as placas fechadas.':'O fatiador usará o seu perfil de impressão para as placas.'),
+   s.double&&hint(s.screen?'A prévia simula a tela de giroide nas placas e no enfeite fechado. O 3MF leva o ajuste ao fatiador. No STL, configure a tela manualmente.':'O fatiador usará o seu perfil de impressão para as placas.'),
    s.double&&b('frameMax','Altura máxima da fêmea',10,70,1,'Limite total da moldura vazada. O macho se ajusta para deixar ao menos 2 mm livres sob a placa moldada. Uma peça menor pode usar uma fêmea mais baixa.'),
    s.double&&toggle('Profundidade automática','autoDepth'),
    s.double&&(s.autoDepth?hint('Calculada por lado, com base em 27% da maior medida da arte com borda. Desative para ajustar em milímetros.'):
@@ -671,9 +774,15 @@ function afThermoInfo(h,result,view,canExport,approved,setApproved){
   !seat&&result.info.nameHeight!=null&&h('p',{className:'af-name-height'},
    h('strong',null,'Altura gravada de '+dims(result.info.nameHeight)),
    result.info.limited?' · Nome reduzido para caber. Aumente a placa ou diminua o espaçamento.':''),
+  d&&result.preview&&!['convexo','concavo','presilha1'].includes(view)&&h('p',{className:'af-screen-note'},
+   h('strong',null,'Tela simulada · Giroide 25%'),' As aberturas podem variar com o bico, as camadas e o fatiador.'),
   d&&pair&&h('p',{className:'af-name-height'},
    h('strong',null,result.info.shared?'Um único berço para as duas metades. ':'Dois berços espelhados para este contorno. '),
    result.info.shared?'Use o mesmo macho e a mesma fêmea vazada. Molde a frente, espere esfriar e repita com o verso.':'A silhueta é assimétrica. Posicione a frente à direita e o verso à esquerda.'),
+  d&&pair&&h('details',{className:'af-screen-help'},
+   h('summary',null,'Como o macho se ajusta à fêmea'),
+   h('p',null,'A fêmea tem '+dims(result.parts[3].height)+'. O relevo do macho ocupa '+dims(result.info.deep)+'. O restante corresponde à placa de '+dims(t)+', à folga de '+dims(gap)+' e aos 2 mm livres até a mesa.'),
+   h('p',null,'A base de '+dims(result.parts[2].height-result.info.deep)+' fica fora do encaixe. Por isso o macho mede '+dims(result.parts[2].height)+' no total.')),
   d&&result.info.deep+.01<result.info.target&&h('p',{role:'status'},result.info.frameLimited?
    'A altura máxima da fêmea limitou a profundidade a '+dims(result.info.deep)+' por lado. Para aprofundar, aumente esse limite em Essencial e gere o conjunto novamente.':
    'A área útil limitou a profundidade de '+dims(result.info.target)+' para '+dims(result.info.deep)+' por lado. Aumente o tamanho ou a borda.'),
@@ -705,6 +814,7 @@ function afThermoInfo(h,result,view,canExport,approved,setApproved){
 const thermoCSS=String.raw`
 .af-petg{padding:10px 12px;border:1px solid #ffd699;border-radius:9px;background:#fff8e9;color:#774009;font-size:13px;line-height:1.48;margin:9px 0 0}
 .af-si-fields .af-petg{margin:0;color:#774009}
+.af-si-info .af-screen-note{color:#125276;background:#eaf7ff;border-radius:7px;padding:7px 10px;margin:9px 0 0}
 .af-screen-help{padding:9px 12px;border:1px solid #d0e4f7;background:#fff;color:#22486d;border-radius:9px;font-size:13px;line-height:1.5;margin-top:10px}
 .af-screen-help summary{cursor:pointer;color:#0669ac;font-weight:650}
 .af-screen-help ol{margin:6px 0;padding-left:20px}
@@ -759,7 +869,19 @@ export function thermoStudio(src){
    ['type:"button",onClick:()=>{$(false);afDownload3mf(u.parts)}',
     'type:"button",disabled:afBlocked,onClick:()=>{if(!afBlocked){$(false);afDownload3mf(u.parts)}}']]:[]),
   ['Tt=z==="montada"&&u?.mounted?', 'Tt=z==="assento2"&&u?.secondSeat?"assento2":z==="assento"&&u?.seated?"assento":z==="montada"&&u?.mounted?'],
-  ['Tt==="montada"?u.mounted:', 'Tt==="assento2"?u.secondSeat:Tt==="assento"?u.seated:Tt==="montada"?u.mounted:'],
+  ['Tt==="montada"?u.mounted:', 'Tt==="assento2"?(u.preview?.secondSeat??u.secondSeat):Tt==="assento"?(u.preview?.seated??u.seated):Tt==="montada"?u.mounted:'],
+  ['Tt==="silicone"?u.cured:u.parts','Tt==="silicone"?u.cured:(u.preview?.parts??u.parts)'],
+  // Centralize a montagem no plano de contato e deixe girar até o verso.
+  ['afAim=h[0].aim||0,E=new Nm','afTela=h[0].weave&&e!=="kit",afAim=afTela?h[0].height/2:h[0].aim||0,E=new Nm'],
+  ['afAim?E.position.set(x*.32','afTela?E.position.set(x*.27,-x,afAim+x*1.48):afAim?E.position.set(x*.32'],
+  ['et=afAim?Math.max((afAim*2','et=afTela?Math.max(g*.565+_*.09,(_+g*.27)*.56/at,afAim*1.35):afAim?Math.max((afAim*2'],
+  ['A.maxPolarAngle=l?', 'A.maxPolarAngle=afTela&&h[0].formed?Math.PI-.07:l?'],
+  ['afAim=e[0]?.aim||0,d=afAim ? .3','afTela=e[0]?.weave&&(e.length===1||e[0].formed),afAim=afTela?e[0].height/2:e[0]?.aim||0,d=afTela?1:afAim ? .3'],
+  ['h=afAim ? .31','h=afTela?.265:afAim ? .31'],
+  ['Math.min(N/x*.93,X/x*1.4)*_', '(afTela?Math.min(N*.89/(e[0].width+e[0].depth*.27),X*.88/(e[0].depth+e[0].width*.16),X*.74/e[0].height):Math.min(N/x*.93,X/x*1.4))*_'],
+  ['Math.max(r?-1.51:.16,m+', 'Math.max(r||afTela&&e[0].formed?-1.51:.16,m+'],
+  ['roughness:.64,metalness:.02,vertexColors:et}', 'roughness:.64,metalness:.02,vertexColors:et,side:I.weave?2:0}'],
+  ['if(xt>=0)continue;','if(xt>=0&&!et.weave)continue;'],
   ['if(e==="montada")return o.map(', 'if(e==="montada"||e==="assento"||e==="assento2")return o.map('],
   ['label:gt,value:r[j],min:ct','label:gt,value:r[j]??('+is+'?afThermo.defaults[j]:r[j]),min:ct'],
   ['_t?z:"kit",Mt=', '_t?z:o.id==="termomoldagem"&&u?.info?.double&&z!=="kit"?"montada":o.id==="termomoldagem"&&u?.parts?.length===1?"placa":"kit",Mt='],
@@ -767,7 +889,7 @@ export function thermoStudio(src){
   ['afNameProduct(o.id)?o.title',is+'?(Tt==="montada"?(u?.info?.double?"Enfeite duplo 3D":"Enfeite curvado"):Tt==="assento2"?"Verso na fêmea":Tt==="assento"?(u?.secondSeat?"Frente na fêmea":u?.info?.double?"Metades na fêmea":"Placa na fêmea"):"Peças para impressão"):afNameProduct(o.id)?o.title'],
   ['te&&afNameProduct(o.id)&&afPencilInfo','te&&'+is+'&&afThermoInfo(w.createElement,u,Tt,E,afApproved,afConfirm),te&&afNameProduct(o.id)&&afPencilInfo'],
   ['afProducts(w.createElement,o.id,afChoose,d||O)', 'w.createElement("style",null,'+JSON.stringify(thermoCSS)+'),afProducts(w.createElement,o.id,afChoose,d||O)'],
-  ['afShade=function shade(mesh,k){','afShade=function shade(mesh,k){if(mesh.thermal)return mesh.thermal[k/3] ? .12 : 1;']
+  ['afShade=function shade(mesh,k){','afShade=function shade(mesh,k){if(mesh.weave)return mesh.thermal[k/3]/255;if(mesh.thermal)return mesh.thermal[k/3] ? .12 : 1;']
  ];
  for(const [key,value] of patches){
   if(src.split(key).length!==2)throw Error('Versão incompatível com termomoldagem • '+key.slice(0,46));
