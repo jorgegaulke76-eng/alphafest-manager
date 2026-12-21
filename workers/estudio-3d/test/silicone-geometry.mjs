@@ -582,9 +582,9 @@ function verifyDouble(lib,An){
 function verifyGlass(lib,An){
  const gen=s=>An[glass.id](lib,{settings:s,...glassArt(s,afNameArt)});
  for(const [i,font] of Object.keys(glyphs).entries()){
-  for(const style of ['outline','capsule']){
+  for(const style of ['fine','outline','capsule']){
    const settings={...glass.defaults,font,style,text:['João & Lívia','Ágata','Conceição','i','D’Ávila','José Antônio'][i%6],
-    clipSide:['left','center','right'][i%3],clipGap:[.8,1.6,3,5][i%4],clipDepth:[8,12,18][i%3],clipWall:[1.6,2,3][i%3],border:[.8,1.25,3][i%3]};
+    clipSide:['left','center','right'][i%3],clipGap:[.8,1.6,3,5][i%4],clipDepth:[8,12,18][i%3],clipWall:[1.6,2,3][i%3],border:style==='fine'?[.1,.15,.4][i%3]:[.8,1.25,3][i%3]};
    const {parts:[mesh],info}=gen(settings);
    verifyMesh(mesh);assert.equal(info.count,1);assert.equal(mesh.id,'marcador');assert.ok(mesh.width<=settings.maxWidth+.01);
    assert.ok(Math.abs(mesh.height-settings.plate-settings.relief)<.001);
@@ -608,6 +608,13 @@ function verifyGlass(lib,An){
    }finally{for(const x of components)x.delete();solid.delete()}
   }
  }
+ // A nova aparência não depende de diminuir a altura das letras: compara
+ // o volume real com a configuração V18 à mesma altura nominal de 14 mm.
+ for(const text of ['Sofia','Helena','José Antônio','Conceição']){
+  const fine=gen({...glass.defaults,text}),old=gen({...glass.defaults,text,style:'outline',border:1.25,clipWall:2,clipDepth:12});
+  assert.ok(fine.info.details[0].volume<old.info.details[0].volume*.7,'Redução real de volume');
+  assert.ok(fine.info.details[0].baseArea<old.info.details[0].baseArea*.7);
+ }
  const s={...glass.defaults,text:'Sofia, Jorge, João, Conceição, Lívia, Ana, Bruna, Ágata, Eloá, José, Tiago, Nescau'};
  const {parts:[m],info}=gen(s);verifyMesh(m);assert.equal(info.count,12);assert.ok(m.width<=250&&m.depth<=250);
  const solid=new lib.Manifold(new lib.Mesh({numProp:3,vertProperties:m.positions,triVerts:m.indices}));
@@ -615,5 +622,5 @@ function verifyGlass(lib,An){
  for(const patch of [{clipGap:.3},{clipWall:1},{clipDepth:99},{text:''},{text:Array(13).fill('Sofia').join(',')},{clipSide:'invalid'},{maxWidth:1}]){
   assert.throws(()=>gen({...glass.defaults,...patch}));
  }
- console.log('Marcadores: 48 combinações de fontes/forma/presilha, lote de 12, malha fechada e vão aberto.');
+ console.log('Marcadores: 72 combinações de fontes/forma/presilha, lote de 12, malha fechada e vão aberto.');
 }
