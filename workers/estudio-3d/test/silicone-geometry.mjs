@@ -16,7 +16,7 @@ async function run(modelPath,wasmPath){
  const dir=await mkdtemp(join(tmpdir(),'alphafest-silicone-'));
  const script=join(dir,'test-worker.mjs');
  try{
-  const src=studioModelWorker(await readFile(modelPath,'utf8'),true);
+  const src=studioModelWorker(await readFile(modelPath,'utf8'));
   assert.ok(src,'Alteração de versão do motor 3D');
   await writeFile(join(dir,'manifold.wasm'),await readFile(wasmPath));
   await writeFile(script,src.replace('Promise.resolve().then(function(){return Bn})','import("node:module")')

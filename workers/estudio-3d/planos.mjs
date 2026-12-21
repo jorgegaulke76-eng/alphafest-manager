@@ -99,7 +99,7 @@ function chooseProject(){
  try{projects=JSON.parse(localStorage.getItem('alphafest-studio-projects-v1')||'[]')}catch{}
  if(!Array.isArray(projects))return;
  const paid=new Set(form.dataset.paid.split(','));
- const eligible=projects.filter(p=>['cortador-carimbo','ejetor-brigadeiro','forma-silicone','miniatura-relevo','etiqueta-lapis','chaveiro-nome'].includes(p?.content?.generator)&&Array.isArray(p.content.paths)&&p.content.paths.length&&
+ const eligible=projects.filter(p=>['cortador-carimbo','ejetor-brigadeiro','forma-silicone','miniatura-relevo','etiqueta-lapis','chaveiro-nome','termomoldagem'].includes(p?.content?.generator)&&Array.isArray(p.content.paths)&&p.content.paths.length&&
   /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/.test(p.id)&&!paid.has(p.id));
  if(!eligible.length)return;
  for(const p of eligible)select.add(new Option(String(p.name||'Sem nome').slice(0,100),p.id));
@@ -160,7 +160,7 @@ async function planPage(req,env){
   ['annual','Anual','R$ 399,00','Assinatura com renovação anual']
  ];
  if(config.projectReady||projectOpen||projects.length)cards.unshift(['project','Avulso','R$ 9,90','Um projeto por 24 horas, sem renovação']);
- const freeCard='<article class="card"><h2>'+planIcon('free')+'Grátis</h2><div class="price">R$ 0,00</div><p>Para criar modelos e conferir a prévia em 3D.</p><ul><li>Cortador, carimbo, ejetor, forma para silicone, miniaturas, etiquetas para lápis e canetas e chaveiros com nome</li><li>Projetos neste navegador</li></ul><a class="action free-action" href="/estudio-3d/">Usar o editor</a></article>';
+ const freeCard='<article class="card"><h2>'+planIcon('free')+'Grátis</h2><div class="price">R$ 0,00</div><p>Para criar modelos e conferir a prévia em 3D.</p><ul><li>Cortador, carimbo, ejetor, forma para silicone, miniaturas em relevo, enfeites termomoldados, etiquetas para lápis e canetas e chaveiros com nome</li><li>Projetos neste navegador</li></ul><a class="action free-action" href="/estudio-3d/">Usar o editor</a></article>';
  const items=freeCard+cards.map(([plan,label,price,detail])=>{
   const configured=!!config.options[plan]?.stripe_price_id&&config.options[plan]?.active===1;
   const mpForPlan=plan==='project'?config.projectReady:config.mpReady||pilot===plan;

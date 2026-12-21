@@ -1,3 +1,4 @@
+import {thermo} from '../termo.mjs';
 import studioEditor from '../editor.mjs';
 import {pencil,keychain,afNameArt} from '../lapis.mjs';
 import assert from 'node:assert/strict';
@@ -395,11 +396,10 @@ test('3MF exige sessão válida e origem autorizada; gera pacote com todos os ob
   assert.equal((await exportFile(env,'lifetime')).status,401);
 });
 
-test('3MF privado marca apenas os moldes em PETG e recusa PLA no conjunto',async t=>{
- const {env,db}=fixture(t);
+test('3MF Studio marca apenas os moldes em PETG e recusa PLA no conjunto',async t=>{
+ const {env}=fixture(t);
  const send=(material,single=false)=>exportFile(env,'lifetime',host,undefined,single,material);
- assert.equal((await send('PETG')).status,403);
- db.exec("INSERT INTO studio_admins(user_id) VALUES('lifetime')");
+ assert.equal((await exportFile(env,'buyer',host,undefined,false,'PETG')).status,403);
  assert.equal((await send('PLA')).status,400);
  assert.equal((await send('PETG',true)).status,400);
  const response=await send('PETG');
@@ -750,13 +750,13 @@ test('origem da contratação, aprovação avulsa, reentrega do webhook, reembol
  assert.deepEqual([counts().attempts,counts().converted,counts().revenue_cents],[1,0,0]);
 });
 
-const generators=[ejector,silicone,miniature,pencil,keychain];
+const generators=[ejector,silicone,miniature,pencil,keychain,thermo];
 for(const tool of generators)test(tool.title+' mantém a autorização do avulso restrita ao gerador, arte e projeto contratados',async t=>{
  const {open,fields,project,env,approve,notify,db}=projectSetup(t,tool.id);
  open();
- const send=async (generator=tool.id,id=project.id)=>api.fetch(new Request(host+studioApi+'/export/file',{
+ const send=async (generator=tool.id,id=project.id,moldMaterial=undefined)=>api.fetch(new Request(host+studioApi+'/export/file',{
   method:'POST',headers:{origin:host,'content-type':'application/json',...cookieHeaders('buyer')},
-  body:JSON.stringify({kind:'3mf',filename:tool.id+'.3mf',project:{...project,generator,id},
+  body:JSON.stringify({kind:'3mf',filename:tool.id+'.3mf',moldMaterial,project:{...project,generator,id},
    parts:tool.parts.map(({id})=>({id,positions:[0,0,0,10,0,0,0,10,0,0,0,10],indices:[0,2,1,0,1,3,1,2,3,2,0,3]}))})
  }),env);
  assert.equal((await send()).status,403);
@@ -766,6 +766,10 @@ for(const tool of generators)test(tool.title+' mantém a autorização do avulso
  const result=await send();
  assert.equal(result.status,200);
  assert.equal(result.headers.get('content-type'),'model/3mf');
+ if(tool.parts.length===3){
+  assert.equal((await send(tool.id,project.id,'PETG')).status,tool===thermo?200:403);
+  assert.equal((await send(tool.id,project.id,'PLA')).status,400);
+ }
  assert.equal((await send('cortador-carimbo')).status,403);
  for(const other of generators)if(other!==tool)assert.equal((await send(other.id)).status,403);
  assert.equal((await send('outro')).status,403);
@@ -888,21 +892,16 @@ test('equipe e conta de validação ficam fora do tráfego público apenas com s
  assert.equal(db.prepare('SELECT count(*) n FROM studio_internal_events').get().n,0);
 });
 
-test('o motor de termomoldagem exige sessão administrativa válida, mesmo para assinantes',async t=>{
- const {db,env}=fixture(t);
+test('prévia pública de termomoldagem e miniaturas preserva rotas anteriores e restringe a exportação',async t=>{
+ const {env}=fixture(t);
  env.ASSETS={fetch:async()=>new Response('function wt(){};const qr=W=>W.reduce(()=>1),An={"cortador-carimbo":Fn};')};
- const load=(user,model='modelos-termo-v1.js')=>studioEditor.fetch(
-  new Request(host+'/estudio-3d/'+model,{headers:cookieHeaders(user)}),env);
- for(const user of [undefined,'buyer','lifetime'])assert.equal((await load(user)).status,403);
- db.exec("INSERT INTO studio_admins(user_id) VALUES('lifetime')");
- const pilot=await load('lifetime');
- assert.equal(pilot.status,200);
- assert.match(pilot.headers.get('cache-control'),/private, no-store/);
- assert.match(await pilot.text(),/An\.termomoldagem/);
- assert.doesNotMatch(await (await load('lifetime','modelos-estudio-v7.js')).text(),/An\.termomoldagem/);
- const publicModel=await (await load('lifetime','modelos-estudio-v8.js')).text();
- assert.match(publicModel,/"chaveiro-nome"/);
- assert.doesNotMatch(publicModel,/An\.termomoldagem/);
- db.exec("UPDATE studio_sessions SET expires_at=0 WHERE user_id='lifetime'");
- assert.equal((await load('lifetime')).status,403);
+ for(const model of ['modelos-estudio-v9.js','modelos-termo-v1.js','modelos-estudio-v8.js']){
+  const response=await studioEditor.fetch(new Request(host+'/estudio-3d/'+model),env);
+  assert.equal(response.status,200);
+  const body=await response.text();
+  assert.match(body,/An\.termomoldagem/);
+  assert.match(body,/"miniatura-relevo"/);
+  assert.match(body,/"chaveiro-nome"/);
+ }
+ assert.equal((await exportFile(env,'buyer',host,undefined,false,'PETG')).status,403);
 });

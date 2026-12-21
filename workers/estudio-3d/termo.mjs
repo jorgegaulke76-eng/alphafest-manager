@@ -347,17 +347,18 @@ const thermoCSS=String.raw`
 .preview-panel:has(.af-petg) .preview-tabs{flex-wrap:wrap}
 .af-thermo-header{padding:13px 14px;background:#fff;border-bottom:1px solid #dce9f8}
 .af-thermo-header .af-si-options{grid-template-columns:1fr 1fr}
-.af-products button{padding:10px 6px;font-size:12px}
+.af-products{width:100%;display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}
+.af-products button{min-width:0;padding:10px 3px;gap:5px;font-size:13px;line-height:1.25}
+@media(min-width:981px) and (max-width:1199px){.af-products button{flex-direction:column;font-size:12px}}
 .af-products button:last-child{grid-column:auto}
-@media(min-width:581px) and (max-width:1050px){.af-products{width:100%;display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}.af-products button{flex-direction:row;gap:5px}}
-@media(max-width:580px){.af-products button,.af-products button:last-child{font-size:12px;padding:8px 5px;justify-content:flex-start}.preview-panel:has(.af-mini-info) .preview-tabs{flex-wrap:wrap}}
+@media(min-width:581px) and (max-width:980px){.af-products{grid-template-columns:repeat(24,minmax(0,1fr));gap:4px}.af-products button:nth-child(n){grid-column:span 6;flex-direction:column;font-size:12px}.af-products button:nth-child(n+5){grid-column:span 8}}
+@media(max-width:580px){.af-products{grid-template-columns:repeat(2,minmax(0,1fr))}.af-products button{font-size:12px;padding:8px 5px;justify-content:flex-start}.af-products button:last-child{grid-column:1/-1;justify-content:center}.preview-panel:has(.af-mini-info) .preview-tabs{flex-wrap:wrap}}
 `;
 
-// Só o módulo entregue ao administrador usa essas extensões. O cliente regular permanece intacto.
+// Extensão comum à prévia gratuita e aos projetos com exportação autorizada.
 export function thermoStudio(src){
  const is='o.id==="termomoldagem"',isName='('+is+'&&r.source==="name")';
  const patches=[
-  ['"/estudio-3d/modelos-estudio-v8.js"','"/estudio-3d/modelos-termo-v1.js"'],
   ['function afSample(id){return ', 'Yu.termomoldagem=afThermo;function afSample(id){return id==="termomoldagem"?afNameArt(afThermo.defaults):'],
   ['id=["lapis","caneta","etiqueta"].includes(product)', 'id=product==="termomoldagem"?"termomoldagem":["lapis","caneta","etiqueta"].includes(product)'],
   ['art:i.art.example||afNameProduct(id)','art:i.art.example||id==="termomoldagem"||i.generator==="termomoldagem"||afNameProduct(id)'],
