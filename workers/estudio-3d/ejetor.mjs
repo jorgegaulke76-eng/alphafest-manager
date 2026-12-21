@@ -250,7 +250,7 @@ export function studioProducts(src){
   ['w.createElement("div",{className:"preview-tabs"', 'be.length>0&&w.createElement("div",{className:"preview-tabs"'],
   ['Zt?u.parts:null','Zt?(Tt==="montada"?u.mounted:Tt==="silicone"?u.cured:u.parts):null'],
   ['w.createElement("div",{className:"preview-footer"}','te&&'+pencil+'&&afPencilInfo(w.createElement,u),te&&'+mini+'&&afMiniInfo(w.createElement,u,Tt),te&&'+mold+'&&afSiliconeInfo(w.createElement,u,Tt==="silicone"),w.createElement("div",{className:"preview-footer"}'],
-  ['_t?_t.label:`${V} peças prontas`','_t?_t.label:V===1?"1 peça pronta":`${V} peças prontas`'],
+  ['_t?_t.label:`${V} peças prontas`','o.id==="marcador-taca"&&u?.info?.glass?(u.info.count===1?"1 marcador pronto":u.info.count+" marcadores prontos"):_t?_t.label:V===1?"1 peça pronta":`${V} peças prontas`'],
   ['V===2?"Ambos os STLs em ZIP"', 'V===1?"STL em ZIP":V===2?"Ambos os STLs em ZIP"'],
   ['`Os ${V} STLs estão no ZIP.`','V===1?"STL preparado no ZIP.":`Os ${V} STLs estão no ZIP.`'],
   [label,pencil+'?o.title:'+mini+'?(Tt==="montada"?"Miniatura montada":V===2?"Miniatura e base":"Miniatura"):'+mold+'?(Tt==="silicone"?"Molde desenformado":u?.parts?.[0]?.label||"Forma para silicone"):'+product+'?"Cortador, êmbolo e haste":'+label],
