@@ -389,7 +389,18 @@ function verifyDouble(lib,An){
  const gen=(paths,opts)=>An.termomoldagem(lib,{paths,settings:{...thermo.defaults,double:true,source:'image',form:'contour',width:105,...opts}});
  for(const [i,paths] of shapes.entries()){
   const opts={thickness:[1.2,2.4,1.4,1.6,1.8][i],clipPhase:[0,-39,37,0,15][i],molds:i!==4,hanging:i!==2,clipFit:i===2?.4:.2};
-  const {parts,mounted,info,seated,secondSeat}=gen(paths,opts);
+  const {parts,mounted,info,seated,secondSeat,preview}=gen(paths,opts);
+  assert.equal(preview.parts.length,parts.length);
+  assert.equal(preview.seated?.length,seated?.length);
+  assert.equal(preview.secondSeat?.length,secondSeat?.length);
+  for(const p of [...preview.parts.slice(0,2),...mounted.slice(0,2),...(preview.seated||[]).slice(1),...(preview.secondSeat||[]).slice(1)]){
+   assert.equal(p.weave,true);
+   assert.ok(p.positions.every(Number.isFinite));
+   assert.ok(p.indices.every(i=>i<p.positions.length/3));
+   assert.equal(p.indices.length/3,p.thermal.length);
+  }
+  assert.ok(parts.every(p=>!p.weave));
+  assert.ok(preview.parts.slice(2).every((p,j)=>p===parts[j+2]));
   assert.deepEqual(parts.map(p=>p.id),['frente','verso',...(opts.molds?['convexo','concavo']:[]),'presilha1','presilha2','presilha3']);
   assert.equal(parts[0].plateInfill,'gyroid25');
   assert.ok(parts.slice(1).every(p=>p.plateInfill===undefined));
@@ -415,6 +426,8 @@ function verifyDouble(lib,An){
     const X=x+uy*4.3,Y=y-ux*4.3;
     assert.equal(topAt(parts[0],X,Y),-Infinity);
     assert.equal(topAt(parts[1],-X,Y),-Infinity);
+    assert.equal(topAt(preview.parts[0],X,Y),-Infinity);
+    assert.equal(topAt(preview.parts[1],-X,Y),-Infinity);
     const clip=own(solid(mounted[j+2]).translate([0,0,-mounted[0].height/2]));
     const shifted=own(clip.translate([uy,-ux,0]));
     for(const plate of [front,back]){
@@ -469,6 +482,23 @@ function verifyDouble(lib,An){
  const solidModel=gen(shapes[0],{width:70,screen:false});
  const openModel=gen(shapes[0],{width:70,screen:true});
  assert.equal(solidModel.parts[0].plateInfill,undefined);
+ assert.equal(solidModel.preview,undefined);
+ assert.ok(!solidModel.mounted[0].weave);
+ // Os mesmos raios atravessam a tela plana, a peça espelhada e a montagem.
+ const {parts,preview,mounted,info}=openModel;
+ let holes=0,wires=0,peak=0;
+ for(let x=-7.13;x<7;x+=.88)for(let y=-6.02;y<6;y+=.92){
+  if(topAt(parts[0],x,y)<.2)continue;
+  const hole=topAt(preview.parts[0],x,y)===-Infinity;
+  const z=topAt(mounted[0],x,y);
+  assert.equal(topAt(preview.parts[1],-x,y)===-Infinity,hole);
+  assert.equal(z===-Infinity,hole);
+  assert.equal(topAt(mounted[1],x,y)===-Infinity,hole);
+  if(hole)holes++;
+  else{wires++;peak=Math.max(peak,z-mounted[0].height/2)}
+ }
+ assert.ok(holes>10&&wires>10);
+ assert.ok(peak>info.deep/2&&peak<=info.deep+info.t+.01);
  for(const [j,p] of solidModel.parts.entries()){
   assert.deepEqual(p.positions,openModel.parts[j].positions);
   assert.deepEqual(p.indices,openModel.parts[j].indices);
