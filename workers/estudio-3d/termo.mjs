@@ -4,7 +4,7 @@ export const thermo={
  description:'Personalize a placa, veja a curvatura e prepare o par de moldes para impressão.',
  parts:[{id:'placa',name:'Placa plana'},{id:'convexo',name:'Macho convexo'},{id:'concavo',name:'Fêmea côncava'}],
  defaults:{source:'name',font:'Pacifico',text:'Laura',form:'rounded',letterStyle:'straight',intensity:60,letterSpacing:0,size:12,autoSize:false,margin:2,width:70,height:42,thickness:1.4,cut:.5,
-  double:false,screen:true,frameMax:30,autoDepth:true,pocket:20,clipFit:.2,clipPhase:0,angle:80,hanging:true,hole:4,molds:true,gap:.3,base:4,flange:6,guide:.3,mirror:false,stroke:0,smoothing:.04}
+  double:false,screen:true,gyroid:25,frameMax:30,autoDepth:true,pocket:20,clipFit:.2,clipPhase:0,angle:80,hanging:true,hole:4,molds:true,gap:.3,base:4,flange:6,guide:.3,mirror:false,stroke:0,smoothing:.04}
 };
 
 export function buildThermo(lib,{settings:s,paths},part){
@@ -289,7 +289,8 @@ export function buildThermo(lib,{settings:s,paths},part){
 // separadas, deitadas de lado para que a flexão ocorra no plano das camadas.
 export function buildDouble({Manifold:M,Mesh,CrossSection:C,triangulate},s,tools){
  const {own,fail,logo,perimeter,offset,shell,clean,extrude,mesh,positive,nameHeight,adapted}=tools;
- const {gap,base,thickness:t,flange=6,guide=.3,clipFit=.2,clipPhase=0,pocket=20,autoDepth=false,frameMax=30}=s;
+ const {gap,base,thickness:t,flange=6,guide=.3,clipFit=.2,clipPhase=0,pocket=20,autoDepth=false,frameMax=30,gyroid=25}=s;
+ if(!Number.isInteger(gyroid)||gyroid<10||gyroid>50)fail('Escolha a densidade do giroide de 10% a 50%, em números inteiros.');
  if(!Number.isFinite(frameMax)||frameMax<10||frameMax>70)fail('Defina a altura máxima da fêmea entre 10 e 70 mm.');
  if(typeof autoDepth!=='boolean'||![clipFit,clipPhase,pocket].every(Number.isFinite)||clipFit<.1||clipFit>.4||Math.abs(clipPhase)>50||pocket<3||pocket>60)
   fail('Confira a profundidade, a distribuição e a folga das presilhas.');
@@ -386,10 +387,10 @@ export function buildDouble({Manifold:M,Mesh,CrossSection:C,triangulate},s,tools
  const shared=cut(perimeter,offset(reflected,match)).isEmpty()&&
   cut(reflected,offset(perimeter,match)).isEmpty();
  const common=shared?both(perimeter,reflected):perimeter;
- // Uma faixa permanece apoiada na moldura. O vão extra é lateral nas
- // paredes inclinadas e vertical no batente entre os planos de contato.
- const land=2.25,clearance=land+t+gap;
- const nx=2*Math.ceil(w/2.4)+2,ny=2*Math.ceil(h/2.4)+2,dx=w/(nx-2),dy=h/(ny-2);
+ // A borda se apoia na fêmea. As abas, fora do perímetro, ficam planas.
+ // Nas partes estreitas, amostras mais próximas preservam o relevo local.
+ const land=1.1+Math.max(0,guide-.3),clearance=t+gap,step=Math.max(.42,Math.max(w,h)/178);
+ const nx=2*Math.ceil(w/(2*step))+2,ny=2*Math.ceil(h/(2*step))+2,dx=w/(nx-2),dy=h/(ny-2);
  const field=[],index=(i,j)=>j*(nx+1)+i;
  const X=i=>min[0]+(i-1)*dx,Y=j=>min[1]+(j-1)*dy;
  for(let j=0;j<=ny;j++)for(let i=0;i<=nx;i++){
@@ -409,18 +410,31 @@ export function buildDouble({Manifold:M,Mesh,CrossSection:C,triangulate},s,tools
   smooth=z;
  }
  // Até o vértice mais distante de cada triângulo fica dentro da abertura.
- const inset=clearance+Math.hypot(dx,dy)+.15;
+ const inset=land+Math.hypot(dx,dy)+.08;
  const radii=smooth.map((a,k)=>Math.max(0,Math.min(a,field[k])-inset));
  const radius=Math.max(...radii);
  const target=autoDepth?Math.round(2.7*Math.max(w,h))/10:pocket;
  // A espessura da base do macho não determina a altura da moldura vazada.
  // Reserve 2 mm sob a placa formada, incluindo toda a espessura e a folga.
  const safety=2,available=Math.floor((frameMax-t-gap-safety)*10+1e-6)/10;
- const shapeLimit=Math.floor(radius*2.35*10)/10;
+ const shapeLimit=Math.floor((clearance/2+2.1*(radius-clearance))*10)/10;
  const deep=Math.min(target,shapeLimit,available);
  const frameLimited=available<target&&available<=shapeLimit;
  if(deep<1.8)fail('Área útil estreita para o enfeite duplo. Aumente o tamanho ou a borda, ou escolha uma placa oval.');
- const levels=radii.map(r=>deep*Math.sin(Math.PI/2*r/radius)*(r/(r+.85))*((radius+.85)/radius));
+ // A rampa junto ao assento respeita a folga até o canto interno da fêmea.
+ // Para r < c, z <= r²/(2c) mantém r² + (c-z)² >= c². Isso permite uma
+ // curva rasa em braços estreitos sem forçar neles a altura do miolo.
+ // A diagonal descontada acima também cobre a interpolação em cada face.
+ const slope=Math.min(1,1.5*deep/(radius-clearance/2)),shoulder=slope*clearance/2;
+ const levels=radii.map(r=>{
+  if(r<=clearance){
+   const z=slope*r*r/(2*clearance);
+   // Evite microfaces coincidentes com a base ao converter para Float32.
+   return z<.01?0:z;
+  }
+  const span=radius-clearance,u=(r-clearance)/span;
+  return shoulder+(deep-shoulder)*u*u*(3-2*u)+slope*span*u*(1-u)**2;
+ });
  // Volume sob a superfície, com laterais e fundo fechados e orientação consistente.
  function column(values){
   const v=[],f=[],edge=[];
@@ -443,7 +457,10 @@ export function buildDouble({Manifold:M,Mesh,CrossSection:C,triangulate},s,tools
    f.push(k,a,b,k,b,l,middle,b,a);
   });
   const block=own(M.ofMesh(new Mesh({vertProperties:Float32Array.from(v),triVerts:Uint32Array.from(f)})));
-  return own(block.simplify(.025));
+  // A simplificação pode remover o vértice do topo. Recupere o curso
+  // nominal antes de unir o relevo à base, sem mover o plano de apoio.
+  const reduced=own(block.simplify(.025)),peak=reduced.boundingBox().max[2];
+  return own(reduced.scale([1,1,deep/peak]));
  }
  // A malha de exibição fica separada das peças para impressão. O 3MF
  // continua entregando os parâmetros ao fatiador, que calcula os fios reais.
@@ -476,15 +493,18 @@ export function buildDouble({Manifold:M,Mesh,CrossSection:C,triangulate},s,tools
   skin(cut(raised,top),t,255);
   // Seções de sen(x)cos(y) + sen(y)cos(z) + sen(z)cos(x) = 0.
   // Parametrize pelo eixo de maior amplitude para não interromper as ondas.
-  // Aproximação a 25%, bico de 0,4 mm e camadas de 0,2 mm.
-  const pitch=4.8,k=2*Math.PI/pitch;
+  // Com a mesma largura de linha, o passo varia inversamente à densidade.
+  // Referência visual de 4,8 mm a 25%, bico de 0,4 mm e camada de 0,2 mm.
+  const pitch=120/gyroid,k=2*Math.PI/pitch;
+  const area=blank.area(),cells=area/(pitch*pitch);
+  const samples=cells>1800?6:cells>950?8:12;
   function wave(z){
    const phase=k*z,sin=Math.sin(phase),cos=Math.cos(phase);
    const swap=Math.abs(sin)>Math.abs(cos);
    const a=swap?sin:cos,b=swap?cos:sin;
    const span=swap?H:W,cross=swap?W:H;
    const count=Math.ceil(cross/(2*pitch))+2;
-   const runs=[],step=pitch/12;
+   const runs=[],step=pitch/samples;
    const sample=(u,side)=>{
     const phase=k*u,v=swap?Math.cos(phase):Math.sin(phase);
     const target=-b*(swap?Math.sin(phase):Math.cos(phase))/Math.hypot(a,v);
@@ -513,7 +533,9 @@ export function buildDouble({Manifold:M,Mesh,CrossSection:C,triangulate},s,tools
   // As três seções representam o fundo, uma camada intermediária e o
   // acabamento. Na gravação, a última camada fica abaixo da superfície.
   skin(both(inside,wave(.16)),.07,106);
-  skin(both(inside,wave(Math.max(.34,floor*.56))),floor*.54,160);
+  // Mantenha o mesmo número de camadas ao arrastar o controle. Acima
+  // de 88 cm², use as duas faces para limitar o custo da prévia a 50%.
+  if(area<8800)skin(both(inside,wave(Math.max(.34,floor*.56))),floor*.54,160);
   skin(both(both(inside,logo),wave(floor-.04)),floor,96);
   skin(both(top,wave(t-.04)),t,245);
   const v=Float32Array.from(xyz),f=Uint32Array.from(faces);
@@ -530,7 +552,7 @@ export function buildDouble({Manifold:M,Mesh,CrossSection:C,triangulate},s,tools
  }
 
  const parts=[front,back];
- if(s.screen===true)front.plateInfill='gyroid25';
+ if(s.screen===true)front.plateInfill='gyroid'+gyroid;
  const preview=views?{}:undefined;
  let seated,secondSeat,toolWidth,toolDepth;
  if(s.molds){
@@ -610,7 +632,6 @@ export function buildDouble({Manifold:M,Mesh,CrossSection:C,triangulate},s,tools
  // atravessam a curvatura. Assim, a montagem ocupa menos memória no celular.
  function fold(piece){
   const v=Array.from(piece.positions),faces=[],shades=[];
-  const lift=height;
   const distance2=(a,b)=>(v[a]-v[b])**2+(v[a+1]-v[b+1])**2;
   function face(a,b,c,color,level=0){
    const ab=distance2(a,b),bc=distance2(b,c),ca=distance2(c,a);
@@ -618,8 +639,8 @@ export function buildDouble({Manifold:M,Mesh,CrossSection:C,triangulate},s,tools
     if(bc>ab&&bc>=ca)[a,b,c]=[b,c,a];
     else if(ca>ab&&ca>bc)[a,b,c]=[c,a,b];
     const x=(v[a]+v[b])/2,y=(v[a+1]+v[b+1])/2;
-    if(!piece.weave||lift(x,y)>0||lift(v[a],v[a+1])>0||lift(v[b],v[b+1])>0||
-     lift(v[c],v[c+1])>0||Math.max(ab,bc,ca)>100){
+    if(!piece.weave||height(x,y)>0||height(v[a],v[a+1])>0||height(v[b],v[b+1])>0||
+     height(v[c],v[c+1])>0||Math.max(ab,bc,ca)>100){
      const mid=v.length;
      v.push(x,y,(v[a+2]+v[b+2])/2);
      face(a,mid,c,color,level+1);face(mid,b,c,color,level+1);return;
@@ -656,7 +677,7 @@ export function buildDouble({Manifold:M,Mesh,CrossSection:C,triangulate},s,tools
  if(screenUnavailable)warnings.push('A simulação da tela ficou complexa. A prévia mostra as placas fechadas. Confira a tela ao fatiar o 3MF.');
  if(Math.max(toolWidth,toolDepth)>240)warnings.push('Confira se o molde duplo cabe na mesa da impressora. Se precisar, reduza o tamanho do enfeite e gere novamente.');
  if(adapted)warnings.push('Unimos as áreas separadas por uma borda comum. Confira o contorno antes de imprimir.');
- return {parts,preview:screenUnavailable?undefined:preview,mounted,seated,secondSeat,warnings,info:{double:true,screen:s.screen===true,shared,target,frameLimited,frameMax,anchors:positions,arcs,length,deep,toolWidth,toolDepth,w:W,h:H,t,gap,guide,flange,
+ return {parts,preview:screenUnavailable?undefined:preview,mounted,seated,secondSeat,warnings,info:{double:true,screen:s.screen===true,gyroid,shared,target,frameLimited,frameMax,anchors:positions,arcs,length,deep,toolWidth,toolDepth,w:W,h:H,t,gap,guide,flange,
   nameHeight,limited:nameHeight!=null&&!s.autoSize&&nameHeight<s.size-.01,adapted}};
 }
 
@@ -710,8 +731,11 @@ function afThermoFields(h,tab,s,b,change,Select,Toggle,art){
    h(Select,{value:s.form,label:'Formato do enfeite',options:[['rounded','Retangular arredondado'],['oval','Oval'],['disc','Redondo'],...(s.source==='image'?[['contour','Contorno da imagem']]:[])],onChange:change('form')}),
    s.form==='contour'?grid(b('width','Tamanho máximo',40,140,1),b('margin','Borda da arte',1,6,.1)):s.form==='disc'?b('width','Diâmetro plano',40,140,1):grid(b('width','Largura plana',40,140,1),b('height','Altura',30,120,1)),
    s.form==='contour'&&hint('A placa e os moldes seguem a silhueta. Os detalhes internos ficam gravados. Aumente a borda para unir elementos próximos.'),
-   s.double&&toggle('Tela no 3MF · Giroide 25%','screen'),
-   s.double&&hint(s.screen?'A prévia simula a tela de giroide nas placas e no enfeite fechado. O 3MF leva o ajuste ao fatiador. No STL, configure a tela manualmente.':'O fatiador usará o seu perfil de impressão para as placas.'),
+   s.double&&toggle('Tela no 3MF · Giroide','screen'),
+   s.double&&s.screen&&h('label',{className:'range-field'},h('span',null,'Densidade do giroide ',h('output',null,s.gyroid+'%')),
+    h('input',{type:'range','aria-label':'Densidade do giroide','aria-valuetext':s.gyroid+'%',value:s.gyroid,min:10,max:50,step:1,onChange:e=>change('gyroid')(+e.target.value)})),
+   s.double&&s.screen&&h('div',{className:'af-density-labels'},h('span',null,'10% · Mais aberta'),h('span',null,'50% · Mais fechada')),
+   s.double&&hint(s.screen?'A prévia se atualiza ao ajustar a densidade. O 3MF guarda essa porcentagem só na frente e no verso. Para STL, ajuste no fatiador.':'O fatiador usará o seu perfil de impressão para as placas.'),
    s.double&&b('frameMax','Altura máxima da fêmea',10,70,1,'Limite total da moldura vazada. O macho se ajusta para deixar ao menos 2 mm livres sob a placa moldada. Uma peça menor pode usar uma fêmea mais baixa.'),
    s.double&&toggle('Profundidade automática','autoDepth'),
    s.double&&(s.autoDepth?hint('Calculada por lado, com base em 27% da maior medida da arte com borda. Desative para ajustar em milímetros.'):
@@ -737,7 +761,7 @@ function afThermoFields(h,tab,s,b,change,Select,Toggle,art){
     h('ol',null,
      h('li',null,'Confira as medidas dos moldes na prévia. Imprima frente, verso e presilhas separados dos moldes. Não redimensione as peças no fatiador.'),
      h('li',null,'Teste a frio com as gravações para baixo. No berço único, molde uma metade por vez com o mesmo par. Se houver dois berços, ponha a frente à direita e o verso à esquerda.'),
-     h('li',null,'Use proteção térmica e ventilação. Faça uma prova com menor profundidade se o material afinar demais ou rasgar. Aqueça o centro conforme o fabricante. Preserve a borda plana e as janelas das presilhas.'),
+     h('li',null,'Use proteção térmica e ventilação. Faça uma prova com menor profundidade se o material afinar demais ou rasgar. Aqueça a área a moldar conforme o fabricante. Preserve a borda plana e as janelas das presilhas.'),
      h('li',null,'Alinhe o macho com a fêmea, pressione sem forçar e mantenha os dedos afastados. Espere esfriar.'),
      h('li',null,'Junte as bordas com as cavidades voltadas para dentro. Deslize as presilhas até as travas entrarem nas três janelas. Teste a retenção antes de pendurar. Peças pequenas, mantenha longe de crianças.'))):
    h('details',{className:'af-assembly',open:true},h('summary',null,'Como montar e testar'),
@@ -775,13 +799,14 @@ function afThermoInfo(h,result,view,canExport,approved,setApproved){
    h('strong',null,'Altura gravada de '+dims(result.info.nameHeight)),
    result.info.limited?' · Nome reduzido para caber. Aumente a placa ou diminua o espaçamento.':''),
   d&&result.preview&&!['convexo','concavo','presilha1'].includes(view)&&h('p',{className:'af-screen-note'},
-   h('strong',null,'Tela simulada · Giroide 25%'),' As aberturas podem variar com o bico, as camadas e o fatiador.'),
+   h('strong',null,'Tela simulada · Giroide '+result.info.gyroid+'%'),' As aberturas podem variar com o bico, as camadas e o fatiador.'),
   d&&pair&&h('p',{className:'af-name-height'},
    h('strong',null,result.info.shared?'Um único berço para as duas metades. ':'Dois berços espelhados para este contorno. '),
    result.info.shared?'Use o mesmo macho e a mesma fêmea vazada. Molde a frente, espere esfriar e repita com o verso.':'A silhueta é assimétrica. Posicione a frente à direita e o verso à esquerda.'),
   d&&pair&&h('details',{className:'af-screen-help'},
    h('summary',null,'Como o macho se ajusta à fêmea'),
    h('p',null,'A fêmea tem '+dims(result.parts[3].height)+'. O relevo do macho ocupa '+dims(result.info.deep)+'. O restante corresponde à placa de '+dims(t)+', à folga de '+dims(gap)+' e aos 2 mm livres até a mesa.'),
+   h('p',null,'O macho acompanha o contorno, com menos relevo nas partes estreitas. A borda de apoio e as abas das presilhas ficam planas. Se algum detalhe ficar plano demais, aumente o tamanho ou a borda da arte.'),
    h('p',null,'A base de '+dims(result.parts[2].height-result.info.deep)+' fica fora do encaixe. Por isso o macho mede '+dims(result.parts[2].height)+' no total.')),
   d&&result.info.deep+.01<result.info.target&&h('p',{role:'status'},result.info.frameLimited?
    'A altura máxima da fêmea limitou a profundidade a '+dims(result.info.deep)+' por lado. Para aprofundar, aumente esse limite em Essencial e gere o conjunto novamente.':
@@ -799,7 +824,7 @@ function afThermoInfo(h,result,view,canExport,approved,setApproved){
    h('p',null,'Se usar STL ou o fatiador ignorar o perfil, configure as duas placas manualmente.'),
    h('ol',null,
     h('li',null,'Separe as placas dos moldes e das presilhas. Selecione as duas placas.'),
-    h('li',null,'Use 2 paredes e preenchimento giroide (Gyroid) a 25%.'),
+    h('li',null,'Use 2 paredes e preenchimento giroide (Gyroid) a '+result.info.gyroid+'%.'),
     h('li',null,'Defina 0 camadas sólidas no topo e no fundo. Zere também as espessuras mínimas dessas camadas, se houver.'),
     h('li',null,'Fatie e confira as aberturas na prévia das camadas. Teste a resistência das bordas antes de moldar.')),
    h('strong',null,'Mantenha as camadas sólidas nos moldes e nas presilhas.')),
@@ -815,6 +840,7 @@ const thermoCSS=String.raw`
 .af-petg{padding:10px 12px;border:1px solid #ffd699;border-radius:9px;background:#fff8e9;color:#774009;font-size:13px;line-height:1.48;margin:9px 0 0}
 .af-si-fields .af-petg{margin:0;color:#774009}
 .af-si-info .af-screen-note{color:#125276;background:#eaf7ff;border-radius:7px;padding:7px 10px;margin:9px 0 0}
+.af-density-labels{display:flex;justify-content:space-between;font-size:12px;color:#325473;gap:8px;margin-top:-6px;flex-wrap:wrap}
 .af-screen-help{padding:9px 12px;border:1px solid #d0e4f7;background:#fff;color:#22486d;border-radius:9px;font-size:13px;line-height:1.5;margin-top:10px}
 .af-screen-help summary{cursor:pointer;color:#0669ac;font-weight:650}
 .af-screen-help ol{margin:6px 0;padding-left:20px}
@@ -848,6 +874,12 @@ export function thermoStudio(src){
   ['art:i.art.example||afNameProduct(id)','art:i.art.example||id==="termomoldagem"||i.generator==="termomoldagem"||afNameProduct(id)'],
   ["option('etiqueta-lapis','Etiqueta para lápis'", "option('termomoldagem','Termomoldagem','M3 6Q12 0 21 6V18Q12 12 3 18ZM3 21Q12 15 21 21'),option('etiqueta-lapis','Etiqueta para lápis'"],
   ['afPencilUpdate(Z,F)','afThermoUpdate(Z,F)'],
+  // Aguarde o fim do movimento do controle. Uma geração manual, a troca
+  // de projeto ou outra edição cancela o pedido de prévia pendente.
+  ['const $=xy(i),Y=l?.key!==$;', 'const $=xy(i),Y=l?.key!==$;'+
+   'const afPreviousGyroid=Qt.useRef(i);Qt.useEffect(()=>{const prev=afPreviousGyroid.current;afPreviousGyroid.current=i;'+
+   'if(o!=="/"||i.generator!=="termomoldagem"||!i.settings.double||!i.settings.screen||prev.art!==i.art||prev.settings.gyroid===i.settings.gyroid||!Y)return;'+
+   'const id=at.current,timer=setTimeout(()=>{if(id===at.current&&G.current===i)wt(i)},480);return()=>clearTimeout(timer)},[i,o]);'],
   ['i(afSample(o.id)),I("")','i('+is+'?afRocket():afSample(o.id)),I("")'],
   ['afNameProduct(o.id)?afPencilBadge(',is+'&&afThermoHead(w.createElement,r,F,y,O),'+isName+'?null:afNameProduct(o.id)?afPencilBadge('],
   ['afNameProduct(o.id)?afPencilFields(',is+'?afThermoFields(w.createElement,S,r,b,F,VC,mr,e):afNameProduct(o.id)?afPencilFields('],

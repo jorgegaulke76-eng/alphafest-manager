@@ -210,7 +210,7 @@ export function studioProducts(src){
  }`;
  const replace=[
   ['ax=Yu["cortador-carimbo"];','ax=Yu["cortador-carimbo"];Yu["ejetor-brigadeiro"]='+JSON.stringify(ejector)+';Yu["forma-silicone"]=afSilicone;Yu["miniatura-relevo"]=afMiniature;Yu["etiqueta-lapis"]=afPencil;Yu["chaveiro-nome"]=afKeychain;function afSample(id){return afNameProduct(id)?afNameArt(Yu[id].defaults):id==="miniatura-relevo"?afRocket(): id==="ejetor-brigadeiro"?afFlower():id==="forma-silicone"?afHeart():Ly}'],
-  ['"/assets/estudio-3d/model-worker-WywWKGfq.js"','"/estudio-3d/modelos-estudio-v14.js"'],
+  ['"/assets/estudio-3d/model-worker-WywWKGfq.js"','"/estudio-3d/modelos-estudio-v15.js"'],
   ['vy=()=>({generator:ax.id,settings:{...ax.defaults},art:Ly,project:null})',
    'vy=()=>{const product=new URLSearchParams(location.search).get("produto"),id=["lapis","caneta","etiqueta"].includes(product)?"etiqueta-lapis":product==="chaveiro"?"chaveiro-nome":product==="ejetor"?"ejetor-brigadeiro":product==="silicone"?"forma-silicone":["miniatura","miniaturas"].includes(product)?"miniatura-relevo":ax.id;return {generator:id,art:afSample(id),settings:{...Yu[id].defaults},project:null}}'],
   ['const IC={cortador:', 'const IC={chaveiro:0x1556b8,etiqueta:0x1556b8,miniatura:0xc4e6fd,pedestal:0xff9a24,forma:0x2686ca,matriz:0x168eb0,silicone:0xff9f25,haste:16750613,cortador:'],
