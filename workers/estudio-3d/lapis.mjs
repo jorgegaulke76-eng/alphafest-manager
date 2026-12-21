@@ -451,16 +451,17 @@ export function buildPencil({CrossSection:C},{settings:s,paths},part,keychain=fa
  }finally{for(const item of owned.reverse())item.delete()}
 }
 
-function afNameProduct(id){return id===afPencil.id||id===afKeychain.id}
+function afNameProduct(id){return id===afPencil.id||id===afKeychain.id||id===afGlass.id}
 
 function afPencilUpdate(model,update){
  const settings=update(model.settings);
  if(!afNameProduct(model.generator)||['text','font','letterStyle','intensity','letterSpacing'].every(k=>settings[k]===model.settings[k]))
   return {...model,settings};
- return {...model,settings,art:afNameArt(settings)};
+ return {...model,settings,art:model.generator===afGlass.id?afGlassArt(settings,afNameArt):afNameArt(settings)};
 }
 
 function afPencilBadge(h,s,art,ring){
+ if(s.clipGap!==undefined)return afGlassBadge(h,s,art);
  const paths=art.paths.map(line=>'M'+line.map(([x,y])=>(x*1000).toFixed(2)+' '+(y*1000).toFixed(2)).join('L')+'Z').join('');
  const y=art.paths.reduce((min,line)=>line.reduce((n,p)=>Math.min(n,p[1]*1000),min),500)-5;
  const hex=s.profile==='hex';
@@ -491,6 +492,7 @@ function afRingFields(h,tab,s,b,change){
 }
 
 function afPencilFields(h,tab,s,b,change,Select,Toggle,ring){
+ if(s.clipGap!==undefined)return afGlassFields(h,tab,s,b,change,Select,Toggle);
  if(tab==='cores')return afMiniFields(h,tab,s,b,change,Select,Toggle);
  const grid=(...children)=>h('div',{className:'field-grid'},...children);
  const hint=text=>h('p',{className:'field-hint'},text);
@@ -530,6 +532,7 @@ function afPencilFields(h,tab,s,b,change,Select,Toggle,ring){
 }
 
 function afPencilInfo(h,model){
+ if(model.info?.glass)return afGlassInfo(h,model);
  const p=model.parts[0];
  const mm=v=>v.toFixed(1).replace('.',',');
  const item=(label,value)=>h('div',null,h('small',null,label),h('strong',null,value));
