@@ -148,7 +148,7 @@ function glassFields(h,tab,s,b,change,Select,Toggle){
    h(afFontPicker,{value:s.font,change:change('font'),Select}),afLetterPicker(h,s,change),afLetterSpacing(h,s,change),
    choose('style','Formato da placa',[['outline','Contorno do nome'],['capsule','Placa arredondada']]),
    group(b('size','Altura das letras',5,16,.5),b('maxWidth','Largura máxima',30,100,1)),
-   group(b('border','Borda das letras',.8,3,.1),b('relief','Relevo',.4,1.6,.1))),
+   group(b('border','Borda das letras',.8,3,.05),b('relief','Relevo',.4,1.6,.1))),
   panel('peca',
    choose('clipSide','Posição da presilha',[['left','Esquerda'],['center','Central'],['right','Direita']]),
    group(b('clipGap','Abertura da presilha',.8,5,.1),b('clipDepth','Profundidade do encaixe',8,18,.5)),
