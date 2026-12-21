@@ -391,6 +391,8 @@ function verifyDouble(lib,An){
   const opts={thickness:[1.2,2.4,1.4,1.6,1.8][i],clipPhase:[0,-39,37,0,15][i],molds:i!==4,hanging:i!==2,clipFit:i===2?.4:.2};
   const {parts,mounted,info,seated,secondSeat}=gen(paths,opts);
   assert.deepEqual(parts.map(p=>p.id),['frente','verso',...(opts.molds?['convexo','concavo']:[]),'presilha1','presilha2','presilha3']);
+  assert.equal(parts[0].plateInfill,'gyroid25');
+  assert.ok(parts.slice(1).every(p=>p.plateInfill===undefined));
   if(i===0||i===1||i===3)assert.equal(info.shared,true);
   if(i===2)assert.equal(info.shared,false);
   assert.equal(seated?.length,opts.molds?(info.shared?2:3):undefined);
@@ -430,11 +432,12 @@ function verifyDouble(lib,An){
     const punch=solid(male);
     const foot=own(punch.slice(.5)),mid=own(punch.slice(base-.5));
     assert.ok(own(mid.subtract(foot)).area()<.01,'Sobra retangular na base do macho');
-    assert.ok(Math.abs(female.height-male.height-info.t-info.gap)<.03);
+    assert.ok(female.height<=30.001);
+    assert.ok(Math.abs(female.height-info.deep-2-info.t-info.gap)<.03);
     const closed=own(own(punch.rotate([0,180,0])).translate([0,0,z]));
     const frame=solid(female);
     assert.ok(own(closed.intersect(frame)).volume()<.001);
-    assert.ok(Math.abs(closed.boundingBox().min[2]-base-info.t-info.gap)<.03);
+    assert.ok(Math.abs(closed.boundingBox().min[2]-2-info.t-info.gap)<.03);
     // Ensaie as duas placas separadamente, inclusive as abas fora do eixo.
     const blanks=secondSeat?[seated[1],secondSeat[1]]:seated.slice(1);
     for(const plate of blanks){
@@ -459,10 +462,28 @@ function verifyDouble(lib,An){
   const {parts,info}=gen(shapes[0],{width});
   assert.equal(info.shared,true);
   assert.ok(parts[2].width<width+12,'O foguete deve usar um único berço');
-  assert.ok(Math.abs(info.deep-(width===70?18.9:33.5))<.05);
+  assert.ok(Math.abs(info.deep-(width===70?18.9:26.3))<.05);
   const {info:manual}=gen(shapes[0],{width,autoDepth:false,pocket:14});
   assert.ok(Math.abs(manual.deep-14)<.05);
  }
+ const solidModel=gen(shapes[0],{width:70,screen:false});
+ const openModel=gen(shapes[0],{width:70,screen:true});
+ assert.equal(solidModel.parts[0].plateInfill,undefined);
+ for(const [j,p] of solidModel.parts.entries()){
+  assert.deepEqual(p.positions,openModel.parts[j].positions);
+  assert.deepEqual(p.indices,openModel.parts[j].indices);
+ }
+ const tall=gen(shapes[0],{width:124,frameMax:45});
+ assert.equal(tall.info.deep,33.5);
+ assert.equal(tall.info.frameLimited,false);
+ for(const base of [3,8])for(const frameMax of [10,20,30]){
+  const {parts,info}=gen(shapes[0],{width:124,base,frameMax,thickness:2.4,gap:.6});
+  assert.equal(info.frameLimited,true);
+  assert.ok(Math.abs(parts[3].height-frameMax)<.001);
+  assert.ok(Math.abs(parts[2].height-base-(frameMax-5))<.001);
+  assert.ok(parts[3].height-info.deep-info.t-info.gap>=1.999);
+ }
+ for(const frameMax of [9,71,NaN])assert.throws(()=>gen(shapes[0],{frameMax}),/altura máxima/);
  const small=gen(shapes[0],{width:70,pocket:60,autoDepth:false});
  assert.ok(small.info.deep<small.info.target);
  assert.throws(()=>gen(shapes[0],{autoDepth:false,pocket:61}),/profundidade/);
