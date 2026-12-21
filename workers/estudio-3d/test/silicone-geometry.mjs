@@ -6,7 +6,7 @@ import {pathToFileURL} from 'node:url';
 import {studioModelWorker} from '../ejetor.mjs';
 import {miniature,rocket} from '../miniatura.mjs';
 import {glyphs} from '../fontes.mjs';
-import {pencil,afNameArt} from '../lapis.mjs';
+import {pencil,keychain,afNameArt} from '../lapis.mjs';
 import {thermo} from '../termo.mjs';
 import {heart,silicone} from '../silicone.mjs';
 
@@ -53,6 +53,7 @@ async function run(modelPath,wasmPath){
   verifyImageOutline(lib,An);
   verifyThermo(lib,An);
   verifyPencils(lib,An);
+  verifyKeychains(lib,An);
   verifyMiniatures(lib,An,[rocket(),hollow,marks]);
   console.log('Formas, cavidades, volume e matrizes verificados.');
  }finally{await rm(dir,{recursive:true,force:true})}
@@ -174,6 +175,42 @@ function verifyPencils(lib,An){
   assert.throws(()=>generate({...pencil.defaults,...patch}));
  }
  console.log('Etiquetas verificadas em 24 fontes, com 384 combinações de medidas e perfis e 72 de letras estilizadas.');
+}
+
+function verifyKeychains(lib,An){
+ const generate=settings=>An[keychain.id](lib,{settings,...afNameArt(settings)});
+ for(const [j,font] of Object.keys(glyphs).entries()){
+  for(const [i,style] of ['classic','outline','capsule','cloud'].entries()){
+   const k=(i+j)%4,ringSide=['left','top','right'][(i+j)%3];
+   const s={...keychain.defaults,font,style,ringSide,text:['Jorge Gaulke','João & Lívia','Ágata','i'][k],
+    letterStyle:['alternate','wave','straight','dance'][k],letterSpacing:[0,50,10,-10][k],
+    diameter:[2,4,5.4,8][k],plate:[2,3,4,5][k],ringWall:[1.6,2,3,3.5][k]};
+   const {parts,info}=generate(s);
+   assert.equal(parts.length,1);
+   const [mesh]=parts;
+   verifyMesh(mesh);
+   assert.equal(mesh.id,'chaveiro');
+   assert.equal(mesh.plateZ,s.plate);
+   assert.ok(Math.abs(mesh.height-s.plate-s.relief)<.001);
+   const [cx,cy]=info.ring;
+   assert.ok(ringSide==='top'?cy>0:ringSide==='left'?cx<0:cx>0);
+   assert.equal(topAt(mesh,cx,cy),-Infinity);
+   // Meça nas duas faces e também em todas as arestas internas do furo.
+   const {positions:v,indices:t}=mesh,minima=[Infinity,Infinity,Infinity];
+   for(let n=0;n<t.length;n++){
+    const a=3*t[n],b=3*t[n%3===2?n-2:n+1];
+    const x=v[a]-cx,y=v[a+1]-cy,dx=v[b]-v[a],dy=v[b+1]-v[a+1];
+    const f=Math.min(1,Math.max(0,-(x*dx+y*dy)/(dx*dx+dy*dy||1)));
+    const face=v[a+2]===v[b+2]&&v[a+2]===0?0:v[a+2]===v[b+2]&&v[a+2]===s.plate?1:2;
+    minima[face]=Math.min(minima[face],Math.hypot(x+f*dx,y+f*dy));
+   }
+   for(const d of minima)assert.ok(Math.abs(2*d-s.diameter)<.002,font+' '+style+' '+d);
+  }
+ }
+ for(const patch of [{ringSide:'missing'},{diameter:1.9},{diameter:8.1},{plate:0},{ringWall:1.5}]){
+  assert.throws(()=>generate({...keychain.defaults,...patch}));
+ }
+ console.log('Chaveiros verificados em 24 fontes e 4 formatos, com 3 posições da argola.');
 }
 
 // Mede o topo de uma malha por interseção vertical, sem usar a prévia ou o tamanho declarado.

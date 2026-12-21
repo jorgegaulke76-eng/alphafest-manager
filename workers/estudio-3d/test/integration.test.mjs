@@ -1,5 +1,5 @@
 import studioEditor from '../editor.mjs';
-import {pencil,afNameArt} from '../lapis.mjs';
+import {pencil,keychain,afNameArt} from '../lapis.mjs';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { DatabaseSync } from 'node:sqlite';
@@ -750,7 +750,7 @@ test('origem da contratação, aprovação avulsa, reentrega do webhook, reembol
  assert.deepEqual([counts().attempts,counts().converted,counts().revenue_cents],[1,0,0]);
 });
 
-const generators=[ejector,silicone,miniature,pencil];
+const generators=[ejector,silicone,miniature,pencil,keychain];
 for(const tool of generators)test(tool.title+' mantém a autorização do avulso restrita ao gerador, arte e projeto contratados',async t=>{
  const {open,fields,project,env,approve,notify,db}=projectSetup(t,tool.id);
  open();
@@ -900,6 +900,9 @@ test('o motor de termomoldagem exige sessão administrativa válida, mesmo para 
  assert.match(pilot.headers.get('cache-control'),/private, no-store/);
  assert.match(await pilot.text(),/An\.termomoldagem/);
  assert.doesNotMatch(await (await load('lifetime','modelos-estudio-v7.js')).text(),/An\.termomoldagem/);
+ const publicModel=await (await load('lifetime','modelos-estudio-v8.js')).text();
+ assert.match(publicModel,/"chaveiro-nome"/);
+ assert.doesNotMatch(publicModel,/An\.termomoldagem/);
  db.exec("UPDATE studio_sessions SET expires_at=0 WHERE user_id='lifetime'");
  assert.equal((await load('lifetime')).status,403);
 });

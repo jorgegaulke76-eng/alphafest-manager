@@ -241,7 +241,7 @@ function miniHex(s,key){
 }
 
 function colorMiniature(result,s){
- if(!['miniatura','etiqueta'].includes(result?.parts?.[0]?.id))return result;
+ if(!['miniatura','etiqueta','chaveiro'].includes(result?.parts?.[0]?.id))return result;
  const [plate,relief,base]=afColorKeys.map(k=>afMiniHex(s,k));
  const bytes=c=>[1,3,5].map(i=>parseInt(c.slice(i,i+2),16));
  const linear=c=>bytes(c).map(n=>n<=10?n/3294.6:((n/255+.055)/1.055)**2.4);

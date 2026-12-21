@@ -121,7 +121,7 @@ export function buildEjector({CrossSection:C,Manifold:M},{settings:s,paths,examp
 export function studioModelWorker(code,thermal=false){
  const marker='An={"cortador-carimbo":Fn}';
  if(code.split(marker).length!==2||!code.includes('function wt(')||!code.includes('qr=W=>W.reduce('))return null;
- const result=code.replace(marker,()=>`An={"cortador-carimbo":Fn,"ejetor-brigadeiro":(lib,args)=>afBuildEjector(lib,args,wt,qr),"forma-silicone":(lib,args)=>afBuildSilicone(lib,args,wt,qr),"miniatura-relevo":(lib,args)=>afBuildMiniature(lib,args,wt,qr),"etiqueta-lapis":(lib,args)=>afBuildPencil(lib,args,wt)}`)
+ const result=code.replace(marker,()=>`An={"cortador-carimbo":Fn,"ejetor-brigadeiro":(lib,args)=>afBuildEjector(lib,args,wt,qr),"forma-silicone":(lib,args)=>afBuildSilicone(lib,args,wt,qr),"miniatura-relevo":(lib,args)=>afBuildMiniature(lib,args,wt,qr),"etiqueta-lapis":(lib,args)=>afBuildPencil(lib,args,wt),"chaveiro-nome":(lib,args)=>afBuildPencil(lib,args,wt,true)}`)
   +'\nconst afBuildEjector='+buildEjector.toString()+',afBuildSilicone='+buildSilicone.toString()+',afBuildMiniature='+buildMiniature.toString()+',afBuildPencil='+buildPencil.toString()+';\n';
  return thermal?result+'const afBuildThermo='+buildThermo.toString()+';An.termomoldagem=(lib,args)=>afBuildThermo(lib,args,wt);\n':result;
 }
@@ -148,7 +148,8 @@ function productChooser(h,current,choose,busy){
   option('ejetor-brigadeiro','Ejetor de brigadeiro','M7 3h10v3H7zM10 6v5m4-5v5M3 11h18v3H3zM5 14v7m14-7v7M8 14v4h8v-4'),
   option('forma-silicone','Forma para silicone','M3 7l9-4 9 4v10l-9 4-9-4V7Zm0 0 9 4 9-4m-9 4v10M8 6l8 3m-8 0 8-3'),
   option('miniatura-relevo','Miniaturas','M3 18h18v3H3zM9 18v-4.5L6 15V9l2-1c.4-2.7 2-4.6 4-6 2 1.4 3.6 3.3 4 6l2 1v6l-3-1.5V18M10.5 9a1.5 1.5 0 1 0 3 0 1.5 1.5 0 0 0-3 0Z'),
-  option('etiqueta-lapis','Etiqueta para lápis','M4 16 16 4a2.8 2.8 0 0 1 4 4L8 20l-5 1 1-5Zm0 0 4 4M14 6l4 4M12 21h9'));
+  option('etiqueta-lapis','Etiqueta para lápis','M4 16 16 4a2.8 2.8 0 0 1 4 4L8 20l-5 1 1-5Zm0 0 4 4M14 6l4 4M12 21h9'),
+  option('chaveiro-nome','Chaveiro com nome','M9.5 3H4a1 1 0 0 0-1 1v5.5a2 2 0 0 0 .6 1.4l9.4 9.4a2.4 2.4 0 0 0 3.4 0l3.9-3.9a2.4 2.4 0 0 0 0-3.4l-9.4-9.4A2 2 0 0 0 9.5 3ZM9 7.5a1.5 1.5 0 1 1-3 0 1.5 1.5 0 0 1 3 0Z'));
 }
 
 function ejectorFields(h,tab,b){
@@ -198,32 +199,32 @@ export function studioProducts(src){
  const label='V===3?"Cortador, carimbo e puxador":"Cortador e carimbo"';
  const product='o.id==="ejetor-brigadeiro"';
  const mini='o.id==="miniatura-relevo"';
- const pencil='o.id==="etiqueta-lapis"';
+ const pencil='afNameProduct(o.id)';
  const paint='('+mini+'||'+pencil+')';
  const mold='o.id==="forma-silicone"';
  const select=`function afChoose(id){
   if(id===i.generator||d)return;
   afDrafts.current[i.generator]=i;
-  const next=afDrafts.current[id]||{generator:id,art:i.art.example||id==="etiqueta-lapis"||i.generator==="etiqueta-lapis"?afSample(id):{...i.art},settings:{...Yu[id].defaults},project:null};
+  const next=afDrafts.current[id]||{generator:id,art:i.art.example||afNameProduct(id)||afNameProduct(i.generator)?afSample(id):{...i.art},settings:{...Yu[id].defaults},project:null};
   r(next);u(null);wt(next);
  }`;
  const replace=[
-  ['ax=Yu["cortador-carimbo"];','ax=Yu["cortador-carimbo"];Yu["ejetor-brigadeiro"]='+JSON.stringify(ejector)+';Yu["forma-silicone"]=afSilicone;Yu["miniatura-relevo"]=afMiniature;Yu["etiqueta-lapis"]=afPencil;function afSample(id){return id==="etiqueta-lapis"?afNameArt(afPencil.defaults):id==="miniatura-relevo"?afRocket(): id==="ejetor-brigadeiro"?afFlower():id==="forma-silicone"?afHeart():Ly}'],
-  ['"/assets/estudio-3d/model-worker-WywWKGfq.js"','"/estudio-3d/modelos-estudio-v7.js"'],
+  ['ax=Yu["cortador-carimbo"];','ax=Yu["cortador-carimbo"];Yu["ejetor-brigadeiro"]='+JSON.stringify(ejector)+';Yu["forma-silicone"]=afSilicone;Yu["miniatura-relevo"]=afMiniature;Yu["etiqueta-lapis"]=afPencil;Yu["chaveiro-nome"]=afKeychain;function afSample(id){return afNameProduct(id)?afNameArt(Yu[id].defaults):id==="miniatura-relevo"?afRocket(): id==="ejetor-brigadeiro"?afFlower():id==="forma-silicone"?afHeart():Ly}'],
+  ['"/assets/estudio-3d/model-worker-WywWKGfq.js"','"/estudio-3d/modelos-estudio-v8.js"'],
   ['vy=()=>({generator:ax.id,settings:{...ax.defaults},art:Ly,project:null})',
-   'vy=()=>{const product=new URLSearchParams(location.search).get("produto"),id=["lapis","caneta","etiqueta"].includes(product)?"etiqueta-lapis":product==="ejetor"?"ejetor-brigadeiro":product==="silicone"?"forma-silicone":["miniatura","miniaturas"].includes(product)?"miniatura-relevo":ax.id;return {generator:id,art:afSample(id),settings:{...Yu[id].defaults},project:null}}'],
-  ['const IC={cortador:', 'const IC={etiqueta:0x1556b8,miniatura:0xc4e6fd,pedestal:0xff9a24,forma:0x2686ca,matriz:0x168eb0,silicone:0xff9f25,haste:16750613,cortador:'],
+   'vy=()=>{const product=new URLSearchParams(location.search).get("produto"),id=["lapis","caneta","etiqueta"].includes(product)?"etiqueta-lapis":product==="chaveiro"?"chaveiro-nome":product==="ejetor"?"ejetor-brigadeiro":product==="silicone"?"forma-silicone":["miniatura","miniaturas"].includes(product)?"miniatura-relevo":ax.id;return {generator:id,art:afSample(id),settings:{...Yu[id].defaults},project:null}}'],
+  ['const IC={cortador:', 'const IC={chaveiro:0x1556b8,etiqueta:0x1556b8,miniatura:0xc4e6fd,pedestal:0xff9a24,forma:0x2686ca,matriz:0x168eb0,silicone:0xff9f25,haste:16750613,cortador:'],
   ...miniatureCamera(),
   ['const et=!!(l&&I.engravingDepth);','const et=!!(I.layerZ||l&&I.engravingDepth);'],
-  ['xt.fill(hE(I,wt),wt*3,wt*3+9)','(I.id==="miniatura"||I.id==="etiqueta")?afPaintMini(xt,I,wt):xt.fill(I.layerZ?afShade(I,wt):hE(I,wt),wt*3,wt*3+9)'],
-  ['new DT({color:I.color,','new DT({color:(I.id==="miniatura"||I.id==="etiqueta")?0xffffff:I.color,'],
-  ['r&&et.engravingDepth?hE(et,G):1','(et.id==="miniatura"||et.id==="etiqueta")?1:et.layerZ?Math.sqrt(afShade(et,G)):r&&et.engravingDepth?hE(et,G):1'],
-  ['H=[et.color>>16&255,et.color>>8&255,et.color&255]', 'H=(et.id==="miniatura"||et.id==="etiqueta")&&afMiniFace(et,G)?et.accent:[et.color>>16&255,et.color>>8&255,et.color&255]'],
+  ['xt.fill(hE(I,wt),wt*3,wt*3+9)','(I.id==="miniatura"||I.id==="etiqueta"||I.id==="chaveiro")?afPaintMini(xt,I,wt):xt.fill(I.layerZ?afShade(I,wt):hE(I,wt),wt*3,wt*3+9)'],
+  ['new DT({color:I.color,','new DT({color:(I.id==="miniatura"||I.id==="etiqueta"||I.id==="chaveiro")?0xffffff:I.color,'],
+  ['r&&et.engravingDepth?hE(et,G):1','(et.id==="miniatura"||et.id==="etiqueta"||et.id==="chaveiro")?1:et.layerZ?Math.sqrt(afShade(et,G)):r&&et.engravingDepth?hE(et,G):1'],
+  ['H=[et.color>>16&255,et.color>>8&255,et.color&255]', 'H=(et.id==="miniatura"||et.id==="etiqueta"||et.id==="chaveiro")&&afMiniFace(et,G)?et.accent:[et.color>>16&255,et.color>>8&255,et.color&255]'],
   ['i(Ly),I("")','i(afSample(o.id)),I("")'],
   ['function WC({generator:o,','function WC({generator:o,choose:afChoose,'],
   ['setSettings:l,result:u,pending:d','setSettings:l,result:afRaw,pending:d'],
   ['const[S,y]=Qt.useState("medidas")','const u=Qt.useMemo(()=>afColorMini(afRaw,r),[afRaw,r.plateColor,r.reliefColor,r.baseColor]);const[S,y]=Qt.useState("medidas")'],
-  ['xy=o=>JSON.stringify([o.generator,o.settings,o.art.paths', 'xy=o=>JSON.stringify([o.generator,["miniatura-relevo","etiqueta-lapis"].includes(o.generator)?{...o.settings,plateColor:void 0,reliefColor:void 0,baseColor:void 0}:o.settings,o.art.paths'],
+  ['xy=o=>JSON.stringify([o.generator,o.settings,o.art.paths', 'xy=o=>JSON.stringify([o.generator,["miniatura-relevo","etiqueta-lapis","chaveiro-nome"].includes(o.generator)?{...o.settings,plateColor:void 0,reliefColor:void 0,baseColor:void 0}:o.settings,o.art.paths'],
   ['"Imagem")),w.createElement("div",{className:"settings-content"}','"Imagem"),'+paint+'&&w.createElement("button",{type:"button",className:"af-color-tab"+(S==="cores"?" selected":""),onClick:()=>y("cores")},"Cores")),w.createElement("div",{className:"settings-content"}'],
   ['G=Qt.useRef(i);G.current=i;', 'G=Qt.useRef(i),afDrafts=Qt.useRef({});G.current=i;'+select],
   ['function Jt(){const F=vy();','function Jt(){afDrafts.current={};const F=vy();'],
@@ -231,12 +232,12 @@ export function studioProducts(src){
   ['w.createElement(WC,{generator:Yu[i.generator]', 'w.createElement(WC,{key:i.generator,choose:afChoose,generator:Yu[i.generator]'],
   [title,'w.createElement("style",null,'+JSON.stringify(css+siliconeCSS+miniatureCSS+pencilCSS)+'),afProducts(w.createElement,o.id,afChoose,d||O),'+title],
   ['setSettings:F=>r(Z=>({...Z,settings:F(Z.settings)}))','setSettings:F=>r(Z=>afPencilUpdate(Z,F))'],
-  ['w.createElement("section",{className:"art-section"}',pencil+'?afPencilBadge(w.createElement,r,e):w.createElement("section",{className:"art-section"}'],
+  ['w.createElement("section",{className:"art-section"}',pencil+'?afPencilBadge(w.createElement,r,e,o.id==="chaveiro-nome"):w.createElement("section",{className:"art-section"}'],
   ['w.createElement("button",{type:"button",className:S==="imagem"', '!('+pencil+')&&w.createElement("button",{type:"button",className:S==="imagem"'],
   ['"Essencial"),w.createElement("button",{type:"button",className:S==="peca"',pencil+'?"Nome":"Essencial"),w.createElement("button",{type:"button",className:S==="peca"'],
-  ['onClick:()=>y("peca")},"Peças"','onClick:()=>y("peca")},'+pencil+'?"Encaixe":"Peças"'],
+  ['onClick:()=>y("peca")},"Peças"','onClick:()=>y("peca")},'+pencil+'?(o.id==="chaveiro-nome"?"Argola":"Encaixe"):"Peças"'],
   ['className:"button outline save-button",type:"button",onClick:_','className:"button outline save-button",type:"button",disabled:!!e.error,onClick:_'],
-  [essential,pencil+'?afPencilFields(w.createElement,S,r,b,F,VC,mr):'+mini+'?afMiniFields(w.createElement,S,r,b,F,VC,mr):'+mold+'?afSiliconeFields(w.createElement,S,r,b,F,VC,mr):'+product+'?afFields(w.createElement,S,b):w.createElement(w.Fragment,null,'+essential],
+  [essential,pencil+'?afPencilFields(w.createElement,S,r,b,F,VC,mr,o.id==="chaveiro-nome"):'+mini+'?afMiniFields(w.createElement,S,r,b,F,VC,mr):'+mold+'?afSiliconeFields(w.createElement,S,r,b,F,VC,mr):'+product+'?afFields(w.createElement,S,b):w.createElement(w.Fragment,null,'+essential],
   [image,'),!('+pencil+')&&'+image],
   ['"Peças"',mini+'?"Base":'+mold+'?"Estrutura":"Peças"'],
   ['"Mantém o texto legível na marca."',mini+'?"Inverte o desenho na horizontal.":'+mold+'?"Inverte a arte na peça impressa. Confira as letras antes de imprimir.":"Mantém o texto legível na marca."'],
@@ -250,7 +251,7 @@ export function studioProducts(src){
   ['_t?_t.label:`${V} peças prontas`','_t?_t.label:V===1?"1 peça pronta":`${V} peças prontas`'],
   ['V===2?"Ambos os STLs em ZIP"', 'V===1?"STL em ZIP":V===2?"Ambos os STLs em ZIP"'],
   ['`Os ${V} STLs estão no ZIP.`','V===1?"STL preparado no ZIP.":`Os ${V} STLs estão no ZIP.`'],
-  [label,pencil+'?"Etiqueta para lápis e caneta":'+mini+'?(Tt==="montada"?"Miniatura montada":V===2?"Miniatura e base":"Miniatura"):'+mold+'?(Tt==="silicone"?"Molde desenformado":u?.parts?.[0]?.label||"Forma para silicone"):'+product+'?"Cortador, êmbolo e haste":'+label],
+  [label,pencil+'?o.title:'+mini+'?(Tt==="montada"?"Miniatura montada":V===2?"Miniatura e base":"Miniatura"):'+mold+'?(Tt==="silicone"?"Molde desenformado":u?.parts?.[0]?.label||"Forma para silicone"):'+product+'?"Cortador, êmbolo e haste":'+label],
   ['St=_t?!!_t.engravingDepth:', 'St='+product+'||(_t?!!_t.engravingDepth:'],
   ['some(j=>j.engravingDepth),Pt=', 'some(j=>j.engravingDepth)),Pt=']
  ];
