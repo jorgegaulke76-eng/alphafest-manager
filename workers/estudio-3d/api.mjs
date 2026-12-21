@@ -508,7 +508,7 @@ async function afExportFile(req,env){
  let data;try{data=await afReadBounded(req,AF_MAX_EXPORT_BODY)}catch(e){return afApiError(e?.message==='too_large'?'Arquivo muito grande':'Dados inválidos',e?.message==='too_large'?413:400)}
  if(scoped){
   const project=data?.project;
-  if(typeof project?.id!=='string'||project.id.length!==36||!['cortador-carimbo','ejetor-brigadeiro','forma-silicone','miniatura-relevo','etiqueta-lapis','chaveiro-nome'].includes(project.generator)||
+  if(typeof project?.id!=='string'||project.id.length!==36||!['cortador-carimbo','ejetor-brigadeiro','forma-silicone','miniatura-relevo','etiqueta-lapis','chaveiro-nome','termomoldagem'].includes(project.generator)||
      !Array.isArray(project.paths)||!project.paths.length||typeof project.example!=='boolean')return afApiError('Abra o projeto contratado.',403);
   const hash=await digest(JSON.stringify([project.generator,project.paths,project.example]));
   const allowed=await env.STUDIO_DB.prepare('SELECT 1 FROM studio_mp_project_access WHERE user_id=? AND project_id=? AND artwork_hash=?').bind(u.id,project.id,hash).first();
@@ -522,8 +522,8 @@ async function afExportFile(req,env){
  if(data.moldMaterial!==undefined){
   if(kind!=='3mf'||data.moldMaterial!=='PETG'||parts.length!==3||data.inks!==undefined)
    return afApiError('Kit de termomoldagem inválido. O mínimo para os moldes é PETG.',400);
-  if(scoped||!await env.STUDIO_DB.prepare('SELECT 1 AS ok FROM studio_admins WHERE user_id=?').bind(u.id).first())
-   return afApiError('Teste privado de termomoldagem.',403);
+  if(scoped&&data.project.generator!=='termomoldagem')
+   return afApiError('Abra o projeto de termomoldagem contratado.',403);
  }
  let triangles=0,vertices=0;
  for(const part of parts){
@@ -538,7 +538,8 @@ async function afExportFile(req,env){
   else if(kind==='3mf')body=afMesh3mf(parts,data.inks,data.moldMaterial);
   else{
    const base=filename.replace(/-modelos\.zip$/,'').replace(/\.zip$/,'');
-   const files=parts.map((part,i)=>({name:base+'-'+String(part.id||('parte-'+(i+1))).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9_-]/g,'').slice(0,45)+'.stl',bytes:afMeshStl(part)}));
+   const partName=(part,i)=>['convexo','concavo'].includes(part.id)?part.id+'-petg':part.id||('parte-'+(i+1));
+   const files=parts.map((part,i)=>({name:base+'-'+String(partName(part,i)).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9_-]/g,'').slice(0,45)+'.stl',bytes:afMeshStl(part)}));
    body=afZip(files);
   }
  }catch(e){console.error('studio-export-build-failed',String(e?.message||'unknown').slice(0,25));return afApiError('Não foi possível gerar o arquivo',400)}

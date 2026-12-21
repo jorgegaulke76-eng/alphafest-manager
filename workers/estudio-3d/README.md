@@ -88,7 +88,7 @@ A rota `/estudio-3d/?produto=lapis` abre a etiqueta de uma peça com nome em rel
 
 A biblioteca contém 24 fontes. Em navegadores com a API Local Font Access, use **Fontes do computador → Usar fontes instaladas** para solicitar acesso, procurar pelo nome e selecionar uma opção. Também é possível escolher um arquivo TTF ou OTF individual de até 16 MB. O navegador processa a fonte no dispositivo. O projeto salvo conserva o desenho vetorial do texto e o nome da fonte, sem incorporar a biblioteca. Para trocar o texto em outra sessão, selecione a fonte local novamente.
 
-O editor usa `modelos-estudio-v8.js`, mantendo as rotas anteriores. Publique o editor com `lapis.mjs` e `fontes.mjs`. O segundo arquivo contém os contornos das letras e os avisos de licença, também disponíveis em `/estudio-3d/fontes-lapis.txt`. Para reproduzi-lo, instale fontTools e os pacotes @fontsource 5.3.1 indicados em `tools/fontes.py` num diretório de trabalho e execute `python tools/fontes.py /caminho/node_modules/@fontsource`. O teste de geometria verifica as 24 fontes nos quatro formatos, a malha, as dimensões e as duas aberturas do furo. Antes de imprimir em série, teste uma unidade com o material e o diâmetro reais.
+O editor usa `modelos-estudio-v9.js`, mantendo as rotas anteriores. Publique o editor com `lapis.mjs` e `fontes.mjs`. O segundo arquivo contém os contornos das letras e os avisos de licença, também disponíveis em `/estudio-3d/fontes-lapis.txt`. Para reproduzi-lo, instale fontTools e os pacotes @fontsource 5.3.1 indicados em `tools/fontes.py` num diretório de trabalho e execute `python tools/fontes.py /caminho/node_modules/@fontsource`. O teste de geometria verifica as 24 fontes nos quatro formatos, a malha, as dimensões e as duas aberturas do furo. Antes de imprimir em série, teste uma unidade com o material e o diâmetro reais.
 
 ## Chaveiro com nome
 
@@ -100,9 +100,9 @@ Para um projeto avulso, escolha nome, fonte, estilo, intensidade e espaçamento 
 
 Aplique `migrations/005_internos.sql` após a migração 004 e antes de publicar a Central. As sessões ativas de administrador e da conta usada para o Pix de validação são identificadas no servidor. Os eventos de uso desses dois grupos ficam em tabela separada com retenção de 31 dias. A consulta `SELECT * FROM studio_metrics_internal WHERE period='daily'` complementa as três consultas diárias do painel. Compare `started_at` com o intervalo da janela. A separação vale desde sua ativação e preserva o histórico, as métricas comerciais e os direitos de acesso. Sem login, a equipe pode aparecer nos totais públicos.
 
-## Enfeites termomoldados em teste privado
+## Enfeites termomoldados
 
-Abra `/estudio-3d/?produto=termomoldagem` com uma sessão de administração verificada. Use o mesmo link para voltar a um projeto salvo. A extensão do editor e o motor `modelos-termo-v1.js` são restritos e não usam cache compartilhado. O gerador segue as permissões de exportação da conta. Não há contratação avulsa para este teste.
+Abra **Termomoldagem** na página inicial do Estúdio ou acesse /estudio-3d/?produto=termomoldagem. A prévia é pública. Para exportar, use o acesso Studio ou o projeto avulso com o mesmo desenho. No avulso, finalize o texto, fonte e espaçamento ou escolha a imagem antes de comprar. O arquivo pode ser gerado novamente com novas dimensões durante a vigência do acesso. O link de Miniaturas em relevo é /estudio-3d/?produto=miniaturas.
 
 A placa plana recebe uma gravação em baixo-relevo e furo opcional. A prévia Curva simula uma dobra cilíndrica, preservando o comprimento da linha neutra. Em Encaixe, a placa aparece com a gravação voltada para a fêmea. As prévias ficam fora dos arquivos. O 3MF e o ZIP contêm a placa plana e, se selecionados, os dois moldes com as bases na mesa.
 
