@@ -52,6 +52,7 @@ async function run(modelPath,wasmPath){
   assert.throws(()=>generate(heart(),{size:180,cols:2}),/300 mm/);
   verifyImageOutline(lib,An);
   verifyThermo(lib,An);
+  verifyDouble(lib,An);
   verifyPencils(lib,An);
   verifyKeychains(lib,An);
   verifyMiniatures(lib,An,[rocket(),hollow,marks]);
@@ -378,4 +379,64 @@ function verifyImageOutline(lib,An){
  assert.throws(()=>generate(shape,{source:'name'}),/Imagem/);
  assert.throws(()=>generate([[[0,0],[.1,0],[.1,1],[0,1]],[[.9,0],[1,0],[1,1],[.9,1]]]),/separadas/);
  console.log('Contorno, alça, espelhamento e passagem no berço verificados.');
+}
+
+function verifyDouble(lib,An){
+ const shapes=[rocket().paths,heart().paths,
+  [[[0,0],[.3,0],[.3,.62],[1,.62],[1,1],[0,1]]],
+  [Array.from({length:10},(_,i)=>{const a=i*Math.PI/5,r=i%2?.21:.5;return [.5+Math.sin(a)*r,.5-Math.cos(a)*r]})],
+  [[[0,.1],[.3,.1],[.3,.78],[0,.8]],[[.57,.1],[1,.15],[1,.94],[.66,.9]]]];
+ const gen=(paths,opts)=>An.termomoldagem(lib,{paths,settings:{...thermo.defaults,double:true,source:'image',form:'contour',width:105,...opts}});
+ for(const [i,paths] of shapes.entries()){
+  const opts={thickness:[1.2,2.4,1.4,1.6,1.8][i],clipPhase:[0,-39,37,0,15][i],molds:i!==4,hanging:i!==2,clipFit:i===2?.4:.2};
+  const {parts,mounted,info,seated}=gen(paths,opts);
+  assert.deepEqual(parts.map(p=>p.id),['frente','verso',...(opts.molds?['convexo','concavo']:[]),'presilha1','presilha2','presilha3']);
+  assert.equal(seated?.length,opts.molds?3:undefined);
+  for(const p of parts)verifyMesh(p);
+  assert.equal(mounted.length,5);
+  assert.equal(info.anchors.length,3);
+  assert.ok(Math.abs(info.arcs.reduce((a,b)=>a+b,0)-info.length)<1e-5);
+  for(const a of info.arcs)assert.ok(Math.abs(a/info.length-1/3)<.11);
+  const vertices=(p,sign)=>new Set(Array.from({length:p.positions.length/3},(_,i)=>
+   [0,1,2].map(k=>Math.round(1000*p.positions[i*3+k]*(k===0?sign:1))).join(',')));
+  assert.deepEqual(vertices(parts[0],1),vertices(parts[1],-1));
+  const cleanup=[],own=x=>(cleanup.push(x),x);
+  const solid=p=>own(lib.Manifold.ofMesh(new lib.Mesh({vertProperties:p.positions.slice(),triVerts:p.indices.slice()})));
+  try{
+   const front=solid(parts[0]),back=own(solid(parts[1]).rotate([0,180,0]));
+   const clips=[];
+   for(const [j,{x,y,ux,uy}] of info.anchors.entries()){
+    const X=x+uy*4.3,Y=y-ux*4.3;
+    assert.equal(topAt(parts[0],X,Y),-Infinity);
+    assert.equal(topAt(parts[1],-X,Y),-Infinity);
+    const clip=own(solid(mounted[j+2]).translate([0,0,-mounted[0].height/2]));
+    const shifted=own(clip.translate([uy,-ux,0]));
+    for(const plate of [front,back]){
+     assert.ok(own(plate.intersect(clip)).volume()<.0001,'Presilha colide com a placa');
+     assert.ok(own(plate.intersect(shifted)).volume()>.01,'Ressalto sem retenção na janela');
+    }
+    for(const other of clips)assert.ok(own(other.intersect(clip)).volume()<.0001);
+    clips.push(clip);
+   }
+   if(opts.molds){
+    const [,,male,female]=parts,base=thermo.defaults.base;
+    const z=female.height+base;
+    const closed=own(own(solid(male).rotate([0,180,0])).translate([0,0,z]));
+    assert.ok(own(closed.intersect(solid(female))).volume()<.001);
+    let points=0;
+    for(let x=-male.width/2;x<male.width/2;x+=4)for(let y=-male.depth/2;y<male.depth/2;y+=4){
+     const a=topAt(male,x,y);
+     if(a>base+.05){
+      const b=topAt(female,-x,y);
+      assert.ok(Number.isFinite(b)&&z-a-b>=info.t-.06,'Espaço entre os moldes insuficiente');
+      points++;
+     }
+    }
+    assert.ok(points>8);
+   }
+  }finally{for(const x of cleanup.reverse())x.delete()}
+ }
+ assert.throws(()=>gen(shapes[0],{clipFit:.05}),/folga/);
+ assert.throws(()=>gen(shapes[0],{thickness:1.1}),/1,2 mm/);
+ console.log('Enfeite duplo, espelhamento, três presilhas, retenção e folgas verificados.');
 }

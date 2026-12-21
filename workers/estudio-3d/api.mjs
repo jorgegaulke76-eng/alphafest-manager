@@ -465,8 +465,11 @@ function afMesh3mf(parts,inks,moldMaterial){
   let material=inks?' pid="9" pindex="'+(partIndex===0?0:2)+'"':'';
   if(moldMaterial){
    // Só as duas ferramentas recebem o material. A placa se imprime separadamente.
-   const names=['Placa plana','Macho - PETG mínimo','Fêmea - PETG mínimo'];
-   material=' name="'+names[partIndex]+'"'+(partIndex?' pid="9" pindex="0"':'');
+   const names=parts.length===7?
+    ['Frente','Verso espelhado','Macho duplo - PETG mínimo','Fêmea dupla - PETG mínimo','Presilha 1','Presilha 2','Presilha 3']:
+    ['Placa plana','Macho - PETG mínimo','Fêmea - PETG mínimo'];
+   const firstMold=parts.length===7?2:1;
+   material=' name="'+names[partIndex]+'"'+(partIndex===firstMold||partIndex===firstMold+1?' pid="9" pindex="0"':'');
   }
   model.push('<object id="'+(partIndex+1)+'" type="model"'+material+'><mesh><vertices>');
   for(let i=0;i<positions.length;i+=3){
@@ -520,7 +523,7 @@ async function afExportFile(req,env){
  if(filename.length>100||!(/^[a-z0-9][a-z0-9._-]*\.(?:stl|zip|3mf)$/.test(filename))||!filename.endsWith('.'+kind))return afApiError('Nome de arquivo inválido',400);
  if(kind==='3mf'&&data.inks!==undefined&&!afModelInks(data.inks,parts.length))return afApiError('Cores do modelo inválidas',400);
  if(data.moldMaterial!==undefined){
-  if(kind!=='3mf'||data.moldMaterial!=='PETG'||parts.length!==3||data.inks!==undefined)
+  if(kind!=='3mf'||data.moldMaterial!=='PETG'||![3,7].includes(parts.length)||data.inks!==undefined)
    return afApiError('Kit de termomoldagem inválido. O mínimo para os moldes é PETG.',400);
   if(scoped&&data.project.generator!=='termomoldagem')
    return afApiError('Abra o projeto de termomoldagem contratado.',403);
