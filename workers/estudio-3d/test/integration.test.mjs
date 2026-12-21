@@ -987,3 +987,22 @@ test('plaquinhas preservam linhas de PNG transparente e detectam fronteiras RGB'
  assert.equal(at(0,0),255);
  assert.equal(coloring.defaults.plate+coloring.defaults.relief,2);
 });
+
+
+test('placa única para colorir exporta base fina sem relaxar acesso ou validações dos kits',async t=>{
+ const {env}=fixture(t);
+ const inks={plate:'#ffffff',relief:'#202020',split:1.2};
+ for(const [user,status] of [[undefined,401],['other',403],['lifetime',200]]){
+  const response=await exportFile(env,user,host,inks,true);
+  assert.equal(response.status,status);
+  if(status===200){
+   assert.equal(response.headers.get('content-type'),'model/3mf');
+   const zip=Buffer.from(await response.arrayBuffer()).toString('utf8');
+   assert.match(zip,/displaycolor="#FFFFFF"/);
+   assert.match(zip,/displaycolor="#202020"/);
+  }
+ }
+ for(const split of [.8,1.2,1.6,4])assert.equal((await exportFile(env,'lifetime',host,{...inks,split},true)).status,200);
+ for(const split of [0,.79,6.2,30.5])assert.equal((await exportFile(env,'lifetime',host,{...inks,split},true)).status,400);
+ assert.equal((await exportFile(env,'lifetime',host,{...inks,base:'#ffffff'},false)).status,400);
+});
