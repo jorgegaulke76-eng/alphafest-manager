@@ -388,8 +388,10 @@ export function buildDouble({Manifold:M,Mesh,CrossSection:C,triangulate},s,tools
   cut(reflected,offset(perimeter,match)).isEmpty();
  const common=shared?both(perimeter,reflected):perimeter;
  // A borda se apoia na fêmea. As abas, fora do perímetro, ficam planas.
+ // A faixa de apoio nominal de 0,8 mm corresponde a duas larguras de
+ // 0,4 mm; aumente com a guia. As abas mantêm todo o apoio externo.
  // Nas partes estreitas, amostras mais próximas preservam o relevo local.
- const land=1.1+Math.max(0,guide-.3),clearance=t+gap,step=Math.max(.42,Math.max(w,h)/178);
+ const land=.8+Math.max(0,guide-.3),clearance=t+gap,step=Math.max(.42,Math.max(w,h)/178);
  const nx=2*Math.ceil(w/(2*step))+2,ny=2*Math.ceil(h/(2*step))+2,dx=w/(nx-2),dy=h/(ny-2);
  const field=[],index=(i,j)=>j*(nx+1)+i;
  const X=i=>min[0]+(i-1)*dx,Y=j=>min[1]+(j-1)*dy;
@@ -423,23 +425,23 @@ export function buildDouble({Manifold:M,Mesh,CrossSection:C,triangulate},s,tools
  const deep=Math.min(target,shapeLimit,available);
  const frameLimited=available<target&&available<=shapeLimit;
  if(deep<1.8)fail('Área útil estreita para o enfeite duplo. Aumente o tamanho ou a borda, ou escolha uma placa oval.');
- // A rampa junto ao assento respeita a folga até o canto interno da fêmea.
- // Para r < c, z <= r²/(2c) mantém r² + (c-z)² >= c². Isso permite uma
- // curva rasa em braços estreitos sem forçar neles a altura do miolo.
- // A diagonal descontada acima também cobre a interpolação em cada face.
- const slope=Math.min(1,1.5*deep/(radius-clearance/2)),shoulder=slope*clearance/2;
+ // O arco ao redor do canto da fêmea protege a espessura e a folga.
+ // A tangente a 80% do raio continua abaixo do arco de segurança,
+ // permitindo ganhar altura mais cedo sem fazer uma parede vertical.
+ const rampEnd=.8*clearance,tangent=4/3;
+ const shoulder=.4*clearance+.2*clearance*tangent;
+ const span=radius-clearance;
+ // Reduza a inclinação em peças rasas e mantenha o perfil monotônico.
+ const gain=Math.min(1,deep/(shoulder+.9*span));
  const levels=radii.map(r=>{
   if(r<=clearance){
-   const z=slope*r*r/(2*clearance);
+   const z=gain*(r<=rampEnd?clearance-Math.sqrt(clearance**2-r**2):.4*clearance+tangent*(r-rampEnd));
    // Evite microfaces coincidentes com a base ao converter para Float32.
    return z<.01?0:z;
   }
-  const span=radius-clearance,u=(r-clearance)/span;
-  // Perfil monotônico, com tangente contínua no ombro e no topo.
-  // Antecipa o relevo no miolo próximo à aba, sem reentrâncias nem
-  // degrau na rampa de segurança junto à abertura da fêmea.
-  const v=1-u;
-  return shoulder+(deep-shoulder)*u*u*(3-2*u+1.5*v*v)+slope*span*u*v*v;
+  const u=(r-clearance)/span,v=1-u;
+  // Continuidade da tangente na transição; topo horizontal para extração.
+  return gain*shoulder+(deep-gain*shoulder)*u*u*(3-2*u+1.5*v*v)+gain*tangent*span*u*v*v;
  });
  // Volume sob a superfície, com laterais e fundo fechados e orientação consistente.
  function column(values){
@@ -683,7 +685,7 @@ export function buildDouble({Manifold:M,Mesh,CrossSection:C,triangulate},s,tools
  if(screenUnavailable)warnings.push('A simulação da tela ficou complexa. A prévia mostra as placas fechadas. Confira a tela ao fatiar o 3MF.');
  if(Math.max(toolWidth,toolDepth)>240)warnings.push('Confira se o molde duplo cabe na mesa da impressora. Se precisar, reduza o tamanho do enfeite e gere novamente.');
  if(adapted)warnings.push('Unimos as áreas separadas por uma borda comum. Confira o contorno antes de imprimir.');
- return {parts,preview:screenUnavailable?undefined:preview,mounted,seated,secondSeat,warnings,info:{double:true,screen:s.screen===true,gyroid,shared,target,frameLimited,frameMax,anchors:positions,arcs,length,deep,toolWidth,toolDepth,w:W,h:H,t,gap,guide,flange,
+ return {parts,preview:screenUnavailable?undefined:preview,mounted,seated,secondSeat,warnings,info:{double:true,screen:s.screen===true,gyroid,shared,target,frameLimited,frameMax,anchors:positions,arcs,length,deep,land,toolWidth,toolDepth,w:W,h:H,t,gap,guide,flange,
   nameHeight,limited:nameHeight!=null&&!s.autoSize&&nameHeight<s.size-.01,adapted}};
 }
 
@@ -812,7 +814,7 @@ function afThermoInfo(h,result,view,canExport,approved,setApproved){
   d&&pair&&h('details',{className:'af-screen-help'},
    h('summary',null,'Como o macho se ajusta à fêmea'),
    h('p',null,'A fêmea tem '+dims(result.parts[3].height)+'. O relevo do macho ocupa '+dims(result.info.deep)+'. O restante corresponde à placa de '+dims(t)+', à folga de '+dims(gap)+' e aos 2 mm livres até a mesa.'),
-   h('p',null,'O macho aproxima a curvatura da aba com uma rampa progressiva e ganha relevo mais cedo. A faixa de apoio e as abas das presilhas continuam planas. Se algum detalhe ficar plano demais, aumente o tamanho ou a borda da arte.'),
+   h('p',null,'O macho ganha relevo junto à borda com uma rampa arredondada. A faixa de apoio tem '+dims(result.info.land)+' na região comum e as três abas das presilhas continuam planas. Gere e utilize o par de moldes da mesma versão. Imprima um par de teste com o material e a espessura escolhidos. Se algum detalhe ficar plano demais, aumente o tamanho ou a borda da arte.'),
    h('p',null,'A base de '+dims(result.parts[2].height-result.info.deep)+' fica fora do encaixe. Por isso o macho mede '+dims(result.parts[2].height)+' no total.')),
   d&&result.info.deep+.01<result.info.target&&h('p',{role:'status'},result.info.frameLimited?
    'A altura máxima da fêmea limitou a profundidade a '+dims(result.info.deep)+' por lado. Para aprofundar, aumente esse limite em Essencial e gere o conjunto novamente.':
