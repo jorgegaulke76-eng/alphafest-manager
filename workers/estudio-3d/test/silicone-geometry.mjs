@@ -503,6 +503,44 @@ function verifyDouble(lib,An){
   assert.deepEqual(p.positions,openModel.parts[j].positions);
   assert.deepEqual(p.indices,openModel.parts[j].indices);
  }
+ // A porcentagem só afeta a simulação e as duas configurações do fatiador.
+ assert.equal(info.gyroid,25);
+ const strands=[];
+ for(const gyroid of [10,25,37,50]){
+  const result=gyroid===25?openModel:gen(shapes[0],{width:70,gyroid});
+  assert.equal(result.info.gyroid,gyroid);
+  assert.equal(result.parts[0].plateInfill,'gyroid'+gyroid);
+  for(const [j,p] of result.parts.entries()){
+   assert.deepEqual(p.positions,parts[j].positions);
+   assert.deepEqual(p.indices,parts[j].indices);
+  }
+  const mesh=result.preview.parts[0];
+  let area=0;
+  for(let j=0;j<mesh.indices.length;j+=3){
+   const p=mesh.positions,[a,b,c]=[0,1,2].map(k=>mesh.indices[j+k]*3);
+   area+=Math.abs((p[b]-p[a])*(p[c+1]-p[a+1])-(p[c]-p[a])*(p[b+1]-p[a+1]))/2;
+  }
+  strands.push(area);
+ }
+ assert.ok(strands.every((a,i)=>!i||a>strands[i-1]),'A tela deve fechar ao aumentar a densidade');
+ for(const gyroid of [0,9,51,25.2,'25',null])assert.throws(()=>gen(shapes[0],{gyroid}),/densidade/);
+ // Braços de 8,62 mm que antes ficavam inteiramente planos. Ambos devem
+ // receber relevo, com fêmea vazada e faixa de apoio preservada.
+ const cross=[[[0,.4],[.27,.4],[.27,0],[.73,0],[.73,.4],[1,.4],[1,.47],[.73,.47],[.73,1],[.27,1],[.27,.47],[0,.47]]];
+ const arms=gen(cross,{width:70,margin:2});
+ assert.equal(arms.info.shared,true);
+ for(const x of [-25,25]){
+  const y=0,high=topAt(arms.parts[2],x,y)-thermo.defaults.base;
+  assert.ok(high>1&&high<arms.info.deep);
+  assert.equal(topAt(arms.parts[3],-x,y),-Infinity);
+  assert.ok(Math.abs(topAt(arms.parts[2],x,y+3.8)-thermo.defaults.base)<.005);
+  assert.ok(topAt(arms.parts[3],-x,y+3.8)>0);
+ }
+ // A junção da rampa com a base não pode gerar arestas repetidas em Float32.
+ for(const [i,width,thickness,clipPhase] of [[1,80,1.4,0],[4,80,2.4,37],[4,120,1.2,-39],[4,120,1.4,0],[4,120,2.4,37]]){
+  const kit=gen(shapes[i],{width,thickness,clipPhase,hanging:clipPhase!==37});
+  verifyMesh(kit.parts[2]);
+ }
  const tall=gen(shapes[0],{width:124,frameMax:45});
  assert.equal(tall.info.deep,33.5);
  assert.equal(tall.info.frameLimited,false);

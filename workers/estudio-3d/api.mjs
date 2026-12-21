@@ -448,16 +448,16 @@ function afModelInks(inks,count){
 }
 // Opções locais de cada objeto. Não alterar a impressora, o filamento, o
 // perfil global, o G-code ou o processo escolhido para as demais peças.
-function afScreenFiles(parts,names){
+function afScreenFiles(parts,names,density){
  const header='<?xml version="1.0" encoding="UTF-8"?><config>';
  const prusa=[header],bambu=[header];
  const rules=[
-  ['fill_pattern','sparse_infill_pattern','gyroid'],['fill_density','sparse_infill_density','25%'],
+  ['fill_pattern','sparse_infill_pattern','gyroid'],['fill_density','sparse_infill_density',density+'%'],
   ['perimeters','wall_loops','2'],['top_solid_layers','top_shell_layers','0'],
   ['bottom_solid_layers','bottom_shell_layers','0'],['top_solid_min_thickness','top_shell_thickness','0'],
   ['bottom_solid_min_thickness','bottom_shell_thickness','0']
  ];
- // Rótulos e parâmetros constantes, nunca dados da arte ou do cliente.
+ // Só rótulos fixos e a densidade inteira validada, sem dados da arte ou do cliente.
  for(const [i,part] of parts.entries()){
   const id=i+1,count=part.indices.length/3,name=names[i];
   prusa.push('<object id="'+id+'" instances_count="1"><metadata type="object" key="name" value="'+name+'"/>');
@@ -525,7 +525,7 @@ function afMesh3mf(parts,inks,moldMaterial,plateInfill){
   {name:'[Content_Types].xml',bytes:AF_TE.encode(plateInfill?AF_3MF_CONTENT_TYPES.replace('</Types>','<Default Extension="config" ContentType="application/xml"/></Types>'):AF_3MF_CONTENT_TYPES)},
   {name:'_rels/.rels',bytes:AF_TE.encode(AF_3MF_RELATIONSHIPS)},
   {name:'3D/3dmodel.model',bytes:AF_TE.encode(model.join(''))},
-  ...(plateInfill?afScreenFiles(parts,names):[])
+  ...(plateInfill?afScreenFiles(parts,names,Number(plateInfill.slice(6))):[])
  ]);
 }
 const AF_EXPORT_TYPES={stl:'model/stl',zip:'application/zip','3mf':'model/3mf'};
@@ -560,7 +560,7 @@ async function afExportFile(req,env){
    return afApiError('Abra o projeto de termomoldagem contratado.',403);
  }
  if(data.plateInfill!==undefined){
-  if(kind!=='3mf'||data.plateInfill!=='gyroid25'||data.inks!==undefined||
+  if(kind!=='3mf'||typeof data.plateInfill!=='string'||!/^gyroid(?:[1-4][0-9]|50)$/.test(data.plateInfill)||data.inks!==undefined||
    !(parts.length===7&&data.moldMaterial==='PETG'||parts.length===5&&data.moldMaterial===undefined))
    return afApiError('A tela exige o conjunto de placas do enfeite duplo.',400);
   if(scoped&&data.project.generator!=='termomoldagem')return afApiError('Abra o projeto de termomoldagem contratado.',403);

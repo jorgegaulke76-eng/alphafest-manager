@@ -424,10 +424,10 @@ test('3MF Studio marca apenas os moldes em PETG e recusa PLA no conjunto',async 
 test('Tela em 3MF só na frente e no verso do Duplo 3D, com ou sem os moldes',async t=>{
  const {env}=fixture(t);
  const send=(n,material,profile='gyroid25',user='lifetime')=>exportFile(env,user,host,undefined,false,material,n,profile);
- for(const n of [5,7]){
+ for(const n of [5,7])for(const density of [10,25,37,50]){
   const material=n===7?'PETG':undefined;
-  assert.equal((await send(n,material,'gyroid25','buyer')).status,403);
-  const response=await send(n,material);
+  assert.equal((await send(n,material,'gyroid'+density,'buyer')).status,403);
+  const response=await send(n,material,'gyroid'+density);
   assert.equal(response.status,200);
   const xml=Buffer.from(await response.arrayBuffer()).toString('utf8');
   for(const file of ['model_settings.config','Slic3r_PE_model.config'])assert.ok(xml.includes('Metadata/'+file));
@@ -440,7 +440,7 @@ test('Tela em 3MF só na frente e no verso do Duplo 3D, com ou sem os moldes',as
     if(j>1){assert.doesNotMatch(config,/gyroid|fill_density|shell_layers|solid_layers/);continue}
     assert.ok(config.includes(j?'Verso espelhado':'Frente'));
     assert.match(config,/fill_pattern" value="gyroid"/);
-    assert.match(config,/fill_density" value="25%"/);
+    assert.ok(config.includes('fill_density" value="'+density+'%"'));
     assert.match(config,/(wall_loops|perimeters)" value="2"/);
     for(const face of ['top','bottom']){
      assert.match(config,new RegExp(face+'_(shell|solid)_layers" value="0"'));
@@ -453,7 +453,9 @@ test('Tela em 3MF só na frente e no verso do Duplo 3D, com ou sem os moldes',as
  }
  assert.equal((await send(7)).status,400);
  assert.equal((await send(3,'PETG')).status,400);
- assert.equal((await send(7,'PETG','custom')).status,400);
+ for(const invalid of ['custom','gyroid','gyroid9','gyroid09','gyroid51','gyroid100','gyroid25.5','gyroid25%', 'gyroid25\n',null,25,['gyroid25']]){
+  assert.equal((await send(7,'PETG',invalid)).status,400);
+ }
  assert.equal((await send(7,'PLA')).status,400);
  const solid=await exportFile(env,'lifetime',host,undefined,false,'PETG',7);
  assert.doesNotMatch(Buffer.from(await solid.arrayBuffer()).toString('utf8'),/gyroid|model_settings.config|Slic3r_PE_model.config/);
@@ -943,7 +945,7 @@ test('equipe e conta de validação ficam fora do tráfego público apenas com s
 test('prévia pública de termomoldagem e miniaturas preserva rotas anteriores e restringe a exportação',async t=>{
  const {env}=fixture(t);
  env.ASSETS={fetch:async()=>new Response('function wt(){};const qr=W=>W.reduce(()=>1),An={"cortador-carimbo":Fn};')};
- for(const model of ['modelos-estudio-v14.js','modelos-estudio-v13.js','modelos-estudio-v12.js','modelos-estudio-v11.js','modelos-estudio-v10.js','modelos-estudio-v9.js','modelos-termo-v1.js','modelos-estudio-v8.js']){
+ for(const model of ['modelos-estudio-v15.js','modelos-estudio-v14.js','modelos-estudio-v13.js','modelos-estudio-v12.js','modelos-estudio-v11.js','modelos-estudio-v10.js','modelos-estudio-v9.js','modelos-termo-v1.js','modelos-estudio-v8.js']){
   const response=await studioEditor.fetch(new Request(host+'/estudio-3d/'+model),env);
   assert.equal(response.status,200);
   const body=await response.text();
