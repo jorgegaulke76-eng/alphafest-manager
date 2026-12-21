@@ -1,3 +1,4 @@
+import {processAdminAlerts} from './admin-alertas.mjs';
 import {linkChannel} from './metricas.mjs';
 import {studioHeader,headerStyle,selection,afterLogin,ACCOUNT,PLANS} from './navegacao.mjs';
 // AlphaFest Estúdio 3D — contas, permissões e exportações.
@@ -75,7 +76,7 @@ async function accountPage(req,env){
  if(u){
    if(selection(req))return new Response(null,{status:303,headers:{location:BASE+afterLogin(req,ACCOUNT),'cache-control':'no-store'}});
    const adminRow=await env.STUDIO_DB.prepare('SELECT 1 AS ok FROM studio_admins WHERE user_id=?').bind(u.id).first();
-   const adminLinks=adminRow?'<div class="notice" style="margin:12px 0;padding:12px;border-radius:10px;background:#e8f6ff"><strong>Administração do Estúdio 3D</strong><p><a href="/estudio-3d/central/relatorios/">Relatórios</a> · <a href="/estudio-3d/central/perguntas/">Perguntas recebidas</a> · <a href="/estudio-3d/central/testes/">Testes</a> · <a href="/estudio-3d/api/admin/mail-status">Diagnóstico do e-mail</a></p></div>':'';
+   const adminLinks=adminRow?'<div class="notice" style="margin:12px 0;padding:12px;border-radius:10px;background:#e8f6ff"><strong>Administração do Estúdio 3D</strong><p><a href="/estudio-3d/central/relatorios/">Relatórios</a> · <a href="/estudio-3d/central/clientes/">Clientes e cadastros</a> · <a href="/estudio-3d/central/perguntas/">Perguntas recebidas</a> · <a href="/estudio-3d/central/testes/">Testes</a> · <a href="/estudio-3d/api/admin/mail-status">Diagnóstico do e-mail</a></p></div>':'';
    const project=plan(u)==='free'?await activeProject(env.STUDIO_DB,u.id):null;
    const label=project?'Projeto avulso':u.access_level==='lifetime'&&!u.revoked_at?'Studio vitalício':u.paid?'Studio':'Grátis';
    const started=u.session_started_at?u.session_started_at+' UTC':'Não informado';
@@ -643,7 +644,7 @@ function keepPlan(html,chosen){
   .replace(/href="(\/estudio-3d\/conta\/(?:cadastro\/)?)"/g,'href="$1'+chosen.query+'"')
   .replaceAll('Confirmar código e abrir minha conta','Confirmar código e voltar aos planos');
 }
-export default {async fetch(req,env,ctx){
+export default {async scheduled(_event,env,ctx){ctx.waitUntil(processAdminAlerts(env).catch(()=>console.error('studio_admin_alert_cron_failed')))},async fetch(req,env,ctx){
  try{
   const response=await route(req,env,ctx);
   const issued=response.headers.get('x-afstudio-form-issued');
