@@ -150,7 +150,7 @@ export default {
         headers:{'content-type':'application/javascript; charset=utf-8','cache-control':'public, max-age=604800','x-content-type-options':'nosniff'}});
     const thermoModel=pathname==='/estudio-3d/modelos-termo-v1.js';
     if(thermoModel&&!await thermoAdmin(request,env))return new Response('Teste privado',{status:403,headers:{'cache-control':'private, no-store'}});
-    if((thermoModel||['/estudio-3d/modelos-ejetor-v1.js','/estudio-3d/modelos-estudio-v2.js','/estudio-3d/modelos-estudio-v3.js','/estudio-3d/modelos-estudio-v4.js','/estudio-3d/modelos-estudio-v5.js','/estudio-3d/modelos-estudio-v6.js','/estudio-3d/modelos-estudio-v7.js'].includes(pathname))&&request.method==='GET'){
+    if((thermoModel||['/estudio-3d/modelos-ejetor-v1.js','/estudio-3d/modelos-estudio-v2.js','/estudio-3d/modelos-estudio-v3.js','/estudio-3d/modelos-estudio-v4.js','/estudio-3d/modelos-estudio-v5.js','/estudio-3d/modelos-estudio-v6.js','/estudio-3d/modelos-estudio-v7.js','/estudio-3d/modelos-estudio-v8.js'].includes(pathname))&&request.method==='GET'){
       const asset=await env.ASSETS.fetch(new Request(new URL('/assets/estudio-3d/model-worker-WywWKGfq.js',request.url)));
       if(!asset.ok)return new Response('Modelo indisponível',{status:503});
       const code=await asset.text();
@@ -225,7 +225,7 @@ export default {
       const thermoNote=!wantsThermo?'':privateThermo?
        '<p class="afstudio-support"><strong>Termomoldagem · teste privado</strong> Abra os projetos de enfeites por este mesmo link. Faça uma impressão de prova antes de produzir em série.</p>':
        '<p class="afstudio-support">Para testar a termomoldagem, entre com a conta administradora e volte a este link. <a href="/estudio-3d/conta/">Minha conta</a></p>';
-      const moduleLink=privateThermo?'/estudio-3d/editor-BCrS_WZV.js?termo=1&access=20261220silhueta':serverPilot?'/estudio-3d/editor-BCrS_WZV.js?af_export=server&access=20261220espacos-pilot':'/estudio-3d/editor-BCrS_WZV.js?access=20261220espacos';
+      const moduleLink=privateThermo?'/estudio-3d/editor-BCrS_WZV.js?termo=1&access=20261221termochaveiro':serverPilot?'/estudio-3d/editor-BCrS_WZV.js?af_export=server&access=20261221chaveiro-pilot':'/estudio-3d/editor-BCrS_WZV.js?access=20261221chaveiro';
       if(!isLanding||request.method!=='GET'||!page.ok||
         !page.headers.get('content-type')?.includes('text/html')) return page;
       if(ctx&&browserRequest(request)){
@@ -261,7 +261,7 @@ export default {
       return new HTMLRewriter()
         .on('header.header',{element(el){el.replace(header,{html:true});}})
         .on('nav.site-nav',{element(el){el.remove();}})
-        .on('.af-estudio-head p',{element(el){el.setInnerContent('Crie cortadores com carimbo, ejetores de brigadeiro, formas para silicone, miniaturas em relevo e etiquetas para lápis e canetas. Ajuste as medidas e confira as peças em 3D. Com o <a href="'+PLANS+'">plano Studio</a>, baixe os arquivos em STL, ZIP e 3MF.',{html:true});}})
+        .on('.af-estudio-head p',{element(el){el.setInnerContent('Crie cortadores com carimbo, ejetores de brigadeiro, formas para silicone, miniaturas em relevo, etiquetas para lápis e canetas e chaveiros com nome. Ajuste as medidas e confira as peças em 3D. Com o <a href="'+PLANS+'">plano Studio</a>, baixe os arquivos em STL, ZIP e 3MF.',{html:true});}})
         .on('#alphafest-studio-root',{element(el){el.before(strip+supportHTML+thermoNote+(serverPilot?'<p style="padding:9px 14px;background:#e7f6ff;color:#06508c;border-radius:9px"><strong>Teste de exportação no servidor:</strong> use STL ou ZIP normalmente e confira o arquivo. Esta prévia não altera o editor padrão.</p>':''),{html:true});}})
         .on('head',{element(el){el.append(headerStyle+style+supportCSS+unifiedPlansScript+statusScript+analyticsScript+metrics,{html:true});}})
         .on('script[src="/assets/estudio-3d/estudio-BCrS_WZV.js"]',{element(el){el.setAttribute('src',moduleLink);}})

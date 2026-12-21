@@ -347,7 +347,7 @@ const thermoCSS=String.raw`
 .preview-panel:has(.af-petg) .preview-tabs{flex-wrap:wrap}
 .af-thermo-header{padding:13px 14px;background:#fff;border-bottom:1px solid #dce9f8}
 .af-thermo-header .af-si-options{grid-template-columns:1fr 1fr}
-.af-products button{padding:10px 8px;font-size:13px}
+.af-products button{padding:10px 6px;font-size:12px}
 .af-products button:last-child{grid-column:auto}
 @media(min-width:581px) and (max-width:1050px){.af-products{width:100%;display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}.af-products button{flex-direction:row;gap:5px}}
 @media(max-width:580px){.af-products button,.af-products button:last-child{font-size:12px;padding:8px 5px;justify-content:flex-start}.preview-panel:has(.af-mini-info) .preview-tabs{flex-wrap:wrap}}
@@ -357,18 +357,18 @@ const thermoCSS=String.raw`
 export function thermoStudio(src){
  const is='o.id==="termomoldagem"',isName='('+is+'&&r.source==="name")';
  const patches=[
-  ['"/estudio-3d/modelos-estudio-v7.js"','"/estudio-3d/modelos-termo-v1.js"'],
+  ['"/estudio-3d/modelos-estudio-v8.js"','"/estudio-3d/modelos-termo-v1.js"'],
   ['function afSample(id){return ', 'Yu.termomoldagem=afThermo;function afSample(id){return id==="termomoldagem"?afNameArt(afThermo.defaults):'],
   ['id=["lapis","caneta","etiqueta"].includes(product)', 'id=product==="termomoldagem"?"termomoldagem":["lapis","caneta","etiqueta"].includes(product)'],
-  ['art:i.art.example||id==="etiqueta-lapis"','art:i.art.example||id==="termomoldagem"||i.generator==="termomoldagem"||id==="etiqueta-lapis"'],
+  ['art:i.art.example||afNameProduct(id)','art:i.art.example||id==="termomoldagem"||i.generator==="termomoldagem"||afNameProduct(id)'],
   ["option('etiqueta-lapis','Etiqueta para lápis'", "option('termomoldagem','Termomoldagem','M3 6Q12 0 21 6V18Q12 12 3 18ZM3 21Q12 15 21 21'),option('etiqueta-lapis','Etiqueta para lápis'"],
   ['afPencilUpdate(Z,F)','afThermoUpdate(Z,F)'],
   ['i(afSample(o.id)),I("")','i('+is+'?afRocket():afSample(o.id)),I("")'],
-  ['o.id==="etiqueta-lapis"?afPencilBadge(',is+'&&afThermoHead(w.createElement,r,F,y,O),'+isName+'?null:o.id==="etiqueta-lapis"?afPencilBadge('],
-  ['o.id==="etiqueta-lapis"?afPencilFields(',is+'?afThermoFields(w.createElement,S,r,b,F,VC,mr,e):o.id==="etiqueta-lapis"?afPencilFields('],
-  ['o.id==="etiqueta-lapis"?"Encaixe"',is+'?"Moldes":o.id==="etiqueta-lapis"?"Encaixe"'],
-  ['!(o.id==="etiqueta-lapis")&&w.createElement("button",{type:"button",className:S==="imagem"','!'+isName+'&&!(o.id==="etiqueta-lapis")&&w.createElement("button",{type:"button",className:S==="imagem"'],
-  ['!(o.id==="etiqueta-lapis")&&w.createElement("div",{className:"fields","data-section":"imagem"','!'+isName+'&&!(o.id==="etiqueta-lapis")&&w.createElement("div",{className:"fields","data-section":"imagem"'],
+  ['afNameProduct(o.id)?afPencilBadge(',is+'&&afThermoHead(w.createElement,r,F,y,O),'+isName+'?null:afNameProduct(o.id)?afPencilBadge('],
+  ['afNameProduct(o.id)?afPencilFields(',is+'?afThermoFields(w.createElement,S,r,b,F,VC,mr,e):afNameProduct(o.id)?afPencilFields('],
+  ['afNameProduct(o.id)?(o.id==="chaveiro-nome"?"Argola":"Encaixe")',is+'?"Moldes":afNameProduct(o.id)?(o.id==="chaveiro-nome"?"Argola":"Encaixe")'],
+  ['!(afNameProduct(o.id))&&w.createElement("button",{type:"button",className:S==="imagem"','!'+isName+'&&!(afNameProduct(o.id))&&w.createElement("button",{type:"button",className:S==="imagem"'],
+  ['!(afNameProduct(o.id))&&w.createElement("div",{className:"fields","data-section":"imagem"','!'+isName+'&&!(afNameProduct(o.id))&&w.createElement("div",{className:"fields","data-section":"imagem"'],
   ['label:o.id==="miniatura-relevo"?"Espelhar a arte"', 'label:('+is+'||o.id==="miniatura-relevo")?"Espelhar a arte"'],
   ['help:o.id==="miniatura-relevo"?"Inverte o desenho na horizontal."', 'help:('+is+'||o.id==="miniatura-relevo")?"Inverte o desenho na horizontal."'],
   ['[z,P]=Qt.useState(o.id==="miniatura-relevo"',
@@ -388,9 +388,9 @@ export function thermoStudio(src){
   ['if(e==="montada")return o.map(', 'if(e==="montada"||e==="assento")return o.map('],
   ['label:gt,value:r[j],min:ct','label:gt,value:r[j]??('+is+'?afThermo.defaults[j]:r[j]),min:ct'],
   ['_t?z:"kit",Mt=', '_t?z:o.id==="termomoldagem"&&u?.parts?.length===1?"placa":"kit",Mt='],
-  ['be=o.id==="etiqueta-lapis"?[]:', 'be='+is+'?[["montada","Curva"],["placa","Plana"],...(u?.parts.length===3?[["convexo","Macho"],["concavo","Fêmea"],["assento","Encaixe"],["kit","Conjunto"]]:[])]:o.id==="etiqueta-lapis"?[]:'],
-  ['o.id==="etiqueta-lapis"?"Etiqueta para lápis e caneta"',is+'?(Tt==="montada"?"Enfeite curvado":Tt==="assento"?"Placa na fêmea":"Peças para impressão"):o.id==="etiqueta-lapis"?"Etiqueta para lápis e caneta"'],
-  ['te&&o.id==="etiqueta-lapis"&&afPencilInfo','te&&'+is+'&&afThermoInfo(w.createElement,u,Tt,E,afApproved,afConfirm),te&&o.id==="etiqueta-lapis"&&afPencilInfo'],
+  ['be=afNameProduct(o.id)?[]:', 'be='+is+'?[["montada","Curva"],["placa","Plana"],...(u?.parts.length===3?[["convexo","Macho"],["concavo","Fêmea"],["assento","Encaixe"],["kit","Conjunto"]]:[])]:afNameProduct(o.id)?[]:'],
+  ['afNameProduct(o.id)?o.title',is+'?(Tt==="montada"?"Enfeite curvado":Tt==="assento"?"Placa na fêmea":"Peças para impressão"):afNameProduct(o.id)?o.title'],
+  ['te&&afNameProduct(o.id)&&afPencilInfo','te&&'+is+'&&afThermoInfo(w.createElement,u,Tt,E,afApproved,afConfirm),te&&afNameProduct(o.id)&&afPencilInfo'],
   ['afProducts(w.createElement,o.id,afChoose,d||O)', 'w.createElement("style",null,'+JSON.stringify(thermoCSS)+'),afProducts(w.createElement,o.id,afChoose,d||O)'],
   ['afShade=function shade(mesh,k){','afShade=function shade(mesh,k){if(mesh.thermal)return mesh.thermal[k/3] ? .12 : 1;']
  ];

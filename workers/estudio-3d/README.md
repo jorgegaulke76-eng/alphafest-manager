@@ -88,7 +88,13 @@ A rota `/estudio-3d/?produto=lapis` abre a etiqueta de uma peça com nome em rel
 
 A biblioteca contém 24 fontes. Em navegadores com a API Local Font Access, use **Fontes do computador → Usar fontes instaladas** para solicitar acesso, procurar pelo nome e selecionar uma opção. Também é possível escolher um arquivo TTF ou OTF individual de até 16 MB. O navegador processa a fonte no dispositivo. O projeto salvo conserva o desenho vetorial do texto e o nome da fonte, sem incorporar a biblioteca. Para trocar o texto em outra sessão, selecione a fonte local novamente.
 
-O editor usa `modelos-estudio-v7.js`, mantendo as rotas anteriores. Publique o editor com `lapis.mjs` e `fontes.mjs`. O segundo arquivo contém os contornos das letras e os avisos de licença, também disponíveis em `/estudio-3d/fontes-lapis.txt`. Para reproduzi-lo, instale fontTools e os pacotes @fontsource 5.3.1 indicados em `tools/fontes.py` num diretório de trabalho e execute `python tools/fontes.py /caminho/node_modules/@fontsource`. O teste de geometria verifica as 24 fontes nos quatro formatos, a malha, as dimensões e as duas aberturas do furo. Antes de imprimir em série, teste uma unidade com o material e o diâmetro reais.
+O editor usa `modelos-estudio-v8.js`, mantendo as rotas anteriores. Publique o editor com `lapis.mjs` e `fontes.mjs`. O segundo arquivo contém os contornos das letras e os avisos de licença, também disponíveis em `/estudio-3d/fontes-lapis.txt`. Para reproduzi-lo, instale fontTools e os pacotes @fontsource 5.3.1 indicados em `tools/fontes.py` num diretório de trabalho e execute `python tools/fontes.py /caminho/node_modules/@fontsource`. O teste de geometria verifica as 24 fontes nos quatro formatos, a malha, as dimensões e as duas aberturas do furo. Antes de imprimir em série, teste uma unidade com o material e o diâmetro reais.
+
+## Chaveiro com nome
+
+Abra /estudio-3d/?produto=chaveiro. Em **Nome**, use as mesmas 24 fontes, fontes locais, quatro formatos, estilos de letra e espaçamento da etiqueta. A base segue o perfil escolhido em toda a espessura. Em **Argola**, posicione o furo à esquerda, no topo ou à direita. O diâmetro vai de 2 a 8 mm, a parede da alça de 1,6 a 3,5 mm e a espessura da base de 2 a 5 mm. Os valores iniciais são 4, 2 e 3 mm, respectivamente. A alça faz parte do corpo e o furo atravessa a base fora do nome.
+
+Para um projeto avulso, escolha nome, fonte, estilo, intensidade e espaçamento antes da compra. A autorização vale só para aquele projeto de chaveiro. As medidas da argola e as cores continuam ajustáveis. O 3MF inclui as cores e o STL contém a geometria. Imprima uma unidade e confira o encaixe com a argola que vai usar antes de produzir um lote.
 
 ## Separação do uso interno
 
