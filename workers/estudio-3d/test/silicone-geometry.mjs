@@ -531,11 +531,22 @@ function verifyDouble(lib,An){
  assert.equal(arms.info.shared,true);
  for(const x of [-25,25]){
   const y=0,high=topAt(arms.parts[2],x,y)-thermo.defaults.base;
-  assert.ok(high>1&&high<arms.info.deep);
+  assert.ok(high>1.65&&high<arms.info.deep);
+  // A versão anterior deixava esta faixa completamente plana.
+  assert.ok(topAt(arms.parts[2],x,y+2.4)-thermo.defaults.base>.04);
+  assert.equal(topAt(arms.parts[3],-x,y+2.4),-Infinity);
   assert.equal(topAt(arms.parts[3],-x,y),-Infinity);
   assert.ok(Math.abs(topAt(arms.parts[2],x,y+3.8)-thermo.defaults.base)<.005);
   assert.ok(topAt(arms.parts[3],-x,y+3.8)>0);
  }
+ // Numa placa regular, a curva começa perto do apoio e ganha altura
+ // antes do miolo; as medidas do berço e a profundidade não mudam.
+ const regular=gen(cross,{form:'rounded',width:70,height:42,screen:false});
+ const male=regular.parts[2],female=regular.parts[3],relief=y=>topAt(male,0,y)-thermo.defaults.base;
+ assert.equal(regular.info.deep,18.9);
+ assert.ok(relief(18)>.12&&relief(16)>1.9&&relief(14)>4.5);
+ assert.ok(Math.abs(relief(20))<.005&&topAt(female,0,20)>0);
+ for(let y=18;y>0;y-=.5)assert.ok(relief(y-.5)>=relief(y)-.03,'Rampa sem reentrâncias');
  // A junção da rampa com a base não pode gerar arestas repetidas em Float32.
  for(const [i,width,thickness,clipPhase] of [[1,80,1.4,0],[4,80,2.4,37],[4,120,1.2,-39],[4,120,1.4,0],[4,120,2.4,37]]){
   const kit=gen(shapes[i],{width,thickness,clipPhase,hanging:clipPhase!==37});
