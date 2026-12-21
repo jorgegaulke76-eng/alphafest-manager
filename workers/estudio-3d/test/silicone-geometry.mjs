@@ -389,9 +389,13 @@ function verifyDouble(lib,An){
  const gen=(paths,opts)=>An.termomoldagem(lib,{paths,settings:{...thermo.defaults,double:true,source:'image',form:'contour',width:105,...opts}});
  for(const [i,paths] of shapes.entries()){
   const opts={thickness:[1.2,2.4,1.4,1.6,1.8][i],clipPhase:[0,-39,37,0,15][i],molds:i!==4,hanging:i!==2,clipFit:i===2?.4:.2};
-  const {parts,mounted,info,seated}=gen(paths,opts);
+  const {parts,mounted,info,seated,secondSeat}=gen(paths,opts);
   assert.deepEqual(parts.map(p=>p.id),['frente','verso',...(opts.molds?['convexo','concavo']:[]),'presilha1','presilha2','presilha3']);
-  assert.equal(seated?.length,opts.molds?3:undefined);
+  if(i===0||i===1||i===3)assert.equal(info.shared,true);
+  if(i===2)assert.equal(info.shared,false);
+  assert.equal(seated?.length,opts.molds?(info.shared?2:3):undefined);
+  assert.equal(secondSeat?.length,opts.molds&&info.shared?2:undefined);
+  assert.ok(info.deep>10&&info.deep<=info.target);
   for(const p of parts)verifyMesh(p);
   assert.equal(mounted.length,5);
   assert.equal(info.anchors.length,3);
@@ -421,14 +425,29 @@ function verifyDouble(lib,An){
    if(opts.molds){
     const [,,male,female]=parts,base=thermo.defaults.base;
     const z=female.height+base;
-    const closed=own(own(solid(male).rotate([0,180,0])).translate([0,0,z]));
-    assert.ok(own(closed.intersect(solid(female))).volume()<.001);
+    assert.ok(Math.abs(male.height-base-info.deep)<.03);
+    // O pé do macho precisa cobrir também a parte enterrada da grade.
+    const punch=solid(male);
+    const foot=own(punch.slice(.5)),mid=own(punch.slice(base-.5));
+    assert.ok(own(mid.subtract(foot)).area()<.01,'Sobra retangular na base do macho');
+    assert.ok(Math.abs(female.height-male.height-info.t-info.gap)<.03);
+    const closed=own(own(punch.rotate([0,180,0])).translate([0,0,z]));
+    const frame=solid(female);
+    assert.ok(own(closed.intersect(frame)).volume()<.001);
+    assert.ok(Math.abs(closed.boundingBox().min[2]-base-info.t-info.gap)<.03);
+    // Ensaie as duas placas separadamente, inclusive as abas fora do eixo.
+    const blanks=secondSeat?[seated[1],secondSeat[1]]:seated.slice(1);
+    for(const plate of blanks){
+     const blank=solid(plate);
+     assert.ok(own(blank.intersect(frame)).volume()<.002,'A placa não cabe na fêmea');
+     assert.ok(own(own(blank.translate([0,0,-.1])).intersect(frame)).volume()>1,'Sem apoio na borda');
+    }
     let points=0;
     for(let x=-male.width/2;x<male.width/2;x+=4)for(let y=-male.depth/2;y<male.depth/2;y+=4){
      const a=topAt(male,x,y);
      if(a>base+.05){
       const b=topAt(female,-x,y);
-      assert.ok(Number.isFinite(b)&&z-a-b>=info.t-.06,'Espaço entre os moldes insuficiente');
+      assert.equal(b,-Infinity,'O relevo precisa passar livremente pela fêmea vazada');
       points++;
      }
     }
@@ -436,6 +455,17 @@ function verifyDouble(lib,An){
    }
   }finally{for(const x of cleanup.reverse())x.delete()}
  }
+ for(const width of [70,124]){
+  const {parts,info}=gen(shapes[0],{width});
+  assert.equal(info.shared,true);
+  assert.ok(parts[2].width<width+12,'O foguete deve usar um único berço');
+  assert.ok(Math.abs(info.deep-(width===70?18.9:33.5))<.05);
+  const {info:manual}=gen(shapes[0],{width,autoDepth:false,pocket:14});
+  assert.ok(Math.abs(manual.deep-14)<.05);
+ }
+ const small=gen(shapes[0],{width:70,pocket:60,autoDepth:false});
+ assert.ok(small.info.deep<small.info.target);
+ assert.throws(()=>gen(shapes[0],{autoDepth:false,pocket:61}),/profundidade/);
  assert.throws(()=>gen(shapes[0],{clipFit:.05}),/folga/);
  assert.throws(()=>gen(shapes[0],{thickness:1.1}),/1,2 mm/);
  console.log('Enfeite duplo, espelhamento, três presilhas, retenção e folgas verificados.');

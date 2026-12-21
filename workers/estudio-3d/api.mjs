@@ -466,7 +466,7 @@ function afMesh3mf(parts,inks,moldMaterial){
   if(moldMaterial){
    // Só as duas ferramentas recebem o material. A placa se imprime separadamente.
    const names=parts.length===7?
-    ['Frente','Verso espelhado','Macho duplo - PETG mínimo','Fêmea dupla - PETG mínimo','Presilha 1','Presilha 2','Presilha 3']:
+    ['Frente','Verso espelhado','Macho do enfeite - PETG mínimo','Fêmea vazada - PETG mínimo','Presilha 1','Presilha 2','Presilha 3']:
     ['Placa plana','Macho - PETG mínimo','Fêmea - PETG mínimo'];
    const firstMold=parts.length===7?2:1;
    material=' name="'+names[partIndex]+'"'+(partIndex===firstMold||partIndex===firstMold+1?' pid="9" pindex="0"':'');
