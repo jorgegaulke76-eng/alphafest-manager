@@ -1,4 +1,4 @@
-import {buildThermo} from './termo.mjs';
+import {buildThermo,buildDouble} from './termo.mjs';
 import {buildPencil,pencilClient,pencilCSS} from './lapis.mjs';
 import {miniatureCamera,buildMiniature,miniatureCSS,miniatureClient} from './miniatura.mjs';
 import {buildSilicone,siliconeCSS,siliconeClient} from './silicone.mjs';
@@ -123,7 +123,7 @@ export function studioModelWorker(code){
  if(code.split(marker).length!==2||!code.includes('function wt(')||!code.includes('qr=W=>W.reduce('))return null;
  const result=code.replace(marker,()=>`An={"cortador-carimbo":Fn,"ejetor-brigadeiro":(lib,args)=>afBuildEjector(lib,args,wt,qr),"forma-silicone":(lib,args)=>afBuildSilicone(lib,args,wt,qr),"miniatura-relevo":(lib,args)=>afBuildMiniature(lib,args,wt,qr),"etiqueta-lapis":(lib,args)=>afBuildPencil(lib,args,wt),"chaveiro-nome":(lib,args)=>afBuildPencil(lib,args,wt,true)}`)
   +'\nconst afBuildEjector='+buildEjector.toString()+',afBuildSilicone='+buildSilicone.toString()+',afBuildMiniature='+buildMiniature.toString()+',afBuildPencil='+buildPencil.toString()+';\n';
- return result+'const afBuildThermo='+buildThermo.toString()+';An.termomoldagem=(lib,args)=>afBuildThermo(lib,args,wt);\n';
+ return result+'const buildDouble='+buildDouble.toString()+',afBuildThermo='+buildThermo.toString()+';An.termomoldagem=(lib,args)=>afBuildThermo(lib,args,wt);\n';
 }
 
 // Roseta com centro e pétalas separados. A haste se apoia no miolo.
@@ -210,7 +210,7 @@ export function studioProducts(src){
  }`;
  const replace=[
   ['ax=Yu["cortador-carimbo"];','ax=Yu["cortador-carimbo"];Yu["ejetor-brigadeiro"]='+JSON.stringify(ejector)+';Yu["forma-silicone"]=afSilicone;Yu["miniatura-relevo"]=afMiniature;Yu["etiqueta-lapis"]=afPencil;Yu["chaveiro-nome"]=afKeychain;function afSample(id){return afNameProduct(id)?afNameArt(Yu[id].defaults):id==="miniatura-relevo"?afRocket(): id==="ejetor-brigadeiro"?afFlower():id==="forma-silicone"?afHeart():Ly}'],
-  ['"/assets/estudio-3d/model-worker-WywWKGfq.js"','"/estudio-3d/modelos-estudio-v10.js"'],
+  ['"/assets/estudio-3d/model-worker-WywWKGfq.js"','"/estudio-3d/modelos-estudio-v11.js"'],
   ['vy=()=>({generator:ax.id,settings:{...ax.defaults},art:Ly,project:null})',
    'vy=()=>{const product=new URLSearchParams(location.search).get("produto"),id=["lapis","caneta","etiqueta"].includes(product)?"etiqueta-lapis":product==="chaveiro"?"chaveiro-nome":product==="ejetor"?"ejetor-brigadeiro":product==="silicone"?"forma-silicone":["miniatura","miniaturas"].includes(product)?"miniatura-relevo":ax.id;return {generator:id,art:afSample(id),settings:{...Yu[id].defaults},project:null}}'],
   ['const IC={cortador:', 'const IC={chaveiro:0x1556b8,etiqueta:0x1556b8,miniatura:0xc4e6fd,pedestal:0xff9a24,forma:0x2686ca,matriz:0x168eb0,silicone:0xff9f25,haste:16750613,cortador:'],

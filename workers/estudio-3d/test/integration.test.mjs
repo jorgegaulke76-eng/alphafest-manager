@@ -102,11 +102,11 @@ function notice(env,topic,id,body={},valid=true) {
 async function access(env,user) {
   return (await (await get(api,studioApi+'/access',env,user)).json()).canExport;
 }
-function exportFile(env,user,origin=host,inks,single=false,moldMaterial) {
+function exportFile(env,user,origin=host,inks,single=false,moldMaterial,count=3) {
   const mesh={positions:[0,0,0,10,0,0,0,10,0,0,0,10],indices:[0,2,1,0,1,3,1,2,3,2,0,3]};
   return api.fetch(new Request(host+studioApi+'/export/file',{method:'POST',headers:{
     origin,'content-type':'application/json',...cookieHeaders(user)
-  },body:JSON.stringify({kind:'3mf',filename:'projeto.3mf',parts:single?[mesh]:moldMaterial?[mesh,mesh,mesh]:[mesh,mesh],inks,moldMaterial})}),env);
+  },body:JSON.stringify({kind:'3mf',filename:'projeto.3mf',parts:single?[mesh]:moldMaterial?Array(count).fill(mesh):[mesh,mesh],inks,moldMaterial})}),env);
 }
 
 test('venda fechada, Stripe disponível como alternativa e acesso vitalício preservado', async t => {
@@ -409,6 +409,16 @@ test('3MF Studio marca apenas os moldes em PETG e recusa PLA no conjunto',async 
  assert.ok(data.includes('name="Placa plana"><mesh>'));
  for(const label of ['Macho','Fêmea'])assert.ok(data.includes('name="'+label+' - PETG mínimo" pid="9" pindex="0"'));
  assert.equal((data.match(/ pindex="0"/g)||[]).length,2);
+ const kit=(material,count=7)=>exportFile(env,'lifetime',host,undefined,false,material,count);
+ assert.equal((await kit('PLA')).status,400);
+ assert.equal((await kit('PETG',6)).status,400);
+ assert.equal((await exportFile(env,'buyer',host,undefined,false,'PETG',7)).status,403);
+ const full=await kit('PETG');
+ assert.equal(full.status,200);
+ const xml=Buffer.from(await full.arrayBuffer()).toString('utf8');
+ for(const label of ['Macho duplo','Fêmea dupla'])assert.ok(xml.includes('name="'+label+' - PETG mínimo" pid="9" pindex="0"'));
+ for(const label of ['Frente','Verso espelhado','Presilha 1','Presilha 2','Presilha 3'])assert.ok(xml.includes('name="'+label+'"><mesh>'));
+ assert.equal((xml.match(/ pindex="0"/g)||[]).length,2);
 });
 
 test('a placa da etiqueta em uma peça aceita a faixa de altura ampliada no 3MF',async t=>{
@@ -895,7 +905,7 @@ test('equipe e conta de validação ficam fora do tráfego público apenas com s
 test('prévia pública de termomoldagem e miniaturas preserva rotas anteriores e restringe a exportação',async t=>{
  const {env}=fixture(t);
  env.ASSETS={fetch:async()=>new Response('function wt(){};const qr=W=>W.reduce(()=>1),An={"cortador-carimbo":Fn};')};
- for(const model of ['modelos-estudio-v10.js','modelos-estudio-v9.js','modelos-termo-v1.js','modelos-estudio-v8.js']){
+ for(const model of ['modelos-estudio-v11.js','modelos-estudio-v10.js','modelos-estudio-v9.js','modelos-termo-v1.js','modelos-estudio-v8.js']){
   const response=await studioEditor.fetch(new Request(host+'/estudio-3d/'+model),env);
   assert.equal(response.status,200);
   const body=await response.text();
