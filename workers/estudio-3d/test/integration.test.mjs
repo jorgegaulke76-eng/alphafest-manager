@@ -945,7 +945,7 @@ test('equipe e conta de validação ficam fora do tráfego público apenas com s
 test('prévia pública de termomoldagem e miniaturas preserva rotas anteriores e restringe a exportação',async t=>{
  const {env}=fixture(t);
  env.ASSETS={fetch:async()=>new Response('function wt(){};const qr=W=>W.reduce(()=>1),An={"cortador-carimbo":Fn};')};
- for(const model of ['modelos-estudio-v19.js','modelos-estudio-v18.js','modelos-estudio-v17.js','modelos-estudio-v16.js','modelos-estudio-v15.js','modelos-estudio-v14.js','modelos-estudio-v13.js','modelos-estudio-v12.js','modelos-estudio-v11.js','modelos-estudio-v10.js','modelos-estudio-v9.js','modelos-termo-v1.js','modelos-estudio-v8.js']){
+ for(const model of ['modelos-estudio-v20.js','modelos-estudio-v19.js','modelos-estudio-v18.js','modelos-estudio-v17.js','modelos-estudio-v16.js','modelos-estudio-v15.js','modelos-estudio-v14.js','modelos-estudio-v13.js','modelos-estudio-v12.js','modelos-estudio-v11.js','modelos-estudio-v10.js','modelos-estudio-v9.js','modelos-termo-v1.js','modelos-estudio-v8.js']){
   const response=await studioEditor.fetch(new Request(host+'/estudio-3d/'+model),env);
   assert.equal(response.status,200);
   const body=await response.text();
@@ -953,6 +953,7 @@ test('prévia pública de termomoldagem e miniaturas preserva rotas anteriores e
   assert.match(body,/"miniatura-relevo"/);
   assert.match(body,/"chaveiro-nome"/);
   assert.match(body,/"marcador-taca"/);
+  assert.match(body,/"placa-colorir"/);
  }
  assert.equal((await exportFile(env,'buyer',host,undefined,false,'PETG')).status,403);
 });
@@ -967,4 +968,22 @@ test('arte de marcadores guarda os nomes do lote e aceita acentos', async()=>{
  assert.deepEqual(a,glassArt({...s,clipGap:3,plate:3},afNameArt));
  assert.notDeepEqual(a.paths,glassArt({...s,text:'Conceição, João\nLívia, Sofia'},afNameArt).paths);
  assert.ok(glassArt({...s,text:Array(13).fill('Sofia').join(',')},afNameArt).error);
+});
+
+test('plaquinhas preservam linhas de PNG transparente e detectam fronteiras RGB', async()=>{
+ const {coloring,coloringTrace}=await import('../colorir.mjs');
+ const w=48,h=48,d=new Uint8ClampedArray(w*h*4);
+ for(let y=8;y<40;y++)for(let x=8;x<40;x++){
+  const i=(y*w+x)*4;d[i]=x<24?240:20;d[i+1]=x<24?40:115;d[i+2]=x<24?40:200;d[i+3]=255;
+ }
+ const p={width:w,height:h,data:d},capture=x=>x.data;
+ const lines=coloringTrace(p,145,false,'linhas',capture);
+ assert.deepEqual([...lines.slice(0,4)],[255,255,255,255]);
+ const edge=coloringTrace(p,145,false,'cores',capture);
+ const at=(x,y)=>edge[(y*w+x)*4];
+ assert.equal(at(12,24),255);
+ assert.equal(at(24,24),0);
+ assert.equal(at(8,24),0);
+ assert.equal(at(0,0),255);
+ assert.equal(coloring.defaults.plate+coloring.defaults.relief,2);
 });
