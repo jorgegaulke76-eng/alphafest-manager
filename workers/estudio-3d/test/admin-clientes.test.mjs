@@ -12,7 +12,7 @@ const token='a'.repeat(64);
 const base='https://alphafest.com.br/estudio-3d/central/clientes/';
 function fixture(t){
  const db=new DatabaseSync(':memory:');t.after(()=>db.close());db.exec(source('./schema.sql'));
- for(const p of ['001_merchant_pilot','002_3mf_deliveries','003_project','004_metricas','005_internos','006_admin_clientes'])db.exec(source('../migrations/'+p+'.sql'));
+ for(const p of ['001_merchant_pilot','002_3mf_deliveries','003_project','004_metricas','005_internos','006_admin_clientes','007_ferramentas'])db.exec(source('../migrations/'+p+'.sql'));
  db.exec("INSERT INTO studio_users(id,email,display_name,email_verified_at) VALUES('admin','admin@example.org','Admin',CURRENT_TIMESTAMP),('client','client@example.org','<script> Cliente',CURRENT_TIMESTAMP),('unverified','pending@example.org','Pendente',NULL); INSERT INTO studio_admins(user_id) VALUES('admin'); INSERT INTO studio_metrics_links(kind,reference,source) VALUES('signup','client','whatsapp');");
  db.prepare("INSERT INTO studio_sessions(session_hash,user_id,expires_at) VALUES(?,'admin',unixepoch()+86400),(?,'client',unixepoch()+86400)").run(sha(token),sha('b'.repeat(64)));
  db.exec("INSERT INTO studio_admin_alert_config(id,recipient,start_s,enabled) VALUES(1,'owner@example.org',unixepoch()-60,1)");

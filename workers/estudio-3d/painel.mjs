@@ -1,3 +1,4 @@
+import {toolNames} from './metricas.mjs';
 const periods={launch:'Desde a divulgação',today:'Hoje',yesterday:'Ontem',week:'7 dias',month:'30 dias',daily:'Fechamento das 17h'};
 const names={facebook:'Facebook',instagram:'Instagram',google:'Google',meta:'Meta sem canal',whatsapp:'WhatsApp',site:'Site AlphaFest',direct:'Direto ou sem referência',other:'Outros sites',unknown:'Origem desconhecida'};
 const internalNames={admin:'Equipe',test:'Conta de teste'};
@@ -16,15 +17,34 @@ async function data(req,db){
  const t=(await one(period))||await one('week');
  if(!t)throw Error('metrics_unavailable');
  const all=async name=>(await db.prepare('SELECT * FROM studio_metrics_'+name+' WHERE period=?').bind(t.period).all()).results;
- const [sources,rows,trend,internal]=await Promise.all(['sources','plans','trend','internal'].map(all));
+ const [sources,rows,trend,internal,toolCounts]=await Promise.all([
+  ...['sources','plans','trend','internal'].map(all),
+  // Use exactly the selected period and the same internal separation as the KPIs.
+  db.prepare(`SELECT coalesce(tool_id,'unknown') AS tool,segment,count(*) AS generations FROM (
+   SELECT tool_id,'public' AS segment FROM studio_traffic_events
+    WHERE kind='generated' AND at_s>=?1 AND at_s<?2
+   UNION ALL
+   SELECT e.tool_id,e.source AS segment FROM studio_internal_events e
+    CROSS JOIN studio_internal_config c WHERE e.kind='generated'
+    AND e.at_s>=?1 AND e.at_s<?2 AND e.at_s>=c.started_at
+  ) GROUP BY 1,2`).bind(t.start_s,t.end_s).all().then(r=>r.results||[])
+ ]);
+ const tools=[...Object.entries(toolNames),['unknown','Sem identificação']].map(([id,label])=>{
+  const count=segment=>toolCounts.filter(r=>r.segment===segment&&(r.tool===id||id==='unknown'&&!Object.hasOwn(toolNames,r.tool)))
+    .reduce((sum,r)=>sum+Number(r.generations||0),0);
+  return {id,label,public:count('public'),admin:count('admin'),test:count('test')};
+ });
+ const unknown=tools.pop();
+ tools.sort((a,b)=>b.public-a.public||b.admin+b.test-a.admin-a.test||a.label.localeCompare(b.label,'pt-BR'));
+ if(unknown.public||unknown.admin||unknown.test)tools.push(unknown);
  sources.sort((a,b)=>b.visitors-a.visitors||b.sales-a.sales||b.attempts-a.attempts);
  trend.sort((a,b)=>b.day.localeCompare(a.day));
  const plans=Object.keys(planNames).map(plan=>rows.find(r=>r.plan===plan)||{plan});
- return {t,sources,plans,trend,internal};
+ return {t,sources,plans,trend,internal,tools};
 }
 
 export async function resultsCSV(req,db){
- const {t,sources,plans,trend,internal}=await data(req,db);
+ const {t,sources,plans,trend,internal,tools}=await data(req,db);
  const columns=['Grupo','Item','Início (Brasília)','Fim exclusivo','Medição de visitas desde','Visitantes estimados','Aberturas','Com interação','Projetos','Gerações','Cadastros','E-mails confirmados','Tentativas','Convertidas','Conversão','Vendas','Renovações','Receita (R$)'];
  const row=(group,label,r,plan=false)=>[group,label,when(t.start_s),when(t.end_s),when(t.started_at),
   ...['visitors','views','engaged','projects','generations','signups','verified'].map((k,i)=>
@@ -33,6 +53,8 @@ export async function resultsCSV(req,db){
  const lines=[columns,row('Total',periods[t.period],t),
   ...internal.map(r=>['Uso interno',internalNames[r.segment],when(t.start_s),when(t.end_s),when(r.started_at),
     ...['visitors','views','engaged','projects','generations'].map(k=>t.end_s<=r.started_at?'':r[k]),...Array(8).fill('')]),
+  ...tools.flatMap(r=>[['Público','public'],['Equipe','admin'],['Conta de teste','test']].map(([label,segment])=>
+   ['Ferramenta · '+label,r.label,when(t.start_s),when(t.end_s),'','','','','',t.end_s<=t.started_at?'':r[segment],...Array(8).fill('')])),
   ...plans.map(r=>row('Plano',planNames[r.plan],r,true)),
   ...sources.map(r=>row('Origem',sourceLabel(r),r)),
   ...trend.map(r=>row('Dia com atividade',dayLabel(r.day),r))];
@@ -76,7 +98,7 @@ const table=(headers,rows,title)=>`<div class="scroll" role="region" tabindex="0
  <tbody>${rows.map(values=>'<tr>'+values.map(value=>'<td>'+value+'</td>').join('')+'</tr>').join('')}</tbody></table></div>`;
 
 export async function resultsPanel(req,db){
- const {t,sources,plans,trend,internal}=await data(req,db);
+ const {t,sources,plans,trend,internal,tools}=await data(req,db);
  const canMeasure=t.end_s>t.started_at;
  const measured=n=>canMeasure?num(n):'—';
  const showLaunch=t.end_s<=Date.parse('2027-01-17T20:23:00Z')/1000&&Date.now()<=Date.parse('2027-01-17T20:23:00Z');
@@ -104,6 +126,12 @@ export async function resultsPanel(req,db){
  ${box('Novas vendas',num(t.sales),num(t.renewals)+' renovações à parte')}
  ${box('Receita bruta',price(t.revenue_cents),'Vendas e renovações','amount')}
  </div>${coverage}
+ <section class="block"><h2>Ferramentas utilizadas</h2>
+ <p class="sub">Gerações concluídas por ferramenta no período selecionado. O público não inclui usos identificados da equipe e da conta de teste. Registros antigos ou de versões sem esta medição aparecem como “Sem identificação”.</p>
+ ${table(['Ferramenta','Público','Equipe','Conta de teste'],
+  [...tools.map(r=>[r.label,measured(r.public),measured(r.admin),measured(r.test)]),
+   ['<strong>Total</strong>',...['public','admin','test'].map(segment=>'<strong>'+measured(tools.reduce((sum,r)=>sum+r[segment],0))+'</strong>')]],'Gerações por ferramenta')}
+ </section>
  <section class="block"><h2>Uso interno</h2>
  <p class="sub">${separated?`Desde ${when(since)}, o uso da equipe e da conta de teste com sessão ativa fica fora dos totais de visitantes, interações e projetos acima.`:'Neste período ainda não havia separação do uso interno.'}
  ${t.start_s<since?'Os registros anteriores podem incluir testes.':''}
