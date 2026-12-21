@@ -1,6 +1,6 @@
 import {toolNames} from './metricas.mjs';
 const periods={launch:'Desde a divulgação',today:'Hoje',yesterday:'Ontem',week:'7 dias',month:'30 dias',daily:'Fechamento das 17h'};
-const names={facebook:'Facebook',instagram:'Instagram',google:'Google',meta:'Meta sem canal',whatsapp:'WhatsApp',site:'Site AlphaFest',direct:'Direto ou sem referência',other:'Outros sites',unknown:'Origem desconhecida'};
+const names={facebook:'Facebook',instagram:'Instagram',google:'Google',meta:'Meta sem canal',whatsapp:'WhatsApp',telegram:'Telegram',site:'Site AlphaFest',direct:'Direto ou sem referência',other:'Outros sites',unknown:'Origem desconhecida'};
 const internalNames={admin:'Equipe',test:'Conta de teste'};
 const planNames={project:'Projeto avulso',weekly:'Semanal',monthly:'Mensal',annual:'Anual'};
 const num=v=>Number(v||0).toLocaleString('pt-BR');
@@ -155,6 +155,6 @@ export async function resultsPanel(req,db){
  <p>Cadastros e confirmações de e-mail são contados nas respectivas datas. A origem do cadastro ou pedido usa o canal externo mais recente desse navegador em até sete dias. Sem essa informação, usamos a última abertura disponível nesse prazo.</p>
  <p>Uma tentativa corresponde a um pedido registrado. Uma venda é um primeiro pagamento confirmado. A receita é anterior às tarifas. A Stripe permanece no histórico administrativo.</p></details>
  <details><summary>Links para divulgar o Estúdio</summary><p>Copie o endereço do canal para identificar as próximas visitas mesmo quando o aplicativo omitir a origem.</p>
- ${['facebook','instagram','google','whatsapp'].map(c=>`<p><b>${names[c]}</b><br><code>https://alphafest.com.br/estudio-3d/?utm_source=${c}&amp;utm_campaign=estudio3d</code></p>`).join('')}</details>
+ ${['facebook','instagram','google','whatsapp','telegram'].map(c=>`<p><b>${names[c]}</b><br><code>https://alphafest.com.br/estudio-3d/?utm_source=${c}${c==='telegram'?'&amp;utm_medium=organic':''}&amp;utm_campaign=estudio3d</code></p>`).join('')}</details>
  </section>`;
 }

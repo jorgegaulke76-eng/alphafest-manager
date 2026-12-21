@@ -1,6 +1,7 @@
 const key='__Secure-afstudio_vid';
 const uuid=/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/;
-const channels=['instagram','facebook','google','whatsapp','meta','site','direct','other'];
+const taggedChannels=['instagram','facebook','google','whatsapp','meta','telegram'];
+const channels=[...taggedChannels,'site','direct','other'];
 // Somente identificadores fixos do catálogo, nunca texto, arte ou parâmetros do cliente.
 export const toolNames=Object.freeze({
  'cortador-carimbo':'Cortador + Carimbo',
@@ -34,13 +35,14 @@ export function channel(req){
  const tag=(q.get('utm_source')||'').trim().toLowerCase();
  const match={fb:'facebook',ig:'instagram',wa:'whatsapp',google_business:'google',gmb:'google'};
  if(Object.hasOwn(match,tag))return match[tag];
- if(channels.slice(0,5).includes(tag))return tag;
+ if(taggedChannels.includes(tag))return tag;
  let host='';
  try{host=new URL(req.headers.get('Referer')).hostname}catch{}
  if(/(^|\.)instagram\.com$/.test(host))return 'instagram';
  if(/(^|\.)(facebook\.com|fb\.com|messenger\.com)$/.test(host))return 'facebook';
  if(/(^|\.)(google\.com(\.br|\.ar)?|google\.pt|g\.page|googlequicksearchbox)$/.test(host)||q.has('gclid'))return 'google';
  if(/(^|\.)(wa\.me|whatsapp\.com)$/.test(host))return 'whatsapp';
+ if(/(^|\.)(t\.me|telegram\.me|telegram\.org)$/.test(host))return 'telegram';
  if(q.has('igsh'))return 'instagram';
  if(q.has('fbclid'))return 'meta';
  if(/(^|\.)alphafest\.com\.br$/.test(host))return 'site';
