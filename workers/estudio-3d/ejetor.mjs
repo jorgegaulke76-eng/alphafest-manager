@@ -1,3 +1,4 @@
+import {buildGlass,glassClient} from './tacas.mjs';
 import {buildThermo,buildDouble} from './termo.mjs';
 import {buildPencil,pencilClient,pencilCSS} from './lapis.mjs';
 import {miniatureCamera,buildMiniature,miniatureCSS,miniatureClient} from './miniatura.mjs';
@@ -121,8 +122,8 @@ export function buildEjector({CrossSection:C,Manifold:M},{settings:s,paths,examp
 export function studioModelWorker(code){
  const marker='An={"cortador-carimbo":Fn}';
  if(code.split(marker).length!==2||!code.includes('function wt(')||!code.includes('qr=W=>W.reduce('))return null;
- const result=code.replace(marker,()=>`An={"cortador-carimbo":Fn,"ejetor-brigadeiro":(lib,args)=>afBuildEjector(lib,args,wt,qr),"forma-silicone":(lib,args)=>afBuildSilicone(lib,args,wt,qr),"miniatura-relevo":(lib,args)=>afBuildMiniature(lib,args,wt,qr),"etiqueta-lapis":(lib,args)=>afBuildPencil(lib,args,wt),"chaveiro-nome":(lib,args)=>afBuildPencil(lib,args,wt,true)}`)
-  +'\nconst afBuildEjector='+buildEjector.toString()+',afBuildSilicone='+buildSilicone.toString()+',afBuildMiniature='+buildMiniature.toString()+',afBuildPencil='+buildPencil.toString()+';\n';
+ const result=code.replace(marker,()=>`An={"cortador-carimbo":Fn,"ejetor-brigadeiro":(lib,args)=>afBuildEjector(lib,args,wt,qr),"forma-silicone":(lib,args)=>afBuildSilicone(lib,args,wt,qr),"miniatura-relevo":(lib,args)=>afBuildMiniature(lib,args,wt,qr),"etiqueta-lapis":(lib,args)=>afBuildPencil(lib,args,wt),"chaveiro-nome":(lib,args)=>afBuildPencil(lib,args,wt,true),"marcador-taca":(lib,args)=>afBuildGlass(lib,args,wt)}`)
+  +'\nconst afBuildEjector='+buildEjector.toString()+',afBuildSilicone='+buildSilicone.toString()+',afBuildMiniature='+buildMiniature.toString()+',afBuildPencil='+buildPencil.toString()+',afBuildGlass='+buildGlass.toString()+';\n';
  return result+'const buildDouble='+buildDouble.toString()+',afBuildThermo='+buildThermo.toString()+';An.termomoldagem=(lib,args)=>afBuildThermo(lib,args,wt);\n';
 }
 
@@ -149,6 +150,7 @@ function productChooser(h,current,choose,busy){
   option('forma-silicone','Forma para silicone','M3 7l9-4 9 4v10l-9 4-9-4V7Zm0 0 9 4 9-4m-9 4v10M8 6l8 3m-8 0 8-3'),
   option('miniatura-relevo','Miniaturas','M3 18h18v3H3zM9 18v-4.5L6 15V9l2-1c.4-2.7 2-4.6 4-6 2 1.4 3.6 3.3 4 6l2 1v6l-3-1.5V18M10.5 9a1.5 1.5 0 1 0 3 0 1.5 1.5 0 0 0-3 0Z'),
   option('etiqueta-lapis','Etiqueta para lápis','M4 16 16 4a2.8 2.8 0 0 1 4 4L8 20l-5 1 1-5Zm0 0 4 4M14 6l4 4M12 21h9'),
+  option('marcador-taca','Marcador de taça','M6 3h12l-1 6q-.5 4-5 4t-5-4L6 3Zm6 10v6m-4 2h8M18 5h3v4h-3'),
   option('chaveiro-nome','Chaveiro com nome','M9.5 3H4a1 1 0 0 0-1 1v5.5a2 2 0 0 0 .6 1.4l9.4 9.4a2.4 2.4 0 0 0 3.4 0l3.9-3.9a2.4 2.4 0 0 0 0-3.4l-9.4-9.4A2 2 0 0 0 9.5 3ZM9 7.5a1.5 1.5 0 1 1-3 0 1.5 1.5 0 0 1 3 0Z'));
 }
 
@@ -209,28 +211,28 @@ export function studioProducts(src){
   r(next);u(null);wt(next);
  }`;
  const replace=[
-  ['ax=Yu["cortador-carimbo"];','ax=Yu["cortador-carimbo"];Yu["ejetor-brigadeiro"]='+JSON.stringify(ejector)+';Yu["forma-silicone"]=afSilicone;Yu["miniatura-relevo"]=afMiniature;Yu["etiqueta-lapis"]=afPencil;Yu["chaveiro-nome"]=afKeychain;function afSample(id){return afNameProduct(id)?afNameArt(Yu[id].defaults):id==="miniatura-relevo"?afRocket(): id==="ejetor-brigadeiro"?afFlower():id==="forma-silicone"?afHeart():Ly}'],
-  ['"/assets/estudio-3d/model-worker-WywWKGfq.js"','"/estudio-3d/modelos-estudio-v17.js"'],
+  ['ax=Yu["cortador-carimbo"];','ax=Yu["cortador-carimbo"];Yu["ejetor-brigadeiro"]='+JSON.stringify(ejector)+';Yu["forma-silicone"]=afSilicone;Yu["miniatura-relevo"]=afMiniature;Yu["etiqueta-lapis"]=afPencil;Yu["chaveiro-nome"]=afKeychain;Yu["marcador-taca"]=afGlass;function afSample(id){return id==="marcador-taca"?afGlassArt(afGlass.defaults,afNameArt):afNameProduct(id)?afNameArt(Yu[id].defaults):id==="miniatura-relevo"?afRocket(): id==="ejetor-brigadeiro"?afFlower():id==="forma-silicone"?afHeart():Ly}'],
+  ['"/assets/estudio-3d/model-worker-WywWKGfq.js"','"/estudio-3d/modelos-estudio-v18.js"'],
   ['vy=()=>({generator:ax.id,settings:{...ax.defaults},art:Ly,project:null})',
-   'vy=()=>{const product=new URLSearchParams(location.search).get("produto"),id=["lapis","caneta","etiqueta"].includes(product)?"etiqueta-lapis":product==="chaveiro"?"chaveiro-nome":product==="ejetor"?"ejetor-brigadeiro":product==="silicone"?"forma-silicone":["miniatura","miniaturas"].includes(product)?"miniatura-relevo":ax.id;return {generator:id,art:afSample(id),settings:{...Yu[id].defaults},project:null}}'],
-  ['const IC={cortador:', 'const IC={chaveiro:0x1556b8,etiqueta:0x1556b8,miniatura:0xc4e6fd,pedestal:0xff9a24,forma:0x2686ca,matriz:0x168eb0,silicone:0xff9f25,haste:16750613,cortador:'],
+   'vy=()=>{const product=new URLSearchParams(location.search).get("produto"),id=["lapis","caneta","etiqueta"].includes(product)?"etiqueta-lapis":["taca","tacas","marcador-taca"].includes(product)?"marcador-taca":product==="chaveiro"?"chaveiro-nome":product==="ejetor"?"ejetor-brigadeiro":product==="silicone"?"forma-silicone":["miniatura","miniaturas"].includes(product)?"miniatura-relevo":ax.id;return {generator:id,art:afSample(id),settings:{...Yu[id].defaults},project:null}}'],
+  ['const IC={cortador:', 'const IC={marcador:0x1556b8,chaveiro:0x1556b8,etiqueta:0x1556b8,miniatura:0xc4e6fd,pedestal:0xff9a24,forma:0x2686ca,matriz:0x168eb0,silicone:0xff9f25,haste:16750613,cortador:'],
   ...miniatureCamera(),
   ['const et=!!(l&&I.engravingDepth);','const et=!!(I.layerZ||l&&I.engravingDepth);'],
-  ['xt.fill(hE(I,wt),wt*3,wt*3+9)','(I.id==="miniatura"||I.id==="etiqueta"||I.id==="chaveiro")?afPaintMini(xt,I,wt):xt.fill(I.layerZ?afShade(I,wt):hE(I,wt),wt*3,wt*3+9)'],
-  ['new DT({color:I.color,','new DT({color:(I.id==="miniatura"||I.id==="etiqueta"||I.id==="chaveiro")?0xffffff:I.color,'],
-  ['r&&et.engravingDepth?hE(et,G):1','(et.id==="miniatura"||et.id==="etiqueta"||et.id==="chaveiro")?1:et.layerZ?Math.sqrt(afShade(et,G)):r&&et.engravingDepth?hE(et,G):1'],
-  ['H=[et.color>>16&255,et.color>>8&255,et.color&255]', 'H=(et.id==="miniatura"||et.id==="etiqueta"||et.id==="chaveiro")&&afMiniFace(et,G)?et.accent:[et.color>>16&255,et.color>>8&255,et.color&255]'],
+  ['xt.fill(hE(I,wt),wt*3,wt*3+9)','(I.id==="miniatura"||I.id==="etiqueta"||I.id==="chaveiro"||I.id==="marcador")?afPaintMini(xt,I,wt):xt.fill(I.layerZ?afShade(I,wt):hE(I,wt),wt*3,wt*3+9)'],
+  ['new DT({color:I.color,','new DT({color:(I.id==="miniatura"||I.id==="etiqueta"||I.id==="chaveiro"||I.id==="marcador")?0xffffff:I.color,'],
+  ['r&&et.engravingDepth?hE(et,G):1','(et.id==="miniatura"||et.id==="etiqueta"||et.id==="chaveiro"||et.id==="marcador")?1:et.layerZ?Math.sqrt(afShade(et,G)):r&&et.engravingDepth?hE(et,G):1'],
+  ['H=[et.color>>16&255,et.color>>8&255,et.color&255]', 'H=(et.id==="miniatura"||et.id==="etiqueta"||et.id==="chaveiro"||et.id==="marcador")&&afMiniFace(et,G)?et.accent:[et.color>>16&255,et.color>>8&255,et.color&255]'],
   ['i(Ly),I("")','i(afSample(o.id)),I("")'],
   ['function WC({generator:o,','function WC({generator:o,choose:afChoose,'],
   ['setSettings:l,result:u,pending:d','setSettings:l,result:afRaw,pending:d'],
   ['const[S,y]=Qt.useState("medidas")','const u=Qt.useMemo(()=>afColorMini(afRaw,r),[afRaw,r.plateColor,r.reliefColor,r.baseColor]);const[S,y]=Qt.useState("medidas")'],
-  ['xy=o=>JSON.stringify([o.generator,o.settings,o.art.paths', 'xy=o=>JSON.stringify([o.generator,["miniatura-relevo","etiqueta-lapis","chaveiro-nome"].includes(o.generator)?{...o.settings,plateColor:void 0,reliefColor:void 0,baseColor:void 0}:o.settings,o.art.paths'],
+  ['xy=o=>JSON.stringify([o.generator,o.settings,o.art.paths', 'xy=o=>JSON.stringify([o.generator,["miniatura-relevo","etiqueta-lapis","chaveiro-nome","marcador-taca"].includes(o.generator)?{...o.settings,plateColor:void 0,reliefColor:void 0,baseColor:void 0}:o.settings,o.art.paths'],
   ['"Imagem")),w.createElement("div",{className:"settings-content"}','"Imagem"),'+paint+'&&w.createElement("button",{type:"button",className:"af-color-tab"+(S==="cores"?" selected":""),onClick:()=>y("cores")},"Cores")),w.createElement("div",{className:"settings-content"}'],
   ['G=Qt.useRef(i);G.current=i;', 'G=Qt.useRef(i),afDrafts=Qt.useRef({});G.current=i;'+select],
   ['function Jt(){const F=vy();','function Jt(){afDrafts.current={};const F=vy();'],
   ['function ce(F){const Z=F.content,','function ce(F){afDrafts.current={};const Z=F.content,'],
   ['w.createElement(WC,{generator:Yu[i.generator]', 'w.createElement(WC,{key:i.generator,choose:afChoose,generator:Yu[i.generator]'],
-  [title,'w.createElement("style",null,'+JSON.stringify(css+siliconeCSS+miniatureCSS+pencilCSS)+'),afProducts(w.createElement,o.id,afChoose,d||O),'+title],
+  [title,'w.createElement("style",null,'+JSON.stringify(css+siliconeCSS+miniatureCSS+pencilCSS+'@media(min-width:581px) and (max-width:980px){.af-products button:nth-child(n){grid-column:span 6}}@media(max-width:580px){.af-products button:last-child{grid-column:auto}}.af-products{flex-wrap:wrap}.af-products button{flex:1 1 auto}')+'),afProducts(w.createElement,o.id,afChoose,d||O),'+title],
   ['setSettings:F=>r(Z=>({...Z,settings:F(Z.settings)}))','setSettings:F=>r(Z=>afPencilUpdate(Z,F))'],
   ['w.createElement("section",{className:"art-section"}',pencil+'?afPencilBadge(w.createElement,r,e,o.id==="chaveiro-nome"):w.createElement("section",{className:"art-section"}'],
   ['w.createElement("button",{type:"button",className:S==="imagem"', '!('+pencil+')&&w.createElement("button",{type:"button",className:S==="imagem"'],
@@ -260,5 +262,5 @@ export function studioProducts(src){
   return src;
  }
  for(const [key,value] of replace)src=src.replace(key,()=>value);
- return pencilClient()+miniatureClient()+siliconeClient()+'const afFlower='+flower.toString()+',afProducts='+productChooser.toString()+',afFields='+ejectorFields.toString()+';\n'+src;
+ return glassClient()+pencilClient()+miniatureClient()+siliconeClient()+'const afFlower='+flower.toString()+',afProducts='+productChooser.toString()+',afFields='+ejectorFields.toString()+';\n'+src;
 }
