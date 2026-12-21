@@ -4,6 +4,7 @@ import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {studioModelWorker} from '../ejetor.mjs';
+import {coloring,coloringExample} from '../colorir.mjs';
 import {miniature,rocket} from '../miniatura.mjs';
 import {glyphs} from '../fontes.mjs';
 import {glass,glassArt} from '../tacas.mjs';
@@ -58,6 +59,13 @@ async function run(modelPath,wasmPath){
   verifyKeychains(lib,An);
   verifyGlass(lib,An);
   verifyMiniatures(lib,An,[rocket(),hollow,marks]);
+  for(const model of [coloringExample(),hollow,marks])for(const form of ['silhueta','placa'])for(const size of [30,150,240]){
+   const settings={...coloring.defaults,size,form};
+   const result=An[coloring.id](lib,{...model,settings});
+   const [mesh]=result.parts;verifyMesh(mesh);
+   assert.ok(Math.abs(mesh.height-2)<.0001);assert.ok(Math.abs(Math.max(mesh.width,mesh.depth)-size)<.002);
+   assert.equal(mesh.plateZ,1.2);assert.equal(mesh.layerZ,2);
+  }
   console.log('Formas, cavidades, volume e matrizes verificados.');
  }finally{await rm(dir,{recursive:true,force:true})}
 }
