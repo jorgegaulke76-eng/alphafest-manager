@@ -446,8 +446,42 @@ function afModelInks(inks,count){
  return validHeight&&hex(inks.plate)&&hex(inks.relief)&&
   ((count===1&&inks.base===undefined)||(count===2&&hex(inks.base)));
 }
-function afMesh3mf(parts,inks,moldMaterial){
- const model=['<?xml version="1.0" encoding="UTF-8"?><model unit="millimeter" xml:lang="pt-BR" xmlns="http://schemas.microsoft.com/3dmanufacturing/core/2015/02"><resources>'];
+// Opções locais de cada objeto. Não alterar a impressora, o filamento, o
+// perfil global, o G-code ou o processo escolhido para as demais peças.
+function afScreenFiles(parts,names){
+ const header='<?xml version="1.0" encoding="UTF-8"?><config>';
+ const prusa=[header],bambu=[header];
+ const rules=[
+  ['fill_pattern','sparse_infill_pattern','gyroid'],['fill_density','sparse_infill_density','25%'],
+  ['perimeters','wall_loops','2'],['top_solid_layers','top_shell_layers','0'],
+  ['bottom_solid_layers','bottom_shell_layers','0'],['top_solid_min_thickness','top_shell_thickness','0'],
+  ['bottom_solid_min_thickness','bottom_shell_thickness','0']
+ ];
+ // Rótulos e parâmetros constantes, nunca dados da arte ou do cliente.
+ for(const [i,part] of parts.entries()){
+  const id=i+1,count=part.indices.length/3,name=names[i];
+  prusa.push('<object id="'+id+'" instances_count="1"><metadata type="object" key="name" value="'+name+'"/>');
+  bambu.push('<object id="'+id+'"><metadata key="name" value="'+name+'"/>');
+  if(i<2)for(const [pk,bk,value] of rules){
+   prusa.push('<metadata type="object" key="'+pk+'" value="'+value+'"/>');
+   bambu.push('<metadata key="'+bk+'" value="'+value+'"/>');
+  }
+  prusa.push('<volume firstid="0" lastid="'+(count-1)+'"><metadata type="volume" key="name" value="'+name+'"/>'+
+   '<metadata type="volume" key="volume_type" value="ModelPart"/></volume></object>');
+  bambu.push('<metadata face_count="'+count+'"/><part id="'+id+'" subtype="normal_part"><metadata key="name" value="'+name+'"/></part></object>');
+ }
+ return [
+  {name:'Metadata/model_settings.config',bytes:AF_TE.encode(bambu.join('')+'</config>')},
+  {name:'Metadata/Slic3r_PE_model.config',bytes:AF_TE.encode(prusa.join('')+'</config>')}
+ ];
+}
+function afMesh3mf(parts,inks,moldMaterial,plateInfill){
+ const meta=plateInfill?' xmlns:slic3rpe="http://schemas.slic3r.org/3mf/2017/06" xmlns:BambuStudio="http://schemas.bambulab.com/package/2021">'+
+  '<metadata name="Application">AlphaFest Estúdio 3D</metadata><metadata name="slic3rpe:Version3mf">1</metadata>'+
+  '<metadata name="BambuStudio:3mfVersion">1</metadata>':'>';
+ const model=['<?xml version="1.0" encoding="UTF-8"?><model unit="millimeter" xml:lang="pt-BR" xmlns="http://schemas.microsoft.com/3dmanufacturing/core/2015/02"'+meta+'<resources>'];
+ const names=parts.length===3?['Placa plana','Macho - PETG mínimo','Fêmea - PETG mínimo']:
+   ['Frente','Verso espelhado',...(moldMaterial?['Macho do enfeite - PETG mínimo','Fêmea vazada - PETG mínimo']:[]),'Presilha 1','Presilha 2','Presilha 3'];
  const items=[];
  // O recurso 9 fica fora do intervalo de IDs das peças (1 a 8).
  if(inks){
@@ -463,13 +497,9 @@ function afMesh3mf(parts,inks,moldMaterial){
  for(const [partIndex,{positions,indices}] of parts.entries()){
   let minX=Infinity,maxX=-Infinity;
   let material=inks?' pid="9" pindex="'+(partIndex===0?0:2)+'"':'';
-  if(moldMaterial){
-   // Só as duas ferramentas recebem o material. A placa se imprime separadamente.
-   const names=parts.length===7?
-    ['Frente','Verso espelhado','Macho do enfeite - PETG mínimo','Fêmea vazada - PETG mínimo','Presilha 1','Presilha 2','Presilha 3']:
-    ['Placa plana','Macho - PETG mínimo','Fêmea - PETG mínimo'];
+  if(moldMaterial||plateInfill){
    const firstMold=parts.length===7?2:1;
-   material=' name="'+names[partIndex]+'"'+(partIndex===firstMold||partIndex===firstMold+1?' pid="9" pindex="0"':'');
+   material=' name="'+names[partIndex]+'"'+(moldMaterial&&(partIndex===firstMold||partIndex===firstMold+1)?' pid="9" pindex="0"':'');
   }
   model.push('<object id="'+(partIndex+1)+'" type="model"'+material+'><mesh><vertices>');
   for(let i=0;i<positions.length;i+=3){
@@ -492,9 +522,10 @@ function afMesh3mf(parts,inks,moldMaterial){
  }
  model.push('</resources><build>',...items,'</build></model>');
  return afZip([
-  {name:'[Content_Types].xml',bytes:AF_TE.encode(AF_3MF_CONTENT_TYPES)},
+  {name:'[Content_Types].xml',bytes:AF_TE.encode(plateInfill?AF_3MF_CONTENT_TYPES.replace('</Types>','<Default Extension="config" ContentType="application/xml"/></Types>'):AF_3MF_CONTENT_TYPES)},
   {name:'_rels/.rels',bytes:AF_TE.encode(AF_3MF_RELATIONSHIPS)},
-  {name:'3D/3dmodel.model',bytes:AF_TE.encode(model.join(''))}
+  {name:'3D/3dmodel.model',bytes:AF_TE.encode(model.join(''))},
+  ...(plateInfill?afScreenFiles(parts,names):[])
  ]);
 }
 const AF_EXPORT_TYPES={stl:'model/stl',zip:'application/zip','3mf':'model/3mf'};
@@ -528,6 +559,12 @@ async function afExportFile(req,env){
   if(scoped&&data.project.generator!=='termomoldagem')
    return afApiError('Abra o projeto de termomoldagem contratado.',403);
  }
+ if(data.plateInfill!==undefined){
+  if(kind!=='3mf'||data.plateInfill!=='gyroid25'||data.inks!==undefined||
+   !(parts.length===7&&data.moldMaterial==='PETG'||parts.length===5&&data.moldMaterial===undefined))
+   return afApiError('A tela exige o conjunto de placas do enfeite duplo.',400);
+  if(scoped&&data.project.generator!=='termomoldagem')return afApiError('Abra o projeto de termomoldagem contratado.',403);
+ }
  let triangles=0,vertices=0;
  for(const part of parts){
   if(!part||!Array.isArray(part.positions)||!Array.isArray(part.indices)||part.positions.length<9||part.positions.length%3||part.indices.length<3||part.indices.length%3||part.positions.length>360000)return afApiError('Geometria inválida',400);
@@ -538,7 +575,7 @@ async function afExportFile(req,env){
  }
  let body;try{
   if(kind==='stl')body=afMeshStl(parts[0]);
-  else if(kind==='3mf')body=afMesh3mf(parts,data.inks,data.moldMaterial);
+  else if(kind==='3mf')body=afMesh3mf(parts,data.inks,data.moldMaterial,data.plateInfill);
   else{
    const base=filename.replace(/-modelos\.zip$/,'').replace(/\.zip$/,'');
    const partName=(part,i)=>['convexo','concavo'].includes(part.id)?part.id+'-petg':part.id||('parte-'+(i+1));

@@ -102,11 +102,11 @@ function notice(env,topic,id,body={},valid=true) {
 async function access(env,user) {
   return (await (await get(api,studioApi+'/access',env,user)).json()).canExport;
 }
-function exportFile(env,user,origin=host,inks,single=false,moldMaterial,count=3) {
+function exportFile(env,user,origin=host,inks,single=false,moldMaterial,count=3,plateInfill) {
   const mesh={positions:[0,0,0,10,0,0,0,10,0,0,0,10],indices:[0,2,1,0,1,3,1,2,3,2,0,3]};
   return api.fetch(new Request(host+studioApi+'/export/file',{method:'POST',headers:{
     origin,'content-type':'application/json',...cookieHeaders(user)
-  },body:JSON.stringify({kind:'3mf',filename:'projeto.3mf',parts:single?[mesh]:moldMaterial?Array(count).fill(mesh):[mesh,mesh],inks,moldMaterial})}),env);
+  },body:JSON.stringify({kind:'3mf',filename:'projeto.3mf',parts:single?[mesh]:moldMaterial||plateInfill?Array(count).fill(mesh):[mesh,mesh],inks,moldMaterial,plateInfill})}),env);
 }
 
 test('venda fechada, Stripe disponível como alternativa e acesso vitalício preservado', async t => {
@@ -419,6 +419,44 @@ test('3MF Studio marca apenas os moldes em PETG e recusa PLA no conjunto',async 
  for(const label of ['Macho do enfeite','Fêmea vazada'])assert.ok(xml.includes('name="'+label+' - PETG mínimo" pid="9" pindex="0"'));
  for(const label of ['Frente','Verso espelhado','Presilha 1','Presilha 2','Presilha 3'])assert.ok(xml.includes('name="'+label+'"><mesh>'));
  assert.equal((xml.match(/ pindex="0"/g)||[]).length,2);
+});
+
+test('Tela em 3MF só na frente e no verso do Duplo 3D, com ou sem os moldes',async t=>{
+ const {env}=fixture(t);
+ const send=(n,material,profile='gyroid25',user='lifetime')=>exportFile(env,user,host,undefined,false,material,n,profile);
+ for(const n of [5,7]){
+  const material=n===7?'PETG':undefined;
+  assert.equal((await send(n,material,'gyroid25','buyer')).status,403);
+  const response=await send(n,material);
+  assert.equal(response.status,200);
+  const xml=Buffer.from(await response.arrayBuffer()).toString('utf8');
+  for(const file of ['model_settings.config','Slic3r_PE_model.config'])assert.ok(xml.includes('Metadata/'+file));
+  const profiles=xml.match(/<config>.*?<\/config>/g);
+  assert.equal(profiles.length,2);
+  for(const block of profiles){
+   const configs=block.match(/<object .*?<\/object>/g);
+   assert.equal(configs.length,n);
+   for(const [j,config] of configs.entries()){
+    if(j>1){assert.doesNotMatch(config,/gyroid|fill_density|shell_layers|solid_layers/);continue}
+    assert.ok(config.includes(j?'Verso espelhado':'Frente'));
+    assert.match(config,/fill_pattern" value="gyroid"/);
+    assert.match(config,/fill_density" value="25%"/);
+    assert.match(config,/(wall_loops|perimeters)" value="2"/);
+    for(const face of ['top','bottom']){
+     assert.match(config,new RegExp(face+'_(shell|solid)_layers" value="0"'));
+     assert.match(config,new RegExp(face+'_(shell|solid_min)_thickness" value="0"'));
+    }
+   }
+  }
+  assert.equal((xml.match(/ pindex="0"/g)||[]).length,n===7?2:0);
+  assert.doesNotMatch(xml,/project_settings.config|machine_start_gcode/);
+ }
+ assert.equal((await send(7)).status,400);
+ assert.equal((await send(3,'PETG')).status,400);
+ assert.equal((await send(7,'PETG','custom')).status,400);
+ assert.equal((await send(7,'PLA')).status,400);
+ const solid=await exportFile(env,'lifetime',host,undefined,false,'PETG',7);
+ assert.doesNotMatch(Buffer.from(await solid.arrayBuffer()).toString('utf8'),/gyroid|model_settings.config|Slic3r_PE_model.config/);
 });
 
 test('a placa da etiqueta em uma peça aceita a faixa de altura ampliada no 3MF',async t=>{
@@ -905,7 +943,7 @@ test('equipe e conta de validação ficam fora do tráfego público apenas com s
 test('prévia pública de termomoldagem e miniaturas preserva rotas anteriores e restringe a exportação',async t=>{
  const {env}=fixture(t);
  env.ASSETS={fetch:async()=>new Response('function wt(){};const qr=W=>W.reduce(()=>1),An={"cortador-carimbo":Fn};')};
- for(const model of ['modelos-estudio-v12.js','modelos-estudio-v11.js','modelos-estudio-v10.js','modelos-estudio-v9.js','modelos-termo-v1.js','modelos-estudio-v8.js']){
+ for(const model of ['modelos-estudio-v13.js','modelos-estudio-v12.js','modelos-estudio-v11.js','modelos-estudio-v10.js','modelos-estudio-v9.js','modelos-termo-v1.js','modelos-estudio-v8.js']){
   const response=await studioEditor.fetch(new Request(host+'/estudio-3d/'+model),env);
   assert.equal(response.status,200);
   const body=await response.text();
