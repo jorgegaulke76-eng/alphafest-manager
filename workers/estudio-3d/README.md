@@ -88,7 +88,7 @@ A rota `/estudio-3d/?produto=lapis` abre a etiqueta de uma peça com nome em rel
 
 A biblioteca contém 24 fontes. Em navegadores com a API Local Font Access, use **Fontes do computador → Usar fontes instaladas** para solicitar acesso, procurar pelo nome e selecionar uma opção. Também é possível escolher um arquivo TTF ou OTF individual de até 16 MB. O navegador processa a fonte no dispositivo. O projeto salvo conserva o desenho vetorial do texto e o nome da fonte, sem incorporar a biblioteca. Para trocar o texto em outra sessão, selecione a fonte local novamente.
 
-O editor usa `modelos-estudio-v9.js`, mantendo as rotas anteriores. Publique o editor com `lapis.mjs` e `fontes.mjs`. O segundo arquivo contém os contornos das letras e os avisos de licença, também disponíveis em `/estudio-3d/fontes-lapis.txt`. Para reproduzi-lo, instale fontTools e os pacotes @fontsource 5.3.1 indicados em `tools/fontes.py` num diretório de trabalho e execute `python tools/fontes.py /caminho/node_modules/@fontsource`. O teste de geometria verifica as 24 fontes nos quatro formatos, a malha, as dimensões e as duas aberturas do furo. Antes de imprimir em série, teste uma unidade com o material e o diâmetro reais.
+O editor usa `modelos-estudio-v10.js`, mantendo as rotas anteriores. Publique o editor com `lapis.mjs` e `fontes.mjs`. O segundo arquivo contém os contornos das letras e os avisos de licença, também disponíveis em `/estudio-3d/fontes-lapis.txt`. Para reproduzi-lo, instale fontTools e os pacotes @fontsource 5.3.1 indicados em `tools/fontes.py` num diretório de trabalho e execute `python tools/fontes.py /caminho/node_modules/@fontsource`. O teste de geometria verifica as 24 fontes nos quatro formatos, a malha, as dimensões e as duas aberturas do furo. Antes de imprimir em série, teste uma unidade com o material e o diâmetro reais.
 
 ## Chaveiro com nome
 
@@ -102,7 +102,9 @@ Aplique `migrations/005_internos.sql` após a migração 004 e antes de publicar
 
 ## Enfeites termomoldados
 
-Abra **Termomoldagem** na página inicial do Estúdio ou acesse /estudio-3d/?produto=termomoldagem. A prévia é pública. Para exportar, use o acesso Studio ou o projeto avulso com o mesmo desenho. No avulso, finalize o texto, fonte e espaçamento ou escolha a imagem antes de comprar. O arquivo pode ser gerado novamente com novas dimensões durante a vigência do acesso. O link de Miniaturas em relevo é /estudio-3d/?produto=miniaturas.
+Abra **Termomoldagem** na página inicial do Estúdio ou acesse /estudio-3d/?produto=termomoldagem. A prévia é pública. Para exportar, use o acesso Studio ou o projeto avulso com o mesmo desenho. No avulso, finalize o texto, a fonte, o estilo, a intensidade e o espaçamento ou escolha a imagem antes de comprar. O arquivo pode ser gerado novamente com novas dimensões durante a vigência do acesso. O link de Miniaturas em relevo é /estudio-3d/?produto=miniaturas.
+
+Na opção **Nome**, o seletor de fontes, os estilos e o espaçamento são os mesmos da etiqueta. **Altura do nome** define de 4 a 60 mm em passos de 0,5 mm, com 12 mm iniciais. O tamanho inclui acentos e o efeito do estilo. A prévia mostra a altura gravada e avisa se o nome precisou ser reduzido para caber. **Ajustar nome à placa** ocupa a área disponível e mantém a proporção. Projetos antigos reabrem com o ajuste automático. Alterar a altura preserva os contornos armazenados e o direito do projeto avulso.
 
 A placa plana recebe uma gravação em baixo-relevo e furo opcional. A prévia Curva simula uma dobra cilíndrica, preservando o comprimento da linha neutra. Em Encaixe, a placa aparece com a gravação voltada para a fêmea. As prévias ficam fora dos arquivos. O 3MF e o ZIP contêm a placa plana e, se selecionados, os dois moldes com as bases na mesa.
 

@@ -3,7 +3,7 @@ export const thermo={
  id:'termomoldagem',title:'Enfeite termomoldado',
  description:'Personalize a placa, veja a curvatura e prepare o par de moldes para impressão.',
  parts:[{id:'placa',name:'Placa plana'},{id:'convexo',name:'Macho convexo'},{id:'concavo',name:'Fêmea côncava'}],
- defaults:{source:'name',font:'Pacifico',text:'Laura',form:'rounded',letterSpacing:0,margin:2,width:70,height:42,thickness:1.4,cut:.5,
+ defaults:{source:'name',font:'Pacifico',text:'Laura',form:'rounded',letterStyle:'straight',intensity:60,letterSpacing:0,size:12,autoSize:false,margin:2,width:70,height:42,thickness:1.4,cut:.5,
   angle:80,hanging:true,hole:4,molds:true,gap:.3,base:4,flange:6,guide:.3,mirror:false,stroke:0,smoothing:.04}
 };
 
@@ -17,6 +17,11 @@ export function buildThermo({CrossSection:C},{settings:s,paths},part){
  for(const [k,lo,hi] of measures)if(!Number.isFinite(s[k])||s[k]<lo||s[k]>hi)fail('Confira as medidas do enfeite.');
  if(s.thickness-s.cut<.59999)fail('Deixe pelo menos 0,6 mm de fundo sob a gravação. Reduza a profundidade ou aumente a espessura.');
  if(!paths?.length)fail('Confira o nome ou envie uma imagem com áreas preenchidas.');
+ const name=s.source==='name';
+ const automatic=s.autoSize??(s.size===undefined);
+ if(name&&(typeof automatic!=='boolean'||(!automatic&&(!Number.isFinite(s.size)||s.size<4||s.size>60))))
+  fail('Use uma altura do nome entre 4 e 60 mm.');
+ let nameHeight;
  const contour=s.form==='contour';
  if(contour&&s.source!=='image')fail('Para seguir o contorno, escolha Imagem ou SVG.');
  let w=s.width,h=s.form==='disc'?w:s.height;
@@ -108,12 +113,19 @@ export function buildThermo({CrossSection:C},{settings:s,paths},part){
      // Todo o retângulo do desenho deve caber na elipse, inclusive os cantos.
      for(let i=0;i<80&&Math.hypot(dx*scale/(w-6),(dy*scale+gapTop)/(h-6))>1;i++)scale*=.975;
     }
+    // Mesma medida da etiqueta. Inclui acentos e deslocamentos do estilo.
+    // A altura não altera a placa e nunca amplia o desenho além da área segura.
+    if(name&&!automatic)scale=Math.min(scale,s.size/dy);
     if(!Number.isFinite(scale)||Math.min(dx,dy)*scale<1)fail('Use uma arte menos estreita ou amplie a placa.');
     return own(own(own(shape.translate([-(min[0]+max[0])/2,-(min[1]+max[1])/2])).scale(scale)).translate([0,-gapTop/2]));
    };
    logo=fit(logo);
    if(s.source==='image'&&s.stroke)logo=offset(logo,s.stroke);
    logo=fit(own(logo.simplify(s.source==='name' ? .008 : Math.max(.008,s.smoothing))));
+  }
+  if(name){
+   const {min,max}=logo.bounds();
+   nameHeight=max[1]-min[1];
   }
   const r=w/(2*a),inner=r-(t+s.gap)/2,outer=r+(t+s.gap)/2;
   if(!own(logo.subtract(offset(blank,-.65))).isEmpty())fail('Falta margem para a gravação. Use uma placa maior.');
@@ -254,7 +266,7 @@ export function buildThermo({CrossSection:C},{settings:s,paths},part){
    positions:Float32Array.from(vertices),indices:Uint32Array.from({length:vertices.length/3},(_,i)=>i),
    thermal:Uint8Array.from(shades),layerZ:t,tint:plate.tint};
   return {parts,mounted:[curved],seated,warnings:[],info:{w,h,span,rise,r,inner,outer,half,gap:s.gap,t,
-   land,flange,guide,recess,rimZ,seatZ,crown,contour}};
+   land,flange,guide,recess,rimZ,seatZ,crown,contour,nameHeight,limited:name&&!automatic&&nameHeight<s.size-.01}};
  }finally{for(const item of all.reverse())item.delete()}
 }
 
@@ -263,7 +275,7 @@ function afThermoUpdate(model,update){
  const settings=update(model.settings),old=model.settings;
  if(settings.source==='image')return {...model,settings,art:old.source==='image'?model.art:model.lastImage||afRocket()};
  if(settings.form==='contour')return {...model,settings:{...settings,form:'rounded'},art:afNameArt(settings),lastImage:model.art};
- const changed=old.source!=='name'||settings.text!==old.text||settings.font!==old.font||settings.letterSpacing!==old.letterSpacing;
+ const changed=old.source!=='name'||['text','font','letterStyle','intensity','letterSpacing'].some(k=>settings[k]!==old[k]);
  return {...model,settings,art:changed?afNameArt(settings):model.art,
   lastImage:old.source==='image'?model.art:model.lastImage};
 }
@@ -287,7 +299,10 @@ function afThermoFields(h,tab,s,b,change,Select,Toggle,art){
     h('input',{type:'text',className:'af-pencil-text',maxLength:24,autoComplete:'off',required:true,value:s.text,
      disabled:String(s.font).startsWith('local:')&&!afLocalFaces.has(s.font),onChange:e=>change('text')(e.target.value)})),
    s.source==='name'&&h(afFontPicker,{value:s.font,change:change('font'),Select}),
+   s.source==='name'&&afLetterPicker(h,s,change),
    s.source==='name'&&afLetterSpacing(h,s,change),
+   s.source==='name'&&!s.autoSize&&b('size','Altura do nome',4,60,.5,'A altura inclui os acentos e o efeito das letras. Se faltar espaço, o nome será reduzido para caber na placa.'),
+   s.source==='name'&&toggle('Ajustar nome à placa','autoSize'),
    art.error&&h('p',{role:'alert',className:'form-error'},art.error),
    h(Select,{value:s.form,label:'Formato do enfeite',options:[['rounded','Retangular arredondado'],['oval','Oval'],['disc','Redondo'],...(s.source==='image'?[['contour','Contorno da imagem']]:[])],onChange:change('form')}),
    s.form==='contour'?grid(b('width','Tamanho máximo',40,140,1),b('margin','Borda da arte',1,6,.1)):s.form==='disc'?b('width','Diâmetro plano',40,140,1):grid(b('width','Largura plana',40,140,1),b('height','Altura',30,120,1)),
@@ -329,6 +344,9 @@ function afThermoInfo(h,result,view,canExport,approved,setApproved){
   h('div',{className:'af-si-summary'},stats('Placa plana',dims(w,height,t)),
    ...(seat?[stats('Borda do macho',dims(flange)),stats('Folga por lado',dims(guide)),stats('Rebaixo',dims(recess))]:
    [stats('Largura após a dobra',dims(span)),stats('Profundidade',dims(rise)),pair&&stats('Vão entre moldes',dims(t+gap))])),
+  !seat&&result.info.nameHeight!=null&&h('p',{className:'af-name-height'},
+   h('strong',null,'Altura gravada de '+dims(result.info.nameHeight)),
+   result.info.limited?' · Nome reduzido para caber. Aumente a placa ou diminua o espaçamento.':''),
   h('p',null,help[view]||(pair?'Área do conjunto no 3MF de '+dims(bedWidth,bedDepth)+'. Reorganize no fatiador se necessário.':'O arquivo inclui somente a placa plana.')),
   pair&&h('div',{className:'af-petg'},
    h('strong',null,'PLA proibido nos moldes. PETG é o mínimo. '),
@@ -359,6 +377,8 @@ const thermoCSS=String.raw`
 export function thermoStudio(src){
  const is='o.id==="termomoldagem"',isName='('+is+'&&r.source==="name")';
  const patches=[
+  // Projetos salvos antes do ajuste em milímetros preenchiam a área útil.
+  ['const Tt={..._t.defaults,...Z.settings};','const Tt={..._t.defaults,...Z.settings};if(_t.id==="termomoldagem"&&Z.settings.size===undefined)Tt.autoSize=true;'],
   ['function afSample(id){return ', 'Yu.termomoldagem=afThermo;function afSample(id){return id==="termomoldagem"?afNameArt(afThermo.defaults):'],
   ['id=["lapis","caneta","etiqueta"].includes(product)', 'id=product==="termomoldagem"?"termomoldagem":["lapis","caneta","etiqueta"].includes(product)'],
   ['art:i.art.example||afNameProduct(id)','art:i.art.example||id==="termomoldagem"||i.generator==="termomoldagem"||afNameProduct(id)'],
