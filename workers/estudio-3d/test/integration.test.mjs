@@ -10,7 +10,7 @@ import { test } from 'node:test';
 import mercadoPago, { addMonthsClamped } from '../mercado-pago.mjs';
 import planos from '../planos.mjs';
 import api from '../api.mjs';
-import {browserRequest,identify,channel,cleanMetrics,toolNames} from '../metricas.mjs';
+import {browserRequest,identify,channel,cleanMetrics,linkChannel,toolNames} from '../metricas.mjs';
 import {miniature,rocket,buildMiniature} from '../miniatura.mjs';
 import {silicone,heart,buildSilicone} from '../silicone.mjs';
 import {ejector,buildEjector,flower} from '../ejetor.mjs';
@@ -726,6 +726,39 @@ test('origem restrita, cookie de visita, privacidade e filtros de pré-visualiza
  const repeat=new Headers();
  identify(req('',{cookie:h.get('set-cookie').split(';')[0]}),repeat);
  assert.equal(repeat.has('set-cookie'),false);
+});
+
+test('Telegram usa o link já divulgado e aparece separado no painel, CSV e cadastro',async t=>{
+ const {env,db}=fixture(t);
+ const url=host+'/estudio-3d/?utm_source=telegram&utm_medium=organic&utm_campaign=estudio3d';
+ const visit=new Request(url);
+ assert.equal(channel(visit),'telegram');
+ assert.equal(channel(new Request(url,{headers:{referer:'https://t.me/alphafest'}})),'telegram');
+ for(const referer of ['https://t.me/alphafest','https://telegram.me/alphafest','https://web.telegram.org/a/']){
+  assert.equal(channel(new Request(host+'/estudio-3d/',{headers:{referer}})),'telegram');
+ }
+ assert.equal(channel(new Request(host+'/estudio-3d/',{headers:{referer:'https://t.me.example.org/'}})),'other');
+ assert.equal(channel(new Request(host+'/estudio-3d/?utm_source=wa',{headers:{referer:'https://t.me/alphafest'}})),'whatsapp');
+ const visitor=crypto.randomUUID();
+ // A categoria anterior continua a mesma, inclusive quando o mesmo navegador volta.
+ assert.equal((await event(env,visitor,'open',{source:'other'})).status,204);
+ assert.equal((await event(env,visitor,'open',{source:channel(visit)})).status,204);
+ assert.equal((await event(env,visitor,'open',{source:'direct'})).status,204);
+ const jobs=[];
+ linkChannel({waitUntil:p=>jobs.push(p)},new Request(url,{headers:webHeaders(visitor)}),env,'signup','buyer');
+ await Promise.all(jobs);
+ assert.equal(db.prepare("SELECT source FROM studio_metrics_links WHERE kind='signup' AND reference='buyer'").get().source,'telegram');
+ const summary=db.prepare("SELECT source,views,signups FROM studio_metrics_sources WHERE period='today' AND source IN ('other','telegram') ORDER BY source").all();
+ assert.deepEqual(summary.map(r=>[r.source,r.views,r.signups]),[['other',1,0],['telegram',1,1]]);
+ db.exec("INSERT INTO studio_admins(user_id) VALUES('lifetime')");
+ const path='/estudio-3d/central/relatorios/';
+ const html=await (await get(central,path+'?periodo=today',env,'lifetime')).text();
+ assert.match(html,/<td>Telegram<div/);
+ assert.match(html,/<td>Outros sites<div/);
+ assert.ok(html.includes(url.replaceAll('&','&amp;')));
+ const sheet=await (await get(central,path+'resultados.csv?periodo=today',env,'lifetime')).text();
+ assert.match(sheet,/Telegram/);
+ assert.match(sheet,/Outros sites/);
 });
 
 test('visitantes e projetos distintos, sem duplicação por repetição, vendas falsas ou vazamento pelo CSV',async t=>{
