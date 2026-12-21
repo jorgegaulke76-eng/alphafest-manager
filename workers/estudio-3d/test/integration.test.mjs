@@ -972,6 +972,32 @@ test('arte de marcadores guarda os nomes do lote e aceita acentos', async()=>{
  assert.ok(glassArt({...s,text:Array(13).fill('Sofia').join(',')},afNameArt).error);
 });
 
+
+test('simplificação inicial da plaquinha é válida no formulário sem alterar o passo dos outros geradores', async()=>{
+ const {coloring,coloringStudio}=await import('../colorir.mjs');
+ const originalField='b("smoothing","Simplificação",0,.5,.01)';
+ // Marcadores da versão do editor atualmente publicada.
+ const source=[
+  originalField,
+  'w.createElement("button",{type:"button",className:S==="peca"',
+  'label:(o.id==="termomoldagem"||o.id==="miniatura-relevo")?',
+  'help:(o.id==="termomoldagem"||o.id==="miniatura-relevo")?',
+  '"Contraste da arte ",w.createElement("output"',
+  'w.createElement(mr,{label:"Inverter traço e fundo"'
+ ].join('\n');
+ const expression=coloringStudio(source).split('\n')[0];
+ const field=id=>runInNewContext(expression,{o:{id},b:(key,label,min,max,step)=>({key,label,min,max,step})});
+ const plaque=field('placa-colorir');
+ assert.equal(plaque.key,'smoothing');
+ assert.equal(plaque.min,0);assert.equal(plaque.max,.5);assert.equal(plaque.step,.005);
+ assert.equal(coloring.defaults.smoothing,.045);
+ assert.equal(Math.round(coloring.defaults.smoothing*1000)%Math.round(plaque.step*1000),0);
+ for(const id of ['termomoldagem','miniatura-relevo','cortador-carimbo','marcador-taca','chaveiro-nome']){
+  assert.equal(field(id).step,.01);
+ }
+ assert.throws(()=>coloringStudio(source.replace(originalField,'')),/Versão incompatível/);
+});
+
 test('plaquinhas preservam linhas de PNG transparente e detectam fronteiras RGB', async()=>{
  const {coloring,coloringTrace}=await import('../colorir.mjs');
  const w=48,h=48,d=new Uint8ClampedArray(w*h*4);
