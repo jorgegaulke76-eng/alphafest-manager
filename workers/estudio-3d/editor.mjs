@@ -205,7 +205,7 @@ export default {
       const page=original.status===404 ? await env.ASSETS.fetch(request) : original;
       const isLanding=pathname==='/estudio-3d'||pathname==='/estudio-3d/';
       const serverPilot=new URL(request.url).searchParams.get('af_export')==='server'&&(await studioCanExport(request,env));
-      const moduleLink=serverPilot?'/estudio-3d/editor-BCrS_WZV.js?af_export=server&access=20261221ferramentas-pilot':'/estudio-3d/editor-BCrS_WZV.js?access=20261221ferramentas';
+      const moduleLink=serverPilot?'/estudio-3d/editor-BCrS_WZV.js?af_export=server&access=20261221colorir-fix-pilot':'/estudio-3d/editor-BCrS_WZV.js?access=20261221colorir-fix';
       if(!isLanding||request.method!=='GET'||!page.ok||
         !page.headers.get('content-type')?.includes('text/html')) return page;
       if(ctx&&browserRequest(request)){

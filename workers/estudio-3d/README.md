@@ -144,3 +144,6 @@ Testes: `node --test workers/estudio-3d/test/admin-clientes.test.mjs workers/est
 ### Relatórios por ferramenta
 A migração `007_ferramentas.sql` acrescenta um identificador opcional e restrito aos nove geradores nos eventos de geração já existentes. Não registra imagem, nome digitado, geometria nem configurações do projeto. A captura ocorre somente após o resultado de um pedido manual bem-sucedido, com o gerador selecionado no momento do pedido. O identificador original de projeto e a deduplicação permanecem iguais. Os registros antigos e clientes ainda sem atualização contam em **Sem identificação**. O relatório e o CSV apresentam público, equipe e conta de teste separadamente, na mesma janela selecionada; a retenção anterior de 31 dias continua valendo. 
 Aplique a migração primeiro, depois publique central (metricas/painel) e editor (editor/metricas); os módulos de conta e cobrança não precisam ser republicados. 
+
+### Correção da plaquinha para colorir
+O campo Simplificação usa incrementos de 0,005 mm exclusivamente no gerador de plaquinhas para colorir, aceitando o valor inicial de 0,045 mm sem alteração da geometria. O intervalo de 0 a 0,5 mm e o passo de 0,01 mm dos demais geradores permanecem inalterados. Publique apenas o Worker do editor (editor.mjs e colorir.mjs) com a chave de cache atualizada.

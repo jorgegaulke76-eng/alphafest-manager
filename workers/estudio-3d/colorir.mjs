@@ -155,6 +155,8 @@ export function coloringClient(){
 export function coloringStudio(src){
  const p='o.id==="placa-colorir"';
  const patches=[
+  // O valor inicial de 0,045 mm precisa ser aceito pela validação nativa do formulário.
+  ['b("smoothing","Simplificação",0,.5,.01)', 'b("smoothing","Simplificação",0,.5,'+p+'?.005:.01)'],
   ['w.createElement("button",{type:"button",className:S==="peca"', '!('+p+')&&w.createElement("button",{type:"button",className:S==="peca"'],
   ['label:(o.id==="termomoldagem"||o.id==="miniatura-relevo")?', 'label:('+p+'||o.id==="termomoldagem"||o.id==="miniatura-relevo")?'],
   ['help:(o.id==="termomoldagem"||o.id==="miniatura-relevo")?', 'help:('+p+'||o.id==="termomoldagem"||o.id==="miniatura-relevo")?'],
