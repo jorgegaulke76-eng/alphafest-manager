@@ -1,3 +1,4 @@
+import {customersPage} from './admin-clientes.mjs';
 import {traffic,cleanMetrics} from './metricas.mjs';
 import {resultsPanel,resultsCSV} from './painel.mjs';
 import {studioHeader,headerStyle} from './navegacao.mjs';
@@ -174,7 +175,7 @@ async function dashboard(env,req){
  const history='<h2>Atividade diária</h2><p class="muted">Últimos 30 dias com registros. Visitas são aberturas de página, não visitantes únicos. Não há histórico anterior à instalação.</p><p><a class="btn secondary" href="'+ROOT+'/relatorios/exportar.csv">Baixar relatório CSV (até 365 dias)</a></p><div style="overflow:auto"><table><thead><tr><th>Dia</th><th>Estúdio</th><th>Ajuda</th><th>Visitas pagas*</th><th>Contas logadas</th><th>Gerar</th><th>STL</th><th>ZIP</th></tr></thead><tbody>'+((v.results||[]).length?(v.results||[]).map(r=>'<tr><td>'+txt(r.day)+'</td><td>'+num(r.studio_views)+'</td><td>'+num(r.help_views)+'</td><td>'+num(r.paid_views)+'</td><td>'+num(r.logged_members)+'</td><td>'+num(r.generate_clicks)+'</td><td>'+num(r.stl_clicks)+'</td><td>'+num(r.zip_clicks)+'</td></tr>').join(''):'<tr><td colspan="8">A coleta começa após a publicação.</td></tr>')+'</tbody></table></div><p class="muted">*Visitas de contas com plano ativo ou vitalício.</p>';
  const pending='<h2>Últimas dúvidas</h2>'+(support.results?.length?support.results.map(r=>'<div class="card"><small>'+txt(r.topic)+' • '+txt(stamp(r.created_at))+'</small><h3>'+txt(r.name)+'</h3><p>'+txt(r.message).slice(0,360)+'</p></div>').join(''):'<p class="muted">Nenhuma pergunta pendente.</p>')+'<a class="btn" href="'+ROOT+'/perguntas/">Ver todas as dúvidas</a>';
  const panel=await resultsPanel(req,env.STUDIO_DB).catch(()=>'<p class="note">Não foi possível carregar os resultados comerciais. Tente novamente em instantes.</p>');
- return html('Relatórios do Estúdio 3D',panel+'<details><summary>Histórico administrativo, entregas e testes</summary><div class="af-archive">'+'<div class="note"><strong>Área administrativa</strong> • Produção: '+(totals.checkout_enabled?'Cobranças habilitadas':'Cobranças desativadas')+'. Dados reais e sandbox apresentados separadamente.</div>'+counts+serverBlock+test+qaBlock+launchBlock+history+'</div></details>'+pending);
+ return html('Relatórios do Estúdio 3D','<p><a class="btn" href="'+ROOT+'/clientes/">Clientes e cadastros</a></p>'+panel+'<details><summary>Histórico administrativo, entregas e testes</summary><div class="af-archive">'+'<div class="note"><strong>Área administrativa</strong> • Produção: '+(totals.checkout_enabled?'Cobranças habilitadas':'Cobranças desativadas')+'. Dados reais e sandbox apresentados separadamente.</div>'+counts+serverBlock+test+qaBlock+launchBlock+history+'</div></details>'+pending);
 }
 async function questions(env){
  const r=await env.STUDIO_DB.prepare("SELECT id,topic,name,message,contact,status,created_at,answered_at,answer_text FROM studio_questions ORDER BY CASE WHEN status='new' THEN 0 ELSE 1 END,created_at DESC LIMIT 100").all();
@@ -222,6 +223,10 @@ export default {async fetch(req,env,ctx){
   }
   if(path===ROOT+'/relatorios/exportar.csv'&&req.method==='GET'){if(!await admin(req,env))return html('Acesso restrito','<p>Faça login como administrador para baixar relatórios.</p>',403);return exportCSV(env)}
   if((path===ROOT+'/relatorios'||path===ROOT+'/relatorios/')&&req.method==='GET'){if(!await admin(req,env))return html('Acesso restrito','<p>Entre na sua conta administrativa para acessar o painel.</p><p><a class="btn" href="/estudio-3d/conta/">Entrar na conta</a></p>',403);if(ctx){ctx.waitUntil(Promise.allSettled([cleanMetrics(env.STUDIO_DB),env.STUDIO_DB.prepare("DELETE FROM studio_question_limits WHERE day<date('now','-31 days')").run(),env.STUDIO_DB.prepare("DELETE FROM studio_activity_limits WHERE day<date('now','-31 days')").run()]));}return dashboard(env,req)}
+  if((path===ROOT+'/clientes'||path===ROOT+'/clientes/')&&req.method==='GET'){
+   if(!await admin(req,env))return html('Acesso restrito','<p>Entre na conta administrativa.</p><p><a class="btn" href="/estudio-3d/conta/">Entrar na conta</a></p>',403);
+   return html('Clientes e cadastros','<p><a class="btn secondary" href="'+ROOT+'/relatorios/">Relatórios</a> · <a class="btn secondary" href="'+ROOT+'/perguntas/">Perguntas recebidas</a></p>'+await customersPage(req,env.STUDIO_DB));
+  }
   if((path===ROOT+'/testes'||path===ROOT+'/testes/')&&req.method==='GET'){if(!await admin(req,env))return html('Acesso restrito','<p>Entre na conta administrativa.</p>',403);return qaPage(env,req)}
   if((path===ROOT+'/testes/registrar'||path===ROOT+'/testes/registrar/')&&req.method==='POST')return registerQA(req,env);
   if((path===ROOT+'/perguntas'||path===ROOT+'/perguntas/')&&req.method==='GET'){if(!await admin(req,env))return html('Acesso restrito','<p>Entre na conta administrativa.</p>',403);return questions(env)}
