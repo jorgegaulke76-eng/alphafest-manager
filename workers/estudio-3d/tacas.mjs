@@ -5,8 +5,8 @@ export const glass={
  description:'Crie nomes para taças e copos em uma peça com presilha, pronta para imprimir deitada.',
  parts:[{id:'marcador',name:'Marcadores'}],
  defaults:{text:'Sofia',font:'Pacifico',letterStyle:'straight',intensity:60,letterSpacing:0,
-  style:'outline',size:10,maxWidth:75,border:1.25,plate:2.4,relief:.8,
-  clipGap:1.6,clipDepth:12,clipWall:2,clipSide:'center',plateColor:'#1556b8',reliefColor:'#ffdf61'}
+  style:'fine',size:14,maxWidth:75,border:.15,plate:2.4,relief:.8,
+  clipGap:1.6,clipDepth:13,clipWall:1.6,clipSide:'center',plateColor:'#f0ede7',reliefColor:'#b38a44'}
 };
 
 export function glassNames(text){
@@ -31,11 +31,11 @@ export function glassArt(s,nameArt){
 
 export function buildGlass({CrossSection:C},{settings:s,paths},part){
  const owned=[],own=x=>(owned.push(x),x),fail=message=>{throw Error(message)};
- for(const [k,min,max] of [['size',5,16],['maxWidth',30,100],['border',.8,3],['plate',1.8,4],
+ for(const [k,min,max] of [['size',5,16],['maxWidth',30,100],['border',.1,3],['plate',1.8,4],
   ['relief',.4,1.6],['clipGap',.8,5],['clipDepth',8,18],['clipWall',1.6,3]]){
   if(!Number.isFinite(s[k])||s[k]<min||s[k]>max)fail('Confira as medidas do marcador de taça.');
  }
- if(!['outline','capsule'].includes(s.style)||!['left','center','right'].includes(s.clipSide))
+ if(!['fine','outline','capsule'].includes(s.style)||!['left','center','right'].includes(s.clipSide))
   fail('Escolha o formato da placa e a posição da presilha.');
  const names=String(s.text??'').normalize('NFC').split(/[,;\n]+/).map(v=>v.trim()).filter(Boolean);
  if(names.length<1||names.length>12||!paths?.length)fail('Digite de 1 a 12 nomes válidos.');
@@ -66,14 +66,29 @@ export function buildGlass({CrossSection:C},{settings:s,paths},part){
    if(height<s.size-.05)warnings.push(names[i]+': altura reduzida para '+height.toFixed(1).replace('.',',')+' mm.');
    const text=own(move(letter,-(b.min[0]+b.max[0])/2,-(b.min[1]+b.max[1])/2).scale(scale));
    const g=s.clipGap,t=s.clipWall,reach=s.clipDepth,L=reach+t+g/2,margin=s.border;
-   const W=Math.max(width+2*margin,L+4),H=height+2*margin,y=-H/2;
+   const fine=s.style==='fine',W=Math.max(width+2*margin,L+4),H=height+2*margin,y=-H/2;
+   const center=s.clipSide==='left'?(-W+L)/2+1:s.clipSide==='right'?(W-L)/2-1:0;
    // A faixa de união deixa a base sólida sob os acentos; as ligações mais
    // curtas entre ilhas mantêm os vazios e as reentrâncias do nome.
    let profile;
-   if(s.style==='capsule')profile=round(W,H,Math.min(2.6,H/3),0,0);
+   if(s.style==='capsule')profile=round(W,H,Math.min(2.6,H/3,1.5*margin),0,0);
    else{
-    const back=outer(offset(outer(text),margin));
-    const rail=round(W,2.4,1,0,y+1.2);
+    // Letras livres: preserva até os vazados no corpo, sem uma placa
+    // de contorno larga. Uma pequena longarina arqueada dá apoio à escrita.
+    const back=fine?offset(text,margin):outer(offset(outer(text),margin));
+    let rail;
+    if(fine){
+     const radius=.66,half=W/2-radius;
+     const points=Array.from({length:25},(_,k)=>{
+      const x=half*(k/12-1),distance=Math.abs(x-center);
+      // Forma uma curva suave nas pontas e mantém praticamente plana
+      // a zona que recebe a presilha, inclusive quando deslocada.
+      const p=Math.min(1,Math.max(0,(distance-L/2)/Math.max(2.5,half+Math.abs(center)-L/2)));
+      return [x,y+radius+.28*(x/half)**2+1.38*p*p*(3-2*p)];
+     });
+     rail=disk(...points[0],radius);
+     for(let k=1;k<points.length;k++)rail=own(rail.add(capsule(points[k-1],points[k],radius)));
+    }else rail=round(W,2.4,1,0,y+1.2);
     profile=own(back.add(rail));
     const loops=own(profile.simplify(.025)).toPolygons().filter(p=>area(p)>0);
     if(loops.length>100)fail('Use uma fonte com menos detalhes.');
@@ -88,16 +103,43 @@ export function buildGlass({CrossSection:C},{settings:s,paths},part){
     }
     for(const {a,b,p,q} of links.sort((a,b)=>a.best-b.best)){
      if(root[a]===root[b])continue;
-     profile=own(profile.add(capsule(p,q,Math.max(.85,Math.min(margin,1.45)))));
+     profile=own(profile.add(capsule(p,q,fine?Math.max(.56,Math.min(margin,.9)):Math.max(.85,Math.min(margin,1.45)))));
      const old=root[b];for(let k=0;k<root.length;k++)if(root[k]===old)root[k]=root[a];
+    }
+    if(fine){
+     // Até três ancoragens locais, somente onde a distância à longarina
+     // é pequena. Reforça as extremidades sem preencher as letras.
+     const letterPoints=back.toPolygons().filter(p=>area(p)>0).flat();
+     const railPoints=rail.toPolygons().flat();
+     for(const center of [-width/3,0,width/3]){
+      let best=Infinity,a,b;
+      for(const p of letterPoints){
+       if(Math.abs(p[0]-center)>Math.max(2,width/6))continue;
+       for(const q of railPoints){
+        const d=(p[0]-q[0])**2+(p[1]-q[1])**2;
+        if(d<best){best=d;a=p;b=q}
+       }
+      }
+      if(best>.08&&best<12.25)profile=own(profile.add(capsule(a,b,.56)));
+     }
+     profile=own(profile.intersect(box(W,H+8,0,y+H/2)));
     }
    }
    // Mordente aberto, com raiz circular e boca em rampa. A face superior
    // invade a faixa 0,9 mm para uma união sólida. O vão nunca cruza a placa.
    const overlap=.9,cy=y+overlap-t-g/2,clipH=g+2*t;
-   const center=s.clipSide==='left'?(-W+L)/2+1:s.clipSide==='right'?(W-L)/2-1:0;
    const start=-L/2,end=L/2,rootX=start+t+g/2;
-   const stock=round(L,clipH,.7,0,cy);
+   let stock;
+   if(fine){
+    // Presilha própria: raiz circular de parede cheia e dois braços
+    // esbeltos, tangentes, com o inferior afunilado e ponta arredondada.
+    const r=t/2,rTip=t*.42,root=disk(rootX,cy,g/2+t);
+    const upper=capsule([rootX,cy+g/2+r],[end-r,cy+g/2+r],r);
+    const lowerStart=disk(rootX,cy-g/2-r,r);
+    const lowerEnd=disk(end-rTip,cy-g/2-rTip-.25,rTip);
+    const lower=own(own(lowerStart.add(lowerEnd)).hull());
+    stock=own(own(root.add(upper)).add(lower));
+   }else stock=round(L,clipH,.7,0,cy);
    const bore=own(disk(rootX,cy,g/2).add(box(end-rootX+2,g,(rootX+end+2)/2,cy)));
    const flare=.38,lead=2.4;
    const mouth=own(new C([[[end-lead,cy-g/2],[end+1,cy-g/2-flare],[end+1,cy+g/2+flare],[end-lead,cy+g/2]]],'NonZero'));
@@ -110,7 +152,7 @@ export function buildGlass({CrossSection:C},{settings:s,paths},part){
    const bounds=model.boundingBox(),dx=-(bounds.min[0]+bounds.max[0])/2,dy=-(bounds.min[1]+bounds.max[1])/2;
    model=own(model.translate([dx,dy,0]));
    const mesh=part(own(model.simplify(.0001)),'Marcador '+(i+1),'marcador',own);
-   details.push({height,width:mesh.width,depth:mesh.depth,clip:{x:center+dx,y:cy+dy,root:s.clipSide==='right'?-rootX:rootX,mouth:s.clipSide==='right'?-end:end}});
+   details.push({height,width:mesh.width,depth:mesh.depth,baseArea:section.area(),letterArea:text.area(),volume:model.volume(),clip:{x:center+dx,y:cy+dy,root:s.clipSide==='right'?-rootX:rootX,mouth:s.clipSide==='right'?-end:end}});
    meshes.push(mesh);
   }
   // Empacota as peças independentes em uma única malha de exportação.
@@ -146,9 +188,10 @@ function glassFields(h,tab,s,b,change,Select,Toggle){
    h('label',{className:'field'},h('span',null,'Nomes para as taças'),h('textarea',{className:'af-pencil-text',rows:3,maxLength:320,value:s.text,placeholder:'Sofia, João, Lívia',onChange:e=>change('text')(e.target.value)})),
    hint('Separe os nomes por vírgula ou por linha. Até 12 por projeto; o lote é distribuído em uma mesa de até 250 × 250 mm.'),
    h(afFontPicker,{value:s.font,change:change('font'),Select}),afLetterPicker(h,s,change),afLetterSpacing(h,s,change),
-   choose('style','Formato da placa',[['outline','Contorno do nome'],['capsule','Placa arredondada']]),
+   choose('style','Estilo do marcador',[['fine','Delicado · letras livres'],['outline','Contorno do nome'],['capsule','Placa arredondada']]),
    group(b('size','Altura das letras',5,16,.5),b('maxWidth','Largura máxima',30,100,1)),
-   group(b('border','Borda das letras',.8,3,.05),b('relief','Relevo',.4,1.6,.1))),
+   group(b('border','Borda das letras',.1,3,.05),b('relief','Relevo',.4,1.6,.1)),
+   s.style==='fine'&&hint('Letras com vazados, ligações discretas e presilha de braços arredondados. Uma pequena borda ajuda na impressão.')),
   panel('peca',
    choose('clipSide','Posição da presilha',[['left','Esquerda'],['center','Central'],['right','Direita']]),
    group(b('clipGap','Abertura da presilha',.8,5,.1),b('clipDepth','Profundidade do encaixe',8,18,.5)),

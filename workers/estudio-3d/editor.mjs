@@ -136,7 +136,7 @@ export default {
       return new Response('export const glyphs='+JSON.stringify(glyphs)+';\n/* '+notices.replaceAll('*/','* /')+' */',{
         headers:{'content-type':'application/javascript; charset=utf-8','cache-control':'public, max-age=604800','x-content-type-options':'nosniff'}});
     // Mantém as URLs de abas abertas e do primeiro editor de termomoldagem.
-    if(request.method==='GET'&&/^\/estudio-3d\/modelos-(?:(?:ejetor|termo)-v1|estudio-v(?:[2-9]|10|11|12|13|14|15|16|17|18))\.js$/.test(pathname)){
+    if(request.method==='GET'&&/^\/estudio-3d\/modelos-(?:(?:ejetor|termo)-v1|estudio-v(?:[2-9]|10|11|12|13|14|15|16|17|18|19))\.js$/.test(pathname)){
       const asset=await env.ASSETS.fetch(new Request(new URL('/assets/estudio-3d/model-worker-WywWKGfq.js',request.url)));
       if(!asset.ok)return new Response('Modelo indisponível',{status:503});
       const code=await asset.text();
