@@ -1,6 +1,18 @@
 const key='__Secure-afstudio_vid';
 const uuid=/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/;
 const channels=['instagram','facebook','google','whatsapp','meta','site','direct','other'];
+// Somente identificadores fixos do catálogo, nunca texto, arte ou parâmetros do cliente.
+export const toolNames=Object.freeze({
+ 'cortador-carimbo':'Cortador + Carimbo',
+ 'ejetor-brigadeiro':'Ejetor de brigadeiro',
+ 'forma-silicone':'Forma para silicone',
+ 'termomoldagem':'Termomoldagem',
+ 'miniatura-relevo':'Miniaturas',
+ 'etiqueta-lapis':'Etiqueta para lápis',
+ 'chaveiro-nome':'Chaveiro com nome',
+ 'marcador-taca':'Marcador de taça',
+ 'placa-colorir':'Plaquinhas para colorir'
+});
 
 export function browserRequest(req){
  const ua=req.headers.get('User-Agent')||'';
@@ -62,8 +74,11 @@ export async function traffic(req,env,params,ctx){
  const reply=status=>new Response(null,{status,headers:{'Cache-Control':'no-store'}});
  const visitor=id(req),kind=params.get('event'),source=params.get('source'),event=params.get('id'),project=params.get('project');
  if(!browserRequest(req)||!visitor)return reply(204);
+ const requestedTool=params.get('tool');
  if(!channels.includes(source)||!uuid.test(event)||!['open','engaged','generated'].includes(kind)
-    ||(kind==='generated'?!uuid.test(project):project!==null))return reply(400);
+    ||(kind==='generated'?!uuid.test(project):project!==null||requestedTool!==null))return reply(400);
+ // Um cliente antigo ou gerador futuro ainda conta no total, sem inventar a categoria.
+ const tool=kind==='generated'&&Object.hasOwn(toolNames,requestedTool)?requestedTool:null;
  const db=env.STUDIO_DB;
  const segment=await internalGroup(req,db);
  const table=segment?'studio_internal_events':'studio_traffic_events';
@@ -71,13 +86,13 @@ export async function traffic(req,env,params,ctx){
  const v=await hash(visitor),internal=await hash('internal:'+visitor);
  const p=project?await hash((segment?'internal:':'')+visitor+project):null;
  // O limite e a abertura valem mesmo quando há login ou saída com o editor aberto.
- await db.prepare(`INSERT OR IGNORE INTO ${table}(event_id,visitor,source,kind,project_key)
-  SELECT ?1,?2,?3,?4,?5 WHERE NOT EXISTS(SELECT 1 FROM ${other} WHERE event_id=?1)
+ await db.prepare(`INSERT OR IGNORE INTO ${table}(event_id,visitor,source,kind,project_key,tool_id)
+  SELECT ?1,?2,?3,?4,?5,?8 WHERE NOT EXISTS(SELECT 1 FROM ${other} WHERE event_id=?1)
   AND (SELECT count(*) FROM studio_traffic_events WHERE visitor=?6 AND at_s>unixepoch()-86400)
     + (SELECT count(*) FROM studio_internal_events WHERE visitor=?7 AND at_s>unixepoch()-86400)<500
   AND (?4='open' OR EXISTS(SELECT 1 FROM studio_traffic_events WHERE visitor=?6 AND kind='open' AND at_s>unixepoch()-86400)
     OR EXISTS(SELECT 1 FROM studio_internal_events WHERE visitor=?7 AND kind='open' AND at_s>unixepoch()-86400))`)
-  .bind(event,segment?internal:v,segment||source,kind,p,v,internal).run();
+  .bind(event,segment?internal:v,segment||source,kind,p,v,internal,tool).run();
  if(kind==='open'&&ctx)ctx.waitUntil(cleanMetrics(db).catch(()=>{}));
  return reply(204);
 }

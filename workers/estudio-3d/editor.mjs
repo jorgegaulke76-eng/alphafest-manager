@@ -205,7 +205,7 @@ export default {
       const page=original.status===404 ? await env.ASSETS.fetch(request) : original;
       const isLanding=pathname==='/estudio-3d'||pathname==='/estudio-3d/';
       const serverPilot=new URL(request.url).searchParams.get('af_export')==='server'&&(await studioCanExport(request,env));
-      const moduleLink=serverPilot?'/estudio-3d/editor-BCrS_WZV.js?af_export=server&access=20261221apoio-pilot':'/estudio-3d/editor-BCrS_WZV.js?access=20261221apoio';
+      const moduleLink=serverPilot?'/estudio-3d/editor-BCrS_WZV.js?af_export=server&access=20261221ferramentas-pilot':'/estudio-3d/editor-BCrS_WZV.js?access=20261221ferramentas';
       if(!isLanding||request.method!=='GET'||!page.ok||
         !page.headers.get('content-type')?.includes('text/html')) return page;
       if(ctx&&browserRequest(request)){
@@ -261,12 +261,13 @@ export default {
   }
 };
 
-function measurePage(source){
+export function measurePage(source){
  if(navigator.webdriver||navigator.globalPrivacyControl||navigator.doNotTrack==='1'||!crypto.randomUUID)return;
  let queue=Promise.resolve();
- function send(event,project){
+ function send(event,project,tool){
   const body=new URLSearchParams({event,source,id:crypto.randomUUID()});
   if(project)body.set('project',project);
+  if(tool)body.set('tool',tool);
   queue=queue.then(()=>fetch('/estudio-3d/central/evento/',{
    method:'POST',body,credentials:'same-origin',referrerPolicy:'no-referrer',keepalive:true
   })).catch(()=>{});
@@ -281,7 +282,7 @@ function measurePage(source){
    send('engaged');
   }
   for(const type of ['pointerdown','keydown'])document.addEventListener(type,engage,true);
-  document.addEventListener('af-model-ok',e=>send('generated',e.detail));
+  document.addEventListener('af-model-ok',e=>send('generated',e.detail,e.afTool));
  }
  document.addEventListener('af-editor-ready',()=>{
   document.addEventListener('visibilitychange',ready);
@@ -291,7 +292,7 @@ function measurePage(source){
 
 // As prévias de abertura e reabertura também usam o Worker. Marque só o pedido manual
 // que efetivamente terminou. As chaves de rascunho existem apenas nesta página.
-function trackModels(){
+export function trackModels(){
  const drawings=new WeakMap(),saved=new Map();
  let pending;
  function keyFor(model){
@@ -302,13 +303,15 @@ function trackModels(){
   return key;
  }
  return {
-  start(id,model){try{pending={id,key:keyFor(model)}}catch{}},
+  start(id,model){try{pending={id,key:keyFor(model),tool:model.generator}}catch{}},
   save(model,id){try{saved.set(id,keyFor(model))}catch{}},
   finish(result){
    if(pending?.id!==result.id||!result.parts?.length)return;
    const detail=pending.key;
+   const afTool=pending.tool;
    pending=null;
-   document.dispatchEvent(new CustomEvent('af-model-ok',{detail}));
+   // Mantém detail como a chave original para páginas abertas antes desta atualização.
+   document.dispatchEvent(Object.assign(new CustomEvent('af-model-ok',{detail}),{afTool}));
   }
  };
 }

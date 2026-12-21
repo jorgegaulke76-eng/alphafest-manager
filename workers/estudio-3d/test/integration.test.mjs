@@ -1,5 +1,6 @@
 import {thermo} from '../termo.mjs';
-import studioEditor from '../editor.mjs';
+import studioEditor,{trackModels,measurePage} from '../editor.mjs';
+import {runInNewContext} from 'node:vm';
 import {pencil,keychain,afNameArt} from '../lapis.mjs';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
@@ -9,7 +10,7 @@ import { test } from 'node:test';
 import mercadoPago, { addMonthsClamped } from '../mercado-pago.mjs';
 import planos from '../planos.mjs';
 import api from '../api.mjs';
-import {browserRequest,identify,channel,cleanMetrics} from '../metricas.mjs';
+import {browserRequest,identify,channel,cleanMetrics,toolNames} from '../metricas.mjs';
 import {miniature,rocket,buildMiniature} from '../miniatura.mjs';
 import {silicone,heart,buildSilicone} from '../silicone.mjs';
 import {ejector,buildEjector,flower} from '../ejetor.mjs';
@@ -21,6 +22,7 @@ const deliveries = await readFile(new URL('../migrations/002_3mf_deliveries.sql'
 const singleProject = await readFile(new URL("../migrations/003_project.sql", import.meta.url), "utf8");
 const internal = await readFile(new URL('../migrations/005_internos.sql', import.meta.url), 'utf8');
 const metrics = await readFile(new URL('../migrations/004_metricas.sql', import.meta.url), 'utf8');
+const toolsMigration = await readFile(new URL('../migrations/007_ferramentas.sql', import.meta.url), 'utf8');
 const host = 'https://alphafest.com.br';
 const mp = '/estudio-3d/mercadopago-novo';
 const plans = '/estudio-3d/pagamentos/planos/';
@@ -42,7 +44,7 @@ function fixture(t) {
   db.exec(merchantPilot);
   db.exec(deliveries);
   db.exec(singleProject);
-  db.exec(metrics);db.exec(internal);
+  db.exec(metrics);db.exec(internal);db.exec(toolsMigration);
   for (const [user,token] of Object.entries(tokens)) {
     db.prepare('INSERT INTO studio_users(id,email,email_verified_at) VALUES(?,?,CURRENT_TIMESTAMP)').run(user,user+'@example.org');
     db.prepare('INSERT INTO studio_sessions(session_hash,user_id,expires_at) VALUES(?,?,?)').run(sha(token),user,current+86400);
@@ -1005,4 +1007,94 @@ test('placa única para colorir exporta base fina sem relaxar acesso ou validaç
  for(const split of [.8,1.2,1.6,4])assert.equal((await exportFile(env,'lifetime',host,{...inks,split},true)).status,200);
  for(const split of [0,.79,6.2,30.5])assert.equal((await exportFile(env,'lifetime',host,{...inks,split},true)).status,400);
  assert.equal((await exportFile(env,'lifetime',host,{...inks,base:'#ffffff'},false)).status,400);
+});
+
+test('Ferramentas: migração preserva eventos existentes e não permite classificação em aberturas',()=>{
+ const db=new DatabaseSync(':memory:');
+ try{
+  db.exec(metrics);db.exec(internal);
+  db.exec("INSERT INTO studio_traffic_events(event_id,visitor,source,kind,project_key) VALUES('event','visitor','direct','generated','project'); INSERT INTO studio_internal_events(event_id,visitor,source,kind,project_key) VALUES('test','visitor','test','generated','project')");
+  db.exec(toolsMigration);
+  for(const table of ['studio_traffic_events','studio_internal_events']){
+   const r=db.prepare('SELECT kind,tool_id FROM '+table).get();
+   assert.equal(r.kind,'generated');assert.equal(r.tool_id,null);
+   assert.throws(()=>db.exec("UPDATE "+table+" SET tool_id='desconhecido'"));
+   assert.throws(()=>db.exec("UPDATE "+table+" SET kind='open',project_key=NULL,tool_id='termomoldagem'"));
+  }
+ }finally{db.close()}
+});
+
+test('Ferramentas: todas as nove, histórico sem identificação, deduplicação, período, equipe e exportação CSV',async t=>{
+ const {env,db}=fixture(t),visitor=crypto.randomUUID(),project=crypto.randomUUID();
+ db.exec("UPDATE studio_metrics_config SET started_at=unixepoch()-3*86400; UPDATE studio_internal_config SET started_at=unixepoch()-3*86400");
+ const catalog=Object.keys(toolNames);assert.equal(catalog.length,9);
+ await event(env,visitor,'open');
+ assert.equal((await event(env,visitor,'open',{tool:'termomoldagem'})).status,400);
+ for(const tool of catalog)assert.equal((await event(env,visitor,'generated',{project,tool})).status,204);
+ const id=crypto.randomUUID();
+ await event(env,visitor,'generated',{project,id,tool:'termomoldagem'});
+ await event(env,visitor,'generated',{project,id,tool:'termomoldagem'});
+ await event(env,visitor,'generated',{project});
+ await event(env,visitor,'generated',{project,tool:'<script>não guardar</script>'});
+ // Contas internas usam a mesma validação e não entram nos números dos clientes.
+ db.exec("INSERT INTO studio_admins(user_id) VALUES('lifetime')");
+ const headers={cookie:webHeaders(visitor).cookie+'; '+cookie('lifetime')};
+ await event(env,visitor,'generated',{project,tool:'placa-colorir'},headers);
+ const counts=db.prepare("SELECT tool_id,count(*) n FROM studio_traffic_events WHERE kind='generated' GROUP BY 1").all();
+ assert.equal(counts.length,10);
+ assert.equal(counts.find(r=>r.tool_id==='termomoldagem').n,2);
+ assert.equal(counts.find(r=>r.tool_id===null).n,2);
+ assert.equal(db.prepare("SELECT tool_id FROM studio_internal_events WHERE kind='generated'").get().tool_id,'placa-colorir');
+ const stats=db.prepare("SELECT projects,generations FROM studio_metrics_totals WHERE period='today'").get();
+ assert.deepEqual([stats.projects,stats.generations],[1,12]);
+ const page='/estudio-3d/central/relatorios/';
+ const url=page+'?periodo=today';
+ assert.equal((await get(central,url,env,'buyer')).status,403);
+ const report=await (await get(central,url,env,'lifetime')).text();
+ assert.match(report,/Ferramentas utilizadas/);
+ for(const name of Object.values(toolNames))assert.ok(report.includes(name));
+ assert.match(report,/<td>Termomoldagem<\/td><td>2<\/td><td>0<\/td><td>0<\/td>/);
+ assert.match(report,/<td>Plaquinhas para colorir<\/td><td>1<\/td><td>1<\/td><td>0<\/td>/);
+ assert.match(report,/<td>Sem identificação<\/td><td>2<\/td>/);
+ assert.doesNotMatch(report,/não guardar/);
+ const csv=await (await get(central,page+'resultados.csv?periodo=today',env,'lifetime')).text();
+ const csvLine=csv.split('\r\n').find(l=>l.startsWith('Ferramenta · Público;Termomoldagem;')).split(';');
+ assert.equal(csvLine.length,18);assert.equal(csvLine[9],'2');
+ assert.ok(csv.split('\r\n').filter(l=>l.startsWith('Ferramenta ·')).every(l=>l.split(';').length===18));
+ assert.doesNotMatch(csv,/não guardar/);
+ db.exec("UPDATE studio_traffic_events SET at_s=unixepoch(date('now','-3 hours'),'+3 hours')-60 WHERE event_id='"+id+"'");
+ const yesterday=await (await get(central,page+'?periodo=yesterday',env,'lifetime')).text();
+ assert.match(yesterday,/<td>Termomoldagem<\/td><td>1<\/td><td>0<\/td><td>0<\/td>/);
+});
+
+test('Ferramentas: captura gerador no pedido manual concluído; ignora prévia, falha e resposta alheia',()=>{
+ const events=[];
+ const ctx={crypto,CustomEvent,document:{dispatchEvent:e=>events.push(e)}};
+ const tracker=runInNewContext('('+trackModels.toString()+')()',ctx);
+ const draft={generator:'termomoldagem',art:{}};
+ tracker.finish({id:100,parts:[{}]});
+ tracker.start(1,draft);draft.generator='placa-colorir';
+ tracker.finish({id:1,parts:[]});
+ tracker.finish({id:2,parts:[{}]});
+ assert.equal(events.length,0);
+ tracker.start(3,draft);tracker.finish({id:3,parts:[{}]});tracker.finish({id:3,parts:[{}]});
+ tracker.start(4,{...draft,generator:'termomoldagem'});tracker.finish({id:4,parts:[{}]});
+ assert.equal(events.length,2);
+ assert.equal(events[0].detail,events[1].detail);
+ assert.equal(events[0].afTool,'placa-colorir');assert.equal(events[1].afTool,'termomoldagem');
+ const requests=[],listeners=new Map();
+ const doc={visibilityState:'visible',addEventListener(type,fn){listeners.set(type,fn)},removeEventListener(type){listeners.delete(type)}};
+ runInNewContext('('+measurePage.toString()+')("whatsapp")',{
+   crypto,URLSearchParams,document:doc,navigator:{},fetch:async(url,opts)=>requests.push({url,body:opts.body})
+ });
+ listeners.get('af-editor-ready')();
+ listeners.get('af-model-ok')(events[0]);
+ // Uma aba com um script anterior continua a transmitir a chave, sem categoria.
+ listeners.get('af-model-ok')({detail:events[0].detail});
+ return new Promise(resolve=>setImmediate(resolve)).then(()=>{
+  assert.deepEqual(requests.map(r=>r.body.get('event')),['open','generated','generated']);
+  assert.equal(requests[1].body.get('tool'),'placa-colorir');
+  assert.equal(requests[2].body.get('tool'),null);
+  assert.equal(requests[1].body.get('project'),events[0].detail);
+ });
 });
