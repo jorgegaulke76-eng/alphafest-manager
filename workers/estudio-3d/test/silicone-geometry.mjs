@@ -6,6 +6,7 @@ import {pathToFileURL} from 'node:url';
 import {studioModelWorker} from '../ejetor.mjs';
 import {miniature,rocket} from '../miniatura.mjs';
 import {glyphs} from '../fontes.mjs';
+import {glass,glassArt} from '../tacas.mjs';
 import {pencil,keychain,afNameArt} from '../lapis.mjs';
 import {thermo} from '../termo.mjs';
 import {heart,silicone} from '../silicone.mjs';
@@ -55,6 +56,7 @@ async function run(modelPath,wasmPath){
   verifyDouble(lib,An);
   verifyPencils(lib,An);
   verifyKeychains(lib,An);
+  verifyGlass(lib,An);
   verifyMiniatures(lib,An,[rocket(),hollow,marks]);
   console.log('Formas, cavidades, volume e matrizes verificados.');
  }finally{await rm(dir,{recursive:true,force:true})}
@@ -575,4 +577,43 @@ function verifyDouble(lib,An){
  assert.throws(()=>gen(shapes[0],{clipFit:.05}),/folga/);
  assert.throws(()=>gen(shapes[0],{thickness:1.1}),/1,2 mm/);
  console.log('Enfeite duplo, espelhamento, três presilhas, retenção e folgas verificados.');
+}
+
+function verifyGlass(lib,An){
+ const gen=s=>An[glass.id](lib,{settings:s,...glassArt(s,afNameArt)});
+ for(const [i,font] of Object.keys(glyphs).entries()){
+  for(const style of ['outline','capsule']){
+   const settings={...glass.defaults,font,style,text:['João & Lívia','Ágata','Conceição','i','D’Ávila','José Antônio'][i%6],
+    clipSide:['left','center','right'][i%3],clipGap:[.8,1.6,3,5][i%4],clipDepth:[8,12,18][i%3],clipWall:[1.6,2,3][i%3],border:[.8,1.25,3][i%3]};
+   const {parts:[mesh],info}=gen(settings);
+   verifyMesh(mesh);assert.equal(info.count,1);assert.equal(mesh.id,'marcador');assert.ok(mesh.width<=settings.maxWidth+.01);
+   assert.ok(Math.abs(mesh.height-settings.plate-settings.relief)<.001);
+   const solid=new lib.Manifold(new lib.Mesh({numProp:3,vertProperties:mesh.positions,triVerts:mesh.indices}));
+   const components=solid.decompose();
+   try{
+    assert.equal(components.length,1,'Nome ou presilha desconectados');
+    assert.equal(solid.status(),'NoError');
+    const {x,y,root,mouth}=info.details[0].clip;
+    // A região interna tem abertura útil do parâmetro e acesso livre até a boca.
+    for(const k of [.3,.5,.7,.95]){
+     const xx=x+root+(mouth-root)*k;
+     assert.equal(topAt(mesh,xx,y),-Infinity, 'Vão obstruído');
+     assert.equal(topAt(mesh,xx,y+settings.clipGap*.47),-Infinity);
+     assert.equal(topAt(mesh,xx,y-settings.clipGap*.47),-Infinity);
+     if(k<.7){
+      assert.ok(topAt(mesh,xx,y+settings.clipGap/2+.3)>settings.plate-.01,'Parede superior');
+      assert.ok(topAt(mesh,xx,y-settings.clipGap/2-.3)>settings.plate-.01,'Parede inferior');
+     }
+    }
+   }finally{for(const x of components)x.delete();solid.delete()}
+  }
+ }
+ const s={...glass.defaults,text:'Sofia, Jorge, João, Conceição, Lívia, Ana, Bruna, Ágata, Eloá, José, Tiago, Nescau'};
+ const {parts:[m],info}=gen(s);verifyMesh(m);assert.equal(info.count,12);assert.ok(m.width<=250&&m.depth<=250);
+ const solid=new lib.Manifold(new lib.Mesh({numProp:3,vertProperties:m.positions,triVerts:m.indices}));
+ const components=solid.decompose();try{assert.equal(components.length,12);assert.equal(solid.status(),'NoError')}finally{for(const x of components)x.delete();solid.delete()}
+ for(const patch of [{clipGap:.3},{clipWall:1},{clipDepth:99},{text:''},{text:Array(13).fill('Sofia').join(',')},{clipSide:'invalid'},{maxWidth:1}]){
+  assert.throws(()=>gen({...glass.defaults,...patch}));
+ }
+ console.log('Marcadores: 48 combinações de fontes/forma/presilha, lote de 12, malha fechada e vão aberto.');
 }
