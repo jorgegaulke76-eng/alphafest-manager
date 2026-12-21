@@ -293,6 +293,25 @@ function verifyThermo(lib,An){
    else assert.equal(result.seated,undefined);
   }
  }
+ // Mede a gravação diretamente pelos vértices do fundo, sem usar o furo ou a borda.
+ for(const letterStyle of ['straight','alternate','wave','dance']){
+  for(const size of [4,8.5,16]){
+   const {parts:[plate],info}=gen({letterStyle,letterSpacing:8,size,text:'Lívia',width:130,height:64,molds:false});
+   verifyMesh(plate);
+   const ys=[],v=plate.positions;
+   for(let j=0;j<v.length;j+=3)if(Math.abs(v[j+2]-(info.t-thermo.defaults.cut))<.001)ys.push(v[j+1]);
+   assert.ok(Math.abs(Math.max(...ys)-Math.min(...ys)-size)<.012);
+   assert.ok(Math.abs(info.nameHeight-size)<.001&&!info.limited);
+   assert.equal(info.w,130);
+  }
+ }
+ const big=gen({size:60,text:'Jorge Gaulke',width:60});
+ assert.ok(big.info.limited&&big.info.nameHeight<60);
+ const old=gen({size:undefined,autoSize:undefined});
+ assert.ok(Math.abs(old.info.nameHeight-gen({autoSize:true}).info.nameHeight)<.001);
+ assert.equal(gen({source:'image',size:60}).info.nameHeight,undefined);
+ for(const size of [0,NaN,60.5])assert.throws(()=>gen({size}),/altura do nome/);
+ console.log('Altura gravada, quatro estilos, limite da placa e ajuste automático verificados.');
  for(const patch of [{flange:3.9},{guide:0},{flange:Infinity},{guide:.81}]){
   assert.throws(()=>gen(patch),/borda/);
  }
