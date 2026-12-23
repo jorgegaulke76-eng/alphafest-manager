@@ -19,6 +19,8 @@ from typing import Any, Dict, Mapping, Optional, Tuple
 
 import requests
 
+from site_estudio_3d_service import studio_asset_publico
+
 API_BASE = "https://api.cloudflare.com/client/v4"
 WORKER_PADRAO = "alphafest-novo"
 DOMINIO_PADRAO = "alphafest.com.br"
@@ -29,6 +31,7 @@ ARQUIVOS_PUBLICOS_PERMITIDOS = {
     "sitemap.xml",
     "ads.txt",
     "criae/index.html",
+    "estudio-3d/index.html",
     "baloes-personalizados/index.html",
     "grafica-rapida/index.html",
     "topos-de-bolo/index.html",
@@ -121,7 +124,7 @@ def extrair_pacote_publico(pacote_zip: bytes) -> Tuple[Dict[str, bytes], Dict[st
                     continue
                 if seguro in MODULOS_STATIC_ASSETS:
                     modulos[seguro] = zf.read(nome)
-                elif re.fullmatch(r"assets/img/[0-9a-f]{24}\.(?:png|jpg|webp|gif|avif)", seguro) or seguro in ARQUIVOS_PUBLICOS_PERMITIDOS or re.fullmatch(
+                elif studio_asset_publico(seguro) or re.fullmatch(r"assets/img/[0-9a-f]{24}\.(?:png|jpg|webp|gif|avif)", seguro) or seguro in ARQUIVOS_PUBLICOS_PERMITIDOS or re.fullmatch(
                     r"dicas/(?:[a-z0-9-]+/)?index\.html", seguro
                 ) or re.fullmatch(
                     r"novidades/(?:pagina-[1-9][0-9]*/)?index\.html", seguro

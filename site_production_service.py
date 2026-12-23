@@ -20,6 +20,7 @@ from site_corporativo_service import balloons_page, corporate_page
 from site_grafica_hf278_service import grafica_page
 from site_especialidades_hf283_service import ESPECIALIDADES_HF283, especialidade_page
 from site_criae_hf285_service import criae_page
+from site_estudio_3d_service import carregar_estudio, estudio_page, inject_estudio_navigation
 from site_quote_origin import inject_quote_origin
 from site_quote_intake import inject_quote_intake
 from site_favicon_service import favicon_assets, with_favicon
@@ -205,6 +206,7 @@ def gerar_pacote_producao(
     O ZIP não contém comandos de DNS. A conexão do domínio é externa e manual.
     """
     html_publico = inject_pwa(inject_whatsapp_context(with_favicon(preparar_html_producao(html_site))))
+    html_publico = inject_estudio_navigation(html_publico)
     html_publico = inject_quote_origin(html_publico.replace(
         '<h3>Balões &amp; decoração</h3>',
         '<h3><a href="/baloes-personalizados/">Balões &amp; decoração</a></h3>',
@@ -245,9 +247,11 @@ def gerar_pacote_producao(
 
     robots = f"User-agent: *\nAllow: /\nSitemap: https://{DOMINIO_FINAL}/sitemap.xml\n"
     hoje = datetime.now(timezone.utc).date().isoformat()
+    entrada_estudio, assets_estudio = carregar_estudio()
     paginas = paginas_dicas(dicas_content or [], whatsapp=dicas_whatsapp)
     paginas.update(paginas_institucionais())
     paginas.update(archive_pages(posts_content or [], number=dicas_whatsapp))
+    paginas["estudio-3d/index.html"] = _rastreador_pagina_interna(estudio_page(html_publico, entrada_estudio), html_publico)
     paginas["criae/index.html"] = _rastreador_pagina_interna(
         criae_page(dicas_whatsapp, html_publico), html_publico,
     )
@@ -286,7 +290,9 @@ def gerar_pacote_producao(
         for url in urls_publicas
     )
     sitemap = f'''<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n  <url>\n    <loc>https://{DOMINIO_FINAL}/</loc>\n    <lastmod>{hoje}</lastmod>\n    <changefreq>weekly</changefreq>\n    <priority>1.0</priority>\n  </url>\n{urls_dicas}</urlset>\n'''
-    headers = """/assets/img/*
+    headers = """/assets/estudio-3d/*
+  Cache-Control: public, max-age=86400
+/assets/img/*
   Cache-Control: public, max-age=31536000, immutable
 /sw.js
   Cache-Control: no-cache, no-store, must-revalidate
@@ -331,6 +337,8 @@ O rollback do DNS anterior continua documentado no kit HF41.
     buffer = io.BytesIO()
     with zipfile.ZipFile(buffer, "w", compression=zipfile.ZIP_DEFLATED) as zf:
         zf.writestr("index.html", html_publico)
+        for caminho, conteudo in sorted(assets_estudio.items()):
+            escrever_asset_zip_hf175(zf, caminho, conteudo)
         for caminho_img, bytes_img in sorted(imagens_home_hf76.items()):
             escrever_asset_zip_hf175(zf, caminho_img, bytes_img)
         for _favicon_path, _favicon_bytes in favicon_assets().items():

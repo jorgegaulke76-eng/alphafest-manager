@@ -13,6 +13,7 @@ from urllib.parse import quote
 from site_corporativo_service import _foto_leve, _numero, _usar_cabecalho_rodape_da_home
 from site_grafica_hf278_service import _texto_simples
 from site_quote_forms import quote_form_script
+from site_estudio_3d_service import chamada_estudio
 from site_vitrine_service import selecionar_produtos_vitrine, _slug
 
 
@@ -160,6 +161,7 @@ def especialidade_page(slug: str, telefone: str, shell: str, *,
     cards = "".join('<section class="afsp-card"><h2>' + html.escape(t) + '</h2><p>' + html.escape(v) + '</p></section>'
                     for t, v in info["details"])
     galeria = _galeria_especialidade_hf283(slug, produtos, imagem_resolver)
+    estudio = chamada_estudio() if slug == "impressao-3d" else ""
     pagina = f'''<!doctype html>
 <html lang="pt-BR"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -191,6 +193,8 @@ def especialidade_page(slug: str, telefone: str, shell: str, *,
 .afsp-form input,.afsp-form select,.afsp-form textarea{{width:100%;min-height:44px;border:1px solid #9db9d2;border-radius:9px;padding:11px;font:inherit;background:#fff;color:#163759}}
 .afsp-form button{{border:0;border-radius:11px;background:#075a9c;color:#fff;min-height:48px;padding:12px 16px;font-weight:800;cursor:pointer;margin-top:8px}}
 .afsp-main a{{color:#075a9c}}.afsp-main a:focus-visible,.afsp-form button:focus-visible{{outline:3px solid #075a9c;outline-offset:4px}}
+#afsp-quote-heading{{scroll-margin-top:150px}}
+.afsp-studio-callout a{{display:inline-flex;min-height:42px;align-items:center;padding:0 12px;border:1px solid #d6e8f6;border-radius:9px;background:#f6fbff;font-weight:800;text-decoration:none}}
 .afsp-note{{font-size:13px!important;color:#526e84!important}}
 @media(max-width:780px){{.afsp-cards{{grid-template-columns:1fr}}.afsp-fotos{{grid-template-columns:repeat(2,minmax(0,1fr))}}.afsp-main{{padding:25px 16px 45px}}.afsp-quote{{padding:18px}}}}
 @media(max-width:360px){{.afsp-fotos{{grid-template-columns:1fr}}}}
@@ -199,6 +203,7 @@ def especialidade_page(slug: str, telefone: str, shell: str, *,
 <p class="afsp-kicker">AlphaFest · Itatiba/SP</p>
 <h1>{html.escape(info["h1"])}</h1>
 <p>{html.escape(info["intro"])}</p>
+{estudio}
 <div class="afsp-cards">{cards}</div>
 {galeria}
 <section class="afsp-quote" aria-labelledby="afsp-quote-heading">
