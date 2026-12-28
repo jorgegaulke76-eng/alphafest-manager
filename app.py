@@ -639,7 +639,7 @@ def load_document(document_key, local_path, default, force_refresh=False):
 
     func = getattr(_cloud_db, "load_document", None) if _cloud_db else None
     value = func(document_key, local_path, default) if callable(func) else _read_json_fallback(local_path, default)
-    cache[key] = {"time": now, "value": copy.deepcopy(value)}
+    cache[key] = {"time": time.monotonic(), "value": copy.deepcopy(value)}
     return copy.deepcopy(value)
 
 def save_document(document_key, value, local_path, *, stop_on_error=True):
@@ -747,8 +747,10 @@ def connection_test(force_refresh=False):
     cache_key = "_connection_test_cache"
     cached = st.session_state.get(cache_key)
     now = time.monotonic()
-    if not force_refresh and cached and (now - cached["time"] < CONNECTION_CACHE_TTL_SECONDS):
-        return cached["value"]
+    if not force_refresh and cached:
+        ttl = CONNECTION_CACHE_TTL_SECONDS if cached["value"][0] else 10
+        if now - cached["time"] < ttl:
+            return cached["value"]
 
     func = getattr(_cloud_db, "connection_test", None) if _cloud_db else None
     if callable(func):
@@ -756,7 +758,7 @@ def connection_test(force_refresh=False):
     else:
         detalhe = f" ({type(_cloud_import_error).__name__})" if _cloud_import_error else ""
         value = (False, "Camada online indisponível" + detalhe + " — usando arquivos JSON locais.")
-    st.session_state[cache_key] = {"time": now, "value": value}
+    st.session_state[cache_key] = {"time": time.monotonic(), "value": value}
     return value
 
 def upload_catalog_image(upload, local_upload_dir="uploads"):
@@ -18891,8 +18893,36 @@ def executar_backup_automatico_se_necessario():
             pass
         st.session_state._erro_backup_automatico = f"Não foi possível concluir o backup automático: {exc}"
 
+def _preparar_leitura_inicial():
+    # Somente na entrada, depois do controle de acesso. Não troca bases já editadas.
+    ler = getattr(_cloud_db, "load_startup_documents", None)
+    if not callable(ler):
+        return
+    dados = ler()
+    agora = time.monotonic()
+    for chave, valor in dados.items():
+        _document_cache().setdefault(chave, {"time": agora, "value": valor})
+    if dados:
+        st.session_state["_connection_test_cache"] = {
+            "time": agora, "value": (True, "Banco online conectado."),
+        }
+
+
+@st.fragment
+def _painel_conexao():
+    repetir = st.button("Verificar conexão", key="manager_testar_conexao", width="stretch")
+    conectado, mensagem = connection_test(force_refresh=repetir)
+    if conectado:
+        st.success("🟢 Banco online conectado")
+    else:
+        st.warning(f"🟡 {mensagem}")
+        st.caption("Exporte o rascunho antes de atualizar a página. Aguarde a conexão para salvar.")
+    return conectado
+
+
 # Manutenções isoladas: se uma delas falhar, a tela continua disponível.
 if not st.session_state.get("_manutencao_boot_1424_concluida"):
+    _preparar_leitura_inicial()
     # Migrações são manutenção: falha remota deve gerar aviso, não tela preta.
     st.session_state["_hf65242_boot_migration"] = True
     try:
@@ -18937,11 +18967,7 @@ with st.sidebar:
         )
     st.divider()
     st.subheader("🔒 Painel de Segurança")
-    conectado, mensagem_banco = connection_test()
-    if conectado:
-        st.success("🟢 Banco online conectado")
-    else:
-        st.warning(f"🟡 {mensagem_banco}")
+    conectado = _painel_conexao()
 
     email_detectado = obter_email_usuario_autenticado()
     if email_detectado in USUARIOS_ADMIN:
@@ -18981,7 +19007,7 @@ with st.sidebar:
         st.markdown("**🩺 Health Monitor 14.2.5**")
         cmon1, cmon2 = st.columns(2)
         cmon1.caption(f"Sistema\n\n{status_geral_monitor}")
-        cmon2.caption(f"Banco\n\n{banco_monitor}")
+        cmon2.caption(f"Banco ao abrir\n\n{banco_monitor}")
         modo_credencial = database_credential_mode()
         if modo_credencial == "service":
             st.caption("🔒 Banco: escrita protegida por credencial de servidor")
@@ -19524,6 +19550,13 @@ def dialog_orcamento_anna(proposta=None):
     # HF2 — extensão do fluxo homologado no Jorge para a Anna.
     # A identificação do cliente fica fora do form de item para permitir o callback
     # do WhatsApp sem recalcular tema, personalização e demais campos do produto.
+    aviso_conexao = st.session_state.get("_connection_test_cache", {}).get("value")
+    if aviso_conexao and not aviso_conexao[0]:
+        aviso = st.empty()
+        if st.button("Verificar conexão do orçamento", key="anna_verificar_conexao") and connection_test(force_refresh=True)[0]:
+            aviso.success("Conexão restabelecida. Confira os dados do orçamento antes de salvar.")
+        else:
+            aviso.warning("O banco não respondeu. Você pode digitar e exportar o rascunho. Verifique a conexão antes de salvar.")
     st.markdown("#### 👤 Cliente")
     with st.spinner("Carregando clientes…"):
         cliente_selecionado_hf6 = _orcamento_campos_cliente(
@@ -26106,8 +26139,10 @@ def renderizar_workspace_anna_isolado():
 
     a1, a2, a3, a4, a5 = st.columns(5)
     if a1.button("💬 Novo atendimento", width="stretch"): dialog_atendimento_anna()
-    with a2:
-        _atalho_novo_orcamento_anna()
+    # O Streamlit pode descartar um clique de fragmento durante a execução
+    # da página. Reserve o lugar e só habilite o atalho ao concluir a Central.
+    espaco_orcamento = a2.empty()
+    espaco_orcamento.caption("⏳ Preparando novo orçamento…")
     if a3.button("👤 Novo cliente", width="stretch"): dialog_cliente_anna()
     if a4.button("📦 Fluxo de pedidos", width="stretch"):
         rerun_na_aba("fluxo", "Abrindo o Fluxo operacional único de pedidos.")
@@ -26614,6 +26649,9 @@ def renderizar_workspace_anna_isolado():
         _renderizar_linha_proposta_anna(
             prop, f"anna_lista_{(_pagina_hf249['pagina']-1)*25+idx}"
         )
+
+    with espaco_orcamento.container():
+        _atalho_novo_orcamento_anna()
 
 
 _hf53_processar_abertura_pendente()

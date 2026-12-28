@@ -36,6 +36,7 @@ __all__ = [
     "online_configured",
     "credential_mode",
     "connection_test",
+    "load_startup_documents",
     "load_document",
     "save_document",
     "delete_document",
@@ -127,6 +128,29 @@ def _read_local(path: str, default: Any) -> Any:
 def _write_local(path: str, value: Any) -> None:
     with open(path, "w", encoding="utf-8") as file:
         json.dump(value, file, ensure_ascii=False, indent=4)
+
+
+def load_startup_documents() -> dict[str, Any]:
+    """Uma leitura dos documentos comuns do Manager. Nunca importa o JSON local."""
+    if not online_configured():
+        return {}
+    keys = ("config_empresa", "usuarios_config", "atendimentos_db", "system_meta")
+    url, _ = _config()
+    try:
+        response = _SESSION.get(
+            f"{url}/rest/v1/app_data",
+            params={"select": "key,value", "key": "in.(" + ",".join(keys) + ")"},
+            headers=_headers(), timeout=TIMEOUT,
+        )
+        response.raise_for_status()
+        rows = response.json()
+        if not isinstance(rows, list):
+            return {}
+        return {row["key"]: row["value"] for row in rows
+                if isinstance(row, dict) and row.get("key") in keys and isinstance(row.get("value"), dict)}
+    except (requests.RequestException, ValueError, TypeError):
+        # Os documentos ausentes seguem pelo fluxo individual da aplicação.
+        return {}
 
 
 def load_document_confirmed(document_key: str, default: Any = None) -> Any:
