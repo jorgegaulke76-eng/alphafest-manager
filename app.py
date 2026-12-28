@@ -106,6 +106,7 @@ from trash_ui import render_trash_tab as _render_trash_tab
 from alpha_connect_ui import render_alpha_connect as _render_alpha_connect
 from audit_ui import render_audit_tab as _render_audit_tab
 from das_mei_ui import render as render_das_mei
+import contas_pagar_ui
 from das_mei_service import normalize as _das_mei_normalize, status_of as _das_mei_status, due_alerts as _das_mei_due_alerts
 from backup_schedule_service import backup_due as _backup_due, slot_id as _backup_slot_id, reservation_is_active as _backup_reservation_active
 
@@ -1226,6 +1227,7 @@ ABAS_SISTEMA = [
     ("relacionamentos", "🌐 Relacionamentos"),
     ("faturamento_mensal", "💳 Fechamentos Recorrentes"),
     ("das_mei", "🧾 Controle DAS-MEI"),
+    ("contas_pagar", "📆 Contas a pagar"),
     ("compras_custos", "🧾 Compras, Custos & Estoque"),
     ("memoria", "🧠 Memória"),
     ("conhecimento", "🧩 Conhecimento"),
@@ -1363,7 +1365,7 @@ def obter_perfil_configurado(usuario=None):
             # I8.11.1 / I8.12.1 nascem primeiro no perfil Jorge. A sobreposição
             # garante acesso mesmo quando usuarios_config.json veio de uma base
             # antiga, sem liberar os módulos de gestão no perfil operacional.
-            cfg["abas"] = sorted(set(cfg.get("abas") or []) | {"faturamento_mensal", "compras_custos", "entregas_retiradas", "biblioteca_3d", "site", "das_mei"})
+            cfg["abas"] = sorted(set(cfg.get("abas") or []) | {"faturamento_mensal", "compras_custos", "entregas_retiradas", "biblioteca_3d", "site", "das_mei", "contas_pagar"})
             acoes = dict(cfg.get("acoes") or {})
             acoes["faturamento_mensal"] = list(ACOES_PADRAO)
             acoes["compras_custos"] = list(ACOES_PADRAO)
@@ -1371,6 +1373,7 @@ def obter_perfil_configurado(usuario=None):
             acoes["biblioteca_3d"] = list(ACOES_PADRAO)
             acoes["site"] = list(ACOES_PADRAO)
             acoes["das_mei"] = ["visualizar", "criar", "editar", "exportar"]
+            acoes["contas_pagar"] = ["visualizar", "criar", "editar", "exportar"]
             cfg["acoes"] = acoes
         return cfg
     nome = str(usuario.get("nome", "")).casefold()
@@ -26597,6 +26600,8 @@ _hf53_processar_abertura_pendente()
 
 
 # O conjunto de abas continua estável no código; a exibição é personalizada por usuário.
+if not pode_executar_acoes_tecnicas():
+    contas_pagar_ui.bloquear()
 if (
     usuario_em_operacao_protegida(obter_usuario_atual())
     and st.session_state.get("_pagina_principal", "central") not in {"historico", "catalogo", "fluxo", "site"}
@@ -26613,7 +26618,7 @@ GRUPOS_NAVEGACAO = {
     "📋 Operação": ["novo_orcamento", "historico", "fluxo", "entregas_retiradas", "catalogo", "biblioteca_3d", "projeto", "jornada"],
     "👥 Clientes": ["atendimento", "crm", "clientes_360", "relacionamentos"],
     "🧠 Inteligência": ["alpha", "intelligence", "memoria", "conhecimento"],
-    "📈 Gestão": ["executivo", "relatorios", "faturamento_mensal", "das_mei"],
+    "📈 Gestão": ["executivo", "relatorios", "faturamento_mensal", "das_mei", "contas_pagar"],
     "📢 Marketing": ["site", "crescimento", "calendario"],
     "⚙️ Administração": ["configuracoes"],
 }
@@ -26707,6 +26712,10 @@ if pagina_atual == "central":
         _das_mei_banner_operacional("jorge")
         if st.button("Abrir Controle DAS-MEI", key="das_atalho_central"):
             rerun_na_aba("das_mei")
+        if pode_executar_acoes_tecnicas(usuario_atual) and "contas_pagar" in permitidas_exec:
+            contas_pagar_ui.lembrete_central(hoje_local())
+            if st.button("Abrir Contas a pagar", key="cp_atalho_central"):
+                rerun_na_aba("contas_pagar")
         # Um rerun completo significa que os indicadores desta tela acabaram de ser recalculados.
         # O fragmento do Radar roda sozinho depois e NÃO altera esta referência.
         st.session_state["_hf4_painel_atualizado_em"] = agora_local().isoformat()
@@ -35639,6 +35648,14 @@ if pagina_atual == "das_mei":
         st.error("Acesso restrito ao responsável financeiro autorizado.")
         st.stop()
     render_das_mei(load_document, save_document, str(_usuario_das.get("nome") or "Jorge"), agora_local())
+
+if pagina_atual == "contas_pagar":
+    if not pode_executar_acoes_tecnicas() or not usuario_pode_ver_aba("contas_pagar"):
+        st.error("Acesso restrito ao responsável financeiro autorizado.")
+        st.stop()
+    contas_pagar_ui.render(agora_local(), obter_usuario_atual()["nome"])
+else:
+    contas_pagar_ui.limpar_consulta()
 
 if pagina_atual == "compras_custos":
     st.header("📦 I8.12.8-HF2 · Compras, Custos, Estoque, Ficha Técnica, Pedidos & Produção")

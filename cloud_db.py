@@ -289,7 +289,7 @@ def _safe_http_failure(exc: Exception) -> str:
     return f"erro:{type(exc).__name__}"
 
 
-def save_document_cas(document_key: str, expected_value: Any, value: Any, local_path: str, retries: int = 2):
+def save_document_cas(document_key: str, expected_value: Any, value: Any, local_path: str | None, retries: int = 2):
     """Grava um documento somente se ele ainda for a versão que a sessão leu.
 
     HF19 — proteção genérica contra sobrescrita silenciosa. A sessão entrega em
@@ -299,7 +299,8 @@ def save_document_cas(document_key: str, expected_value: Any, value: Any, local_
 
     Retorna ``(ok, motivo)``. Motivos principais: ``online``, ``conflito`` e
     ``erro:<Classe>``. A contingência local nunca é promovida como confirmação
-    oficial quando o banco online estiver indisponível.
+    oficial quando o banco online estiver indisponível. Use local_path=None
+    para documentos privados que não devem ter cópia no disco do servidor.
     """
     if not online_configured():
         return False, "sem confirmação online"
@@ -330,7 +331,8 @@ def save_document_cas(document_key: str, expected_value: Any, value: Any, local_
                 if not resposta.json():
                     return False, "conflito: documento criado em outra sessão"
                 try:
-                    _write_local(local_path, value)
+                    if local_path is not None:
+                        _write_local(local_path, value)
                 except OSError:
                     pass
                 return True, "online"
@@ -360,7 +362,8 @@ def save_document_cas(document_key: str, expected_value: Any, value: Any, local_
                 ultimo_erro = "conflito: versão mudou durante a gravação"
                 continue
             try:
-                _write_local(local_path, value)
+                if local_path is not None:
+                    _write_local(local_path, value)
             except OSError:
                 pass
             return True, "online"
