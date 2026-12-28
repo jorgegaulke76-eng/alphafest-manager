@@ -63,7 +63,7 @@ jobs:
       matrix:
         include:
           - parte: 1
-            modulos: "test_acoes_mobile_hf179 test_atribuicao_comercial_hf183 test_backup_continuidade_hf85 test_carrossel_acessibilidade_hf77 test_conferencia_vinculos_hf68 test_diagnosticar_backup_wsl_hf261 test_exportar_sql_privado_hf198 test_formulario_mobile_hf188 test_hf103_ficha_comercial test_hf109_filtros test_hf112_integracao test_hf122_conferencia_comercial test_hf128_cartoes_central test_hf134_proximo_pendente test_hf138_resumo test_hf160_acl_replay test_hf60_catalogo_integracao test_hf89_guardrails test_hf99_nome_comercial test_interface_comercial_hf74 test_paginacao_captacao_hf177 test_previa_historico_hf165 test_release_live_hf272 test_saude_sistema_hf216 test_seo_novidades_itatiba test_site_criae_hf287 test_site_imagens_hf76 test_site_search_hf53 test_verificar_assinatura_origem_hf212"
+            modulos: "test_acoes_mobile_hf179 test_atribuicao_comercial_hf183 test_backup_continuidade_hf85 test_carrossel_acessibilidade_hf77 test_conferencia_vinculos_hf68 test_diagnosticar_backup_wsl_hf261 test_exportar_sql_privado_hf198 test_formulario_mobile_hf188 test_hf103_ficha_comercial test_hf109_filtros test_hf112_integracao test_hf122_conferencia_comercial test_hf128_cartoes_central test_hf134_proximo_pendente test_hf138_resumo test_hf160_acl_replay test_hf89_guardrails test_hf99_nome_comercial test_interface_comercial_hf74 test_paginacao_captacao_hf177 test_previa_historico_hf165 test_release_live_hf272 test_saude_sistema_hf216 test_seo_novidades_itatiba test_site_criae_hf287 test_site_imagens_hf76 test_site_search_hf53 test_verificar_assinatura_origem_hf212"
           - parte: 2
             modulos: "test_agenda_anna_hf236_240 test_auditar_cobertura_recuperacao_hf206 test_backup_plano_hf154 test_cobertura_recuperacao_hf153 test_consolidar_relatorio_recuperacao_hf213 test_diagnostico_operacional_hf162 test_exportar_storage_s3_hf199 test_funil_comercial_hf148 test_hf104_metadados test_hf109_integracao test_hf112_vinculo test_hf123_central_pendencias test_hf129_atalho_incompletas test_hf135_progresso test_hf139_prioridades test_hf161_acl_setup test_hf60_storage_isolado test_hf93_previa_antes_salvar test_historico_unico_hf185 test_inventariar_catalogo_postgres_hf207 test_paginacao_consulta_hf147 test_prioridades_comerciais_hf70 test_resumo_diario_hf71 test_seguranca_operacional_hf220 test_sincronizar_release_rodape test_site_criae_publish_hf288 test_site_metrics_funnel_hf53 test_site_servicos_links_hf276 test_verificar_evidencias_locais_hf211"
           - parte: 3
@@ -102,5 +102,7 @@ jobs:
         run: python -m pip install -r requirements.txt numpy pytest
       - name: Modalidades de preco do site
         run: python -m unittest discover -s tests -p test_modalidades_preco_site.py -v
+      - name: Catalogo integracao HF60
+        run: python -m unittest discover -s tests -p test_hf60_catalogo_integracao.py -v
       - name: Preflight de release (pytest)
         run: python -m pytest -q tests/test_hf65_24_52_release_preflight.py
