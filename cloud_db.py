@@ -6,6 +6,7 @@ historico_orcamentos.json e catalogo_db.json sem perda de campos.
 """
 from __future__ import annotations
 
+from functools import partial
 import base64
 import io
 import json
@@ -37,6 +38,7 @@ __all__ = [
     "credential_mode",
     "connection_test",
     "load_startup_documents",
+    "prepare_manager_read",
     "load_document",
     "save_document",
     "delete_document",
@@ -130,27 +132,49 @@ def _write_local(path: str, value: Any) -> None:
         json.dump(value, file, ensure_ascii=False, indent=4)
 
 
-def load_startup_documents() -> dict[str, Any]:
-    """Uma leitura dos documentos comuns do Manager. Nunca importa o JSON local."""
-    if not online_configured():
-        return {}
-    keys = ("config_empresa", "usuarios_config", "atendimentos_db", "system_meta")
-    url, _ = _config()
+_STARTUP_KEYS = ("config_empresa", "usuarios_config", "atendimentos_db", "system_meta", "backup_config")
+# Somente documentos usados nas telas. Nunca aceitar filtros ou chaves arbitrárias.
+_BATCH_TYPES = {
+    **dict.fromkeys(_STARTUP_KEYS, dict),
+    "historico_orcamentos": list, "producao_db": list, "das_mei_controle_db": dict,
+    "agenda_anna_snapshots_db": dict, "auditoria_db": list,
+    "clientes_db": list, "catalogo_db": list, "orientacoes_thu": dict,
+    "faturamento_mensal_db": list, "campanhas_db": list, "marketing_db": dict,
+}
+
+
+def _read_batch(get, url, headers, keys):
+    """GET sem contingência, importação ou escrita. Ausente não equivale a vazio."""
     try:
-        response = _SESSION.get(
+        response = get(
             f"{url}/rest/v1/app_data",
             params={"select": "key,value", "key": "in.(" + ",".join(keys) + ")"},
-            headers=_headers(), timeout=TIMEOUT,
+            headers=headers, timeout=TIMEOUT,
         )
         response.raise_for_status()
         rows = response.json()
         if not isinstance(rows, list):
             return {}
         return {row["key"]: row["value"] for row in rows
-                if isinstance(row, dict) and row.get("key") in keys and isinstance(row.get("value"), dict)}
+                if isinstance(row, dict) and row.get("key") in keys
+                and isinstance(row.get("value"), _BATCH_TYPES[row["key"]])}
     except (requests.RequestException, ValueError, TypeError):
-        # Os documentos ausentes seguem pelo fluxo individual da aplicação.
         return {}
+
+
+def prepare_manager_read(keys, *, parallel=False):
+    """Resolve secrets no thread do Streamlit. Workers só fazem GET, sem sessão compartilhada."""
+    keys = tuple(dict.fromkeys(keys))
+    if not keys or not all(k in _BATCH_TYPES for k in keys) or not online_configured():
+        return None
+    url, _ = _config()
+    return partial(_read_batch, requests.get if parallel else _SESSION.get, url, _headers(), keys)
+
+
+def load_startup_documents() -> dict[str, Any]:
+    """Uma leitura dos documentos comuns do Manager. Nunca importa o JSON local."""
+    read = prepare_manager_read(_STARTUP_KEYS)
+    return read() if read else {}
 
 
 def load_document_confirmed(document_key: str, default: Any = None) -> Any:

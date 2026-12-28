@@ -23,6 +23,7 @@ import calendar
 import requests
 import inspect
 from functools import lru_cache
+from concurrent.futures import ThreadPoolExecutor
 
 from lazy_runtime import LazyModule
 
@@ -10823,7 +10824,7 @@ def _i8134_reconciliar_lista_fluxo(tarefas_base, propostas_fonte):
     )
 
 
-def sincronizar_producao_com_propostas(historico=None):
+def sincronizar_producao_com_propostas(historico=None, *, producao_lida=None):
     """I8.13.4-HF3 — garante cobertura Central do Dia ↔ Fluxo.
 
     O universo de pedidos vem SEMPRE do Histórico oficial. ``producao_db`` guarda
@@ -10832,7 +10833,7 @@ def sincronizar_producao_com_propostas(historico=None):
     tenta reparar na próxima leitura, em vez de esconder pedidos novos.
     """
     propostas_fonte = historico if isinstance(historico, list) else carregar_historico(force_refresh=True)
-    tarefas_atuais = carregar_producao(force_refresh=True)
+    tarefas_atuais = producao_lida if isinstance(producao_lida, list) else carregar_producao(force_refresh=True)
     projetadas, alterado = _i8134_reconciliar_lista_fluxo(tarefas_atuais, propostas_fonte)
     if not alterado:
         st.session_state.pop("_i8134_fluxo_sync_pendente", None)
@@ -18863,7 +18864,9 @@ def executar_backup_automatico_se_necessario():
         return
     st.session_state["_backup_auto_ultima_verificacao_mono"] = agora_mono
 
-    config = carregar_config_backup(force_refresh=True)
+    # No primeiro ciclo o lote acabou de consultar a configuração no banco.
+    # Verificações posteriores e lote incompleto continuam com leitura forçada.
+    config = carregar_config_backup(force_refresh=not _backup_lido_nesta_abertura)
     if not config.get("ativo", True):
         return
     agora = agora_local()
@@ -18900,12 +18903,80 @@ def _preparar_leitura_inicial():
         return
     dados = ler()
     agora = time.monotonic()
+    cache = _document_cache()
+    backup_novo = "backup_config" in dados and "backup_config" not in cache
     for chave, valor in dados.items():
-        _document_cache().setdefault(chave, {"time": agora, "value": valor})
+        cache.setdefault(chave, {"time": agora, "value": valor})
     if dados:
         st.session_state["_connection_test_cache"] = {
             "time": agora, "value": (True, "Banco online conectado."),
         }
+    return backup_novo
+
+
+def _ler_lotes_manager(*grupos, sempre=(), durante_leitura=None):
+    """Agrupa consultas de uma tela. Só o thread principal acessa o estado da sessão."""
+    preparar = getattr(_cloud_db, "prepare_manager_read", None)
+    cache = _document_cache()
+    agora = time.monotonic()
+    pendentes = []
+    if callable(preparar):
+        for grupo in grupos:
+            chaves = tuple(k for k in grupo if k in sempre or k not in cache
+                           or agora - cache[k]["time"] >= DOCUMENT_CACHE_TTL_SECONDS)
+            if chaves:
+                pendentes.append(chaves)
+
+    paralelo = len(pendentes) > 1 or durante_leitura is not None
+    leituras = [preparar(chaves, parallel=paralelo) for chaves in pendentes]
+    leituras = [ler for ler in leituras if ler]
+
+    def consultar(ler):
+        return ler(), time.monotonic()
+
+    if paralelo and leituras:
+        # A agenda é volumosa. Leia em paralelo ao histórico e à presença,
+        # sem executar código Streamlit nos workers ou disparar escrita neles.
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            tarefas = [pool.submit(consultar, ler) for ler in leituras]
+            if durante_leitura:
+                durante_leitura()
+            resultados = [tarefa.result() for tarefa in tarefas]
+    else:
+        if durante_leitura:
+            durante_leitura()
+        resultados = [consultar(ler) for ler in leituras]
+
+    # O TTL conta desde o recebimento de cada lote. Em resposta parcial,
+    # os documentos ausentes continuam no caminho individual.
+    lidos = set()
+    for dados, recebido in resultados:
+        for chave, valor in dados.items():
+            cache[chave] = {"time": recebido, "value": valor}
+            lidos.add(chave)
+    return lidos
+
+
+def _ler_central_manager(*, presenca_anna=None):
+    operacao = ("historico_orcamentos", "producao_db", "das_mei_controle_db")
+    agenda = ("agenda_anna_snapshots_db",)
+
+    def registrar_presenca():
+        registrar_atividade(presenca_anna, "Na Central Operacional", "Central da Anna")
+
+    if presenca_anna is None:
+        operacao += ("faturamento_mensal_db", "clientes_db", "campanhas_db")
+        agenda += ("auditoria_db",)
+    else:
+        # A lista da Anna confere produtos do catálogo em cada proposta.
+        agenda += ("catalogo_db",)
+    lidos = _ler_lotes_manager(
+        operacao, agenda, sempre=("historico_orcamentos", "producao_db"),
+        durante_leitura=registrar_presenca if presenca_anna is not None else None,
+    )
+    historico = carregar_historico(force_refresh="historico_orcamentos" not in lidos)
+    producao = carregar_producao() if "producao_db" in lidos else None
+    return historico, producao
 
 
 @st.fragment
@@ -18921,8 +18992,9 @@ def _painel_conexao():
 
 
 # Manutenções isoladas: se uma delas falhar, a tela continua disponível.
+_backup_lido_nesta_abertura = False
 if not st.session_state.get("_manutencao_boot_1424_concluida"):
-    _preparar_leitura_inicial()
+    _backup_lido_nesta_abertura = _preparar_leitura_inicial()
     # Migrações são manutenção: falha remota deve gerar aviso, não tela preta.
     st.session_state["_hf65242_boot_migration"] = True
     try:
@@ -18930,6 +19002,8 @@ if not st.session_state.get("_manutencao_boot_1424_concluida"):
     finally:
         st.session_state.pop("_hf65242_boot_migration", None)
     st.session_state["_manutencao_boot_1424_concluida"] = True
+else:
+    _ler_lotes_manager(("config_empresa", "usuarios_config", "atendimentos_db"))
 # HF22: a sessão pode permanecer aberta antes/depois do horário do backup. A
 # própria função é barata e se limita a uma verificação a cada cinco minutos.
 executar_etapa_segura("Backup automático", executar_backup_automatico_se_necessario)
@@ -19558,7 +19632,8 @@ def dialog_orcamento_anna(proposta=None):
         else:
             aviso.warning("O banco não respondeu. Você pode digitar e exportar o rascunho. Verifique a conexão antes de salvar.")
     st.markdown("#### 👤 Cliente")
-    with st.spinner("Carregando clientes…"):
+    with st.spinner("Carregando clientes e produtos…"):
+        _ler_lotes_manager(("clientes_db", "catalogo_db", "orientacoes_thu"))
         cliente_selecionado_hf6 = _orcamento_campos_cliente(
             cliente_prefixo_hf6,
             nome_key="anna_modal_cliente",
@@ -26037,7 +26112,6 @@ def _atalho_novo_orcamento_anna():
 
 def renderizar_workspace_anna_isolado():
     usuario = obter_usuario_atual()
-    registrar_atividade(usuario, "Na Central Operacional", "Central da Anna")
     st.session_state.pop("_anna_presenca_orcamento", None)
     # HF65.18 — mesmo padrão Thu + Fox do restante do Manager, também no perfil operacional.
     _hf6518_renderizar_cabecalho_mascotes("Central Operacional da Anna", "Operação", usuario)
@@ -26045,7 +26119,8 @@ def renderizar_workspace_anna_isolado():
     # Os indicadores são carregados uma única vez e também alimentam a recepção.
     atendimentos = carregar_atendimentos()
     fila = [x for x in atendimentos.get("itens", []) if x.get("status") not in ("Arquivado", "Entregue", "Pós-venda") and str(x.get("responsavel", "")).strip() in ("", "Anna")]
-    historico = carregar_historico(force_refresh=True)
+    with st.spinner("Carregando pedidos e agenda…"):
+        historico, producao_central_anna = _ler_central_manager(presenca_anna=usuario)
     formulario_hf53 = st.session_state.pop("_hf53_anna_abrir_formulario", None)
     if formulario_hf53 == "novo_orcamento":
         numero_hf53 = str(st.session_state.get("anna_modal_numero_original") or "")
@@ -26288,7 +26363,9 @@ def renderizar_workspace_anna_isolado():
         )
 
     # Mesmas engines da Central, derivadas desta leitura do Histórico e das etapas do Fluxo.
-    planos_hf53 = _hf53_montar_planejamentos(historico, carregar_producao(), hoje_anna_hf40)
+    planos_hf53 = _hf53_montar_planejamentos(
+        historico, producao_central_anna if producao_central_anna is not None else carregar_producao(), hoje_anna_hf40,
+    )
     def abrir_pedido_planejamento_hf53(numero):
         st.session_state["alerta_proposta_numero"] = numero
         rerun_na_aba("historico")
@@ -26759,12 +26836,14 @@ if pagina_atual == "central":
         st.caption("A saudação está usando o usuário selecionado na barra lateral. Para identificação automática por e-mail, configure o login Google/OIDC do Streamlit.")
 
     perfil_central = obter_perfil_configurado(usuario_atual)
+    with st.spinner("Carregando pedidos e agenda…"):
+        historico_central, producao_lida_central = _ler_central_manager()
     if str(usuario_atual.get("nome", "")).casefold() == "anna":
         st.info("👩‍💼 **Central Operacional da Anna** — Atendimento multicanal, orçamentos, artes/projetos, controle de pedidos, entregas, pagamentos e catálogo. O canal de origem permanece identificado em cada atendimento.")
     else:
         st.info("👨‍💼 **Central de Gestão do Jorge** — visão completa da operação, inteligência, conexões, marketing, indicadores e configurações.")
         _renderizar_orcamentos_site(
-            carregar_historico(), prefixo="jorge_central", abrir=_abrir_orcamento_site_jorge,
+            historico_central, prefixo="jorge_central", abrir=_abrir_orcamento_site_jorge,
         )
         # HF65.24.16 — alerta operacional também visível sem desbloquear documentos fiscais.
         _das_mei_banner_operacional("jorge")
@@ -26932,8 +27011,7 @@ if pagina_atual == "central":
     if ac6.button("🚚 Entregas", key="acao_rapida_entregas", width="stretch"):
         solicitar_navegacao_aba(indice_aba("entregas_retiradas"))
 
-    historico_central = carregar_historico(force_refresh=True)
-    tarefas_central = sincronizar_producao_com_propostas(historico_central)
+    tarefas_central = sincronizar_producao_com_propostas(historico_central, producao_lida=producao_lida_central)
     tarefas_ativas_central = [t for t in tarefas_central if t.get("ativa", True)]
 
     # HF36/HF38 — uma única fotografia operacional por rerun da Central.
@@ -28856,6 +28934,7 @@ if pagina_atual == "central":
     st.subheader("🎯 Oportunidades comerciais")
     oportunidades_central = campanhas_em_oportunidade(hoje_central, limite_dias=90)
     if oportunidades_central:
+        _ler_lotes_manager(("catalogo_db", "marketing_db"))
         for oportunidade in oportunidades_central[:5]:
             inicio = oportunidade.get("inicio_calculado")
             fim = oportunidade.get("fim_calculado")
@@ -32806,6 +32885,8 @@ if pagina_atual == "novo_orcamento":
         "Personalizados • Impressão 3D • Papelaria</p>",
         unsafe_allow_html=True,
     )
+    with st.spinner("Carregando clientes e produtos…"):
+        _ler_lotes_manager(("historico_orcamentos", "clientes_db", "catalogo_db", "orientacoes_thu"))
     renderizar_painel_alertas("novo_orcamento")
     if not st.session_state.editar_numero and not st.session_state.temp_itens:
         _renderizar_orcamentos_site(
