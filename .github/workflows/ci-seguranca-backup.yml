@@ -1,0 +1,123 @@
+name: CI - Seguranca e Backup (consolidado)
+# Gates de seguranca e backup antes espalhados (HF84/85/86/87/88, HF197-HF258).
+on:
+  pull_request:
+    branches: [main]
+    paths: ['**.py', 'requirements.txt', '.github/workflows/ci-*.yml', 'VERSAO', 'VERSAO.txt', 'RELEASE_INFO.json']
+  push:
+    paths: ['**.py', 'requirements.txt', '.github/workflows/ci-*.yml', 'VERSAO', 'VERSAO.txt', 'RELEASE_INFO.json']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: ci-seguranca-${{ github.ref }}
+  cancel-in-progress: true
+env:
+  PYTHONDONTWRITEBYTECODE: '1'
+  MPLBACKEND: Agg
+  SUPABASE_URL: ''
+  SUPABASE_KEY: ''
+  SUPABASE_ANON_KEY: ''
+  SUPABASE_SERVICE_KEY: ''
+  SUPABASE_SERVICE_ROLE_KEY: ''
+  AWS_ACCESS_KEY_ID: ''
+  AWS_SECRET_ACCESS_KEY: ''
+  CLOUDFLARE_API_TOKEN: ''
+  RCLONE_CONFIG: ''
+jobs:
+  gates-seguranca:
+    name: Gates de seguranca (privados, preflight, auditoria, historico)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+      - name: Instalar dependencias
+        run: python -m pip install -r requirements.txt numpy pytest
+      - name: HF214 - impedir arquivos privados rastreados
+        run: python scripts/gate_artefatos_privados_hf214.py
+      - name: HF84 - preflight de versao e integridade
+        run: python scripts/hf84_preflight_seguranca.py --min-hf 87
+      - name: HF87 - auditoria do repositorio sem imprimir segredos
+        env:
+          REPO_PRIVATE: ${{ github.event.repository.private }}
+          MAIN_PROTECTED: 'false'
+        run: python scripts/hf87_repo_security_audit.py --repo-private "$REPO_PRIVATE" --main-protected "$MAIN_PROTECTED"
+      - name: HF88 - auditoria historica somente leitura
+        run: python scripts/hf88_historico_git.py
+  age-backup:
+    name: Backup cifrado age + restauracao Postgres isolada
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: hf205_ci
+          POSTGRES_PASSWORD: apenas_ci_sintetico_205
+          POSTGRES_DB: hf205_ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U hf205_ci -d hf205_ci"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    env:
+      CI: 'true'
+      HF205_SOMENTE_FICTICIO: '1'
+      PGHOST: 127.0.0.1
+      PGPORT: '5432'
+      PGUSER: hf205_ci
+      PGDATABASE: hf205_ci
+      PGPASSWORD: apenas_ci_sintetico_205
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+      - name: Instalar dependencias
+        run: python -m pip install -r requirements.txt numpy pytest
+      - name: Instalar age e cliente PostgreSQL
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y age postgresql-client
+          command -v age
+          command -v age-keygen
+          command -v psql
+          pg_isready -h 127.0.0.1 -p 5432 -U hf205_ci
+      - name: Testes de backup age e restauracao
+        run: python -m unittest -v test_age_real_hf197 test_autenticar_manifesto_backup_hf191 test_ciclo_completo_age_hf201 test_empacotar_backup_privado_hf196 test_preparar_pacotes_backup_hf200 test_restauracao_postgres_isolada_hf205 test_streaming_backup_hf202 test_verificar_pacote_backup_hf190
+      - name: HF258 - cifrar e decifrar apenas dados ficticios
+        run: |
+          set -euo pipefail
+          umask 077
+          TMP_PRIVATE="$(mktemp -d)"
+          trap 'rm -rf "$TMP_PRIVATE"' EXIT
+          printf '%s\n' '{"tipo":"HF258","ambiente":"FICTICIO","conteudo":"teste de transporte sem dados de clientes"}' > "$TMP_PRIVATE/ficticio.json"
+          age-keygen -o "$TMP_PRIVATE/chave-teste.txt" >/dev/null 2>&1
+          RECIPIENT="$(age-keygen -y "$TMP_PRIVATE/chave-teste.txt")"
+          age -r "$RECIPIENT" -o hf258-amostra-ficticia.age "$TMP_PRIVATE/ficticio.json"
+          age -d -i "$TMP_PRIVATE/chave-teste.txt" -o "$TMP_PRIVATE/recuperado.json" hf258-amostra-ficticia.age
+          cmp "$TMP_PRIVATE/ficticio.json" "$TMP_PRIVATE/recuperado.json"
+          test "$(wc -c < hf258-amostra-ficticia.age)" -gt 100
+          sha256sum hf258-amostra-ficticia.age > hf258-amostra-ficticia.sha256
+          echo "HF258: cifragem e decifragem age de teste aprovadas. Chave descartada antes de criar o artifact."
+      - uses: actions/upload-artifact@v4
+        with:
+          name: hf258-age-test-only
+          path: |
+            hf258-amostra-ficticia.age
+            hf258-amostra-ficticia.sha256
+          if-no-files-found: error
+          retention-days: 2
+          compression-level: 0
