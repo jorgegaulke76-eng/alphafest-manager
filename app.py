@@ -1934,6 +1934,8 @@ def mostrar_orientacao_thu(tela, token=None):
           0%, 84% {{ opacity:1; visibility:visible; }}
           100% {{ opacity:0; visibility:hidden; pointer-events:none; }}
         }}
+        [role="dialog"]:has(.st-key-anna_modal_cliente) .thu-live-card {{ pointer-events:none; }}
+        [role="dialog"]:has(.st-key-anna_modal_cliente):has(input:focus) .thu-live-card {{ display:none; }}
         .thu-live-card {{
           position:fixed; top:76px; {alinhamento}
           z-index:999999; width:min({largura}, calc(100vw - 32px));
@@ -19447,7 +19449,6 @@ def _anna_salvar_proposta(dados, numero_original=None):
 @st.dialog("📄 ORÇAMENTOS ALPHAFEST", width="large")
 def dialog_orcamento_anna(proposta=None):
     """Orçamento da Anna em modal, preservando o mesmo layout do formulário principal."""
-    registrar_atividade(obter_usuario_atual(), "Corrigindo um orçamento" if proposta else "Digitando novo orçamento", "Orçamentos")
     proposta = dict(proposta or {})
     numero_original = proposta.get("numero_proposta")
     st.session_state["anna_modal_numero_original"] = str(numero_original or "")
@@ -19457,10 +19458,6 @@ def dialog_orcamento_anna(proposta=None):
     # Inicializa o formulário somente uma vez por proposta/modal.
     chave_modal = f"anna_modal_iniciado_{numero_original or 'novo'}"
     cliente_prefixo_hf6 = f"anna_orc_cliente_{numero_original or 'novo'}"
-    mostrar_orientacao_thu(
-        "atualizar_orcamento" if numero_original else "novo_orcamento",
-        token=chave_modal,
-    )
     if not st.session_state.get(chave_modal) or st.session_state.get("_hf53_anna_contexto_formulario") != chave_modal:
         # Os widgets são compartilhados; voltar a outra proposta deve carregar
         # os dados dela, mesmo que seu marcador de abertura antigo ainda exista.
@@ -19528,12 +19525,13 @@ def dialog_orcamento_anna(proposta=None):
     # A identificação do cliente fica fora do form de item para permitir o callback
     # do WhatsApp sem recalcular tema, personalização e demais campos do produto.
     st.markdown("#### 👤 Cliente")
-    cliente_selecionado_hf6 = _orcamento_campos_cliente(
-        cliente_prefixo_hf6,
-        nome_key="anna_modal_cliente",
-        documento_key="anna_modal_documento",
-        whatsapp_key="anna_modal_whatsapp",
-    )
+    with st.spinner("Carregando clientes…"):
+        cliente_selecionado_hf6 = _orcamento_campos_cliente(
+            cliente_prefixo_hf6,
+            nome_key="anna_modal_cliente",
+            documento_key="anna_modal_documento",
+            whatsapp_key="anna_modal_whatsapp",
+        )
     nome = st.text_input(
         "Nome / Razão Social",
         key="anna_modal_cliente",
@@ -19581,7 +19579,8 @@ def dialog_orcamento_anna(proposta=None):
         # já executa isoladamente; por isso quantidade e valor podem recalcular a prévia
         # sem atualizar os indicadores e sem sair da janela.
         chave_item_i8113 = st.session_state.get("anna_modal_item_key", 0)
-        prod, prod_meta_i8113 = _orcamento_campos_produto(f"anna_modal_prod_{chave_item_i8113}")
+        with st.spinner("Carregando produtos…"):
+            prod, prod_meta_i8113 = _orcamento_campos_produto(f"anna_modal_prod_{chave_item_i8113}")
         produto_cat_auto_i8113 = _orcamento_aplicar_autopreenchimento_catalogo(
             prod_meta_i8113,
             marcador_key=f"anna_modal_catalogo_auto_{chave_item_i8113}",
@@ -19605,7 +19604,7 @@ def dialog_orcamento_anna(proposta=None):
             cor = e1.text_input("Cor / Material", key=f"anna_modal_cor_{chave_item_i8113}")
             idade = e2.text_input("Idade / Data do Evento", key=f"anna_modal_idade_{chave_item_i8113}")
             obs = e2.text_input("Outros Detalhes", key=f"anna_modal_obs_{chave_item_i8113}")
-        q = st.number_input("Qtd", min_value=1, value=1, key=f"anna_modal_qtd_{chave_item_i8113}")
+        q = st.number_input("Qtd", min_value=1, key=f"anna_modal_qtd_{chave_item_i8113}")
         _anna_valor_key_i8113 = f"anna_modal_valor_{chave_item_i8113}"
         if _anna_valor_key_i8113 in st.session_state:
             v = st.number_input("Valor Unitário (R$)", min_value=0.0, step=0.5, key=_anna_valor_key_i8113)
@@ -19855,6 +19854,18 @@ def dialog_orcamento_anna(proposta=None):
         _hf57_renderizar_exportacao(
             st, lambda: _hf57_capturar_rascunho(anna=True), prefixo="hf57_exportar_anna",
         )
+
+    # O diálogo reexecuta a cada campo. Atualize a presença após exibir os campos,
+    # no máximo uma vez por minuto enquanto a mesma proposta estiver aberta.
+    ultima_presenca = st.session_state.get("_anna_presenca_orcamento")
+    agora = time.monotonic()
+    if not ultima_presenca or ultima_presenca[0] != chave_modal or agora - ultima_presenca[1] >= 60:
+        registrar_atividade(obter_usuario_atual(), "Corrigindo um orçamento" if numero_original else "Digitando novo orçamento", "Orçamentos")
+        st.session_state["_anna_presenca_orcamento"] = (chave_modal, agora)
+    mostrar_orientacao_thu(
+        "atualizar_orcamento" if numero_original else "novo_orcamento",
+        token=chave_modal,
+    )
 
 
 @st.dialog("💬 Novo atendimento", width="large")
@@ -25984,9 +25995,17 @@ def _das_mei_banner_operacional(prefixo="central"):
                ". Confira a situação; a ausência de lançamento não comprova atraso.")
 
 
+@st.fragment
+def _atalho_novo_orcamento_anna():
+    """Abre o diálogo sem recarregar a Central e o histórico de pedidos."""
+    if st.button("➕ Novo orçamento", key="anna_novo_orcamento", type="primary", width="stretch"):
+        dialog_orcamento_anna()
+
+
 def renderizar_workspace_anna_isolado():
-    registrar_atividade(obter_usuario_atual(), "Na Central Operacional", "Central da Anna")
     usuario = obter_usuario_atual()
+    registrar_atividade(usuario, "Na Central Operacional", "Central da Anna")
+    st.session_state.pop("_anna_presenca_orcamento", None)
     # HF65.18 — mesmo padrão Thu + Fox do restante do Manager, também no perfil operacional.
     _hf6518_renderizar_cabecalho_mascotes("Central Operacional da Anna", "Operação", usuario)
 
@@ -26087,7 +26106,8 @@ def renderizar_workspace_anna_isolado():
 
     a1, a2, a3, a4, a5 = st.columns(5)
     if a1.button("💬 Novo atendimento", width="stretch"): dialog_atendimento_anna()
-    if a2.button("➕ Novo orçamento", type="primary", width="stretch"): dialog_orcamento_anna()
+    with a2:
+        _atalho_novo_orcamento_anna()
     if a3.button("👤 Novo cliente", width="stretch"): dialog_cliente_anna()
     if a4.button("📦 Fluxo de pedidos", width="stretch"):
         rerun_na_aba("fluxo", "Abrindo o Fluxo operacional único de pedidos.")
