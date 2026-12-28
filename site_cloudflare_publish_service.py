@@ -34,6 +34,8 @@ ARQUIVOS_PUBLICOS_PERMITIDOS = {
     "topos-de-bolo/index.html",
     "papel-de-arroz/index.html",
     "impressao-3d/index.html",
+    "convites-papelaria/index.html",
+    "gravacao-laser/index.html",
     "favicon.ico",
     "manifest.webmanifest",
     "sw.js",
