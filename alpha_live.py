@@ -9,13 +9,15 @@ from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Any
 import secrets
+import time
 
 import streamlit as st
 
 try:
+    import cloud_db
     from cloud_db import load_document, save_document
 except Exception:  # fallback resiliente
-    load_document = save_document = None
+    cloud_db = load_document = save_document = None
 
 DOC_KEY = "alpha_live_operacao"
 LOCAL_PATH = str(Path(__file__).with_name("alpha_live_operacao.json"))
@@ -30,11 +32,17 @@ def _agora() -> datetime:
         return datetime.now()
 
 
-def _carregar() -> dict[str, Any]:
+def _carregar(*, para_escrita=False) -> dict[str, Any]:
     """Leitura fresca usada em operações de escrita."""
     if load_document is None:
         return dict(DEFAULT)
-    dados = load_document(DOC_KEY, LOCAL_PATH, DEFAULT)
+    if para_escrita and cloud_db.online_configured():
+        # Nunca publicar uma cópia local desatualizada em caso de timeout.
+        dados = cloud_db.load_document_confirmed(DOC_KEY, DEFAULT)
+        if not isinstance(dados, dict):
+            raise RuntimeError("Presença indisponível.")
+    else:
+        dados = load_document(DOC_KEY, LOCAL_PATH, DEFAULT)
     if not isinstance(dados, dict):
         dados = dict(DEFAULT)
     dados.setdefault("usuarios", {})
@@ -57,13 +65,13 @@ def _carregar_snapshot_leitura() -> dict[str, Any]:
     }
 
 
-def _salvar(dados: dict[str, Any]) -> None:
-    if save_document is not None:
-        save_document(DOC_KEY, dados, LOCAL_PATH)
+def _salvar(dados: dict[str, Any]) -> bool:
+    ok = save_document is not None and save_document(DOC_KEY, dados, LOCAL_PATH)
     try:
         _carregar_snapshot_leitura.clear()
     except Exception:
         pass
+    return bool(ok)
 
 
 def session_id() -> str:
@@ -81,9 +89,17 @@ def registrar_atividade(usuario: dict[str, Any] | str, acao: str, modulo: str = 
         nome = str(usuario or "Usuário")
         email = nome.lower()
 
-    agora = _agora()
-    dados = _carregar()
     chave = f"{email}:{session_id()}"
+    estado = (chave, nome, acao, modulo, detalhe)
+    anterior, instante = st.session_state.get("_alpha_live_presenca", (None, 0))
+    if not evento and estado == anterior and time.monotonic() - instante < 30:
+        return
+
+    agora = _agora()
+    try:
+        dados = _carregar(para_escrita=True)
+    except RuntimeError:
+        return  # A presença é auxiliar. O atendimento continua disponível.
     dados["usuarios"][chave] = {
         "nome": nome,
         "email": email,
@@ -117,7 +133,8 @@ def registrar_atividade(usuario: dict[str, Any] | str, acao: str, modulo: str = 
         except Exception:
             pass
     dados["usuarios"] = ativos
-    _salvar(dados)
+    if _salvar(dados):
+        st.session_state["_alpha_live_presenca"] = (estado, time.monotonic())
 
 
 def obter_operacao_online(expira_segundos: int = 180) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
