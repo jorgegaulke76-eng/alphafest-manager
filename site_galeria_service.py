@@ -13,6 +13,8 @@ import unicodedata
 from typing import Any, Callable, Dict, Iterable, List, Optional
 from urllib.parse import quote
 
+from site_texto_exibicao import nome_exibicao
+
 
 ImagemResolver = Optional[Callable[[str], str]]
 
@@ -84,6 +86,7 @@ def _numero_whatsapp(empresa: Dict[str, Any]) -> str:
 def selecionar_trabalhos_site(galeria: Iterable[Dict[str, Any]]) -> List[Dict[str, Any]]:
     """Retorna somente o que foi liberado manualmente para futura exposição."""
     saida: List[Dict[str, Any]] = []
+    vistos_trabalhos = set()
     for item in galeria or []:
         if not isinstance(item, dict):
             continue
@@ -99,7 +102,7 @@ def selecionar_trabalhos_site(galeria: Iterable[Dict[str, Any]]) -> List[Dict[st
         categoria = _texto(item.get("categoria"))
         if not categoria or categoria.casefold() in {"a classificar", "sem categoria"}:
             continue
-        fotos = [_texto(x) for x in (item.get("fotos") or []) if _texto(x)]
+        fotos = list(dict.fromkeys(_texto(x) for x in (item.get("fotos") or []) if _texto(x)))
         if not fotos:
             continue
         normalizado = dict(item)
@@ -112,6 +115,16 @@ def selecionar_trabalhos_site(galeria: Iterable[Dict[str, Any]]) -> List[Dict[st
         normalizado["cor"] = _texto(item.get("cor"))
         normalizado["ocasiao"] = _texto(item.get("ocasiao"))
         normalizado["datas_ocasioes"] = _datas_ocasioes(item)
+        # Mesmo trabalho importado mais de uma vez (mesmo produto, categoria
+        # e foto principal) aparece uma única vez na vitrine pública.
+        chave = (
+            _slug(normalizado["produto"]),
+            _slug(normalizado["categoria"]),
+            fotos[0],
+        )
+        if chave in vistos_trabalhos:
+            continue
+        vistos_trabalhos.add(chave)
         saida.append(normalizado)
     # Os trabalhos mais novos aparecem primeiro, sem depender de um formato de data específico.
     return list(reversed(saida))
@@ -194,36 +207,42 @@ def gerar_fragmento_galeria(
     trabalhos = _intercalar_fotos_por_trabalho(resumo["trabalhos"], limite_fotos)
     numero = _numero_whatsapp(empresa)
 
-    categorias = sorted(
-        {categoria for trabalho in trabalhos for categoria in _todas_categorias(trabalho)},
-        key=str.casefold,
+    def _opcoes_unicas(valores: Iterable[str]) -> List[str]:
+        # "PAPELARIA" e "Papelaria" são o mesmo filtro: uma opção por slug,
+        # com o rótulo normalizado para exibição.
+        por_slug: Dict[str, str] = {}
+        for valor in valores:
+            slug = _slug(valor)
+            if slug not in por_slug:
+                por_slug[slug] = nome_exibicao(valor)
+        return [
+            f'<option value="{html.escape(slug, quote=True)}">{html.escape(rotulo)}</option>'
+            for slug, rotulo in sorted(por_slug.items(), key=lambda kv: kv[1].casefold())
+        ]
+
+    options_categoria = ['<option value="todos">Todas as categorias</option>'] + _opcoes_unicas(
+        categoria for trabalho in trabalhos for categoria in _todas_categorias(trabalho)
     )
-    options_categoria = ['<option value="todos">Todas as categorias</option>'] + [
-        f'<option value="{html.escape(_slug(cat), quote=True)}">{html.escape(cat)}</option>' for cat in categorias
+
+    # As opções de subcategoria carregam os pais para o filtro em cascata;
+    # a mesma subcategoria sob várias categorias vira uma opção só.
+    pais_por_sub: Dict[str, Dict[str, Any]] = {}
+    for t in trabalhos:
+        sub = _texto(t.get("subcategoria")) or "Sem subcategoria"
+        entrada = pais_por_sub.setdefault(_slug(sub), {"rotulo": nome_exibicao(sub), "pais": set()})
+        for categoria in _todas_categorias(t):
+            entrada["pais"].add(_slug(categoria))
+    options_sub = ['<option value="todos">Todas as subcategorias</option>'] + [
+        f'<option value="{html.escape(slug, quote=True)}" data-parents="{html.escape("|".join(sorted(e["pais"])), quote=True)}">{html.escape(e["rotulo"])}</option>'
+        for slug, e in sorted(pais_por_sub.items(), key=lambda kv: kv[1]["rotulo"].casefold())
     ]
 
-    # As opções de subcategoria carregam o pai para o filtro em cascata.
-    pares_sub = sorted(
-        {
-            (categoria, _texto(t.get("subcategoria")) or "Sem subcategoria")
-            for t in trabalhos for categoria in _todas_categorias(t)
-        },
-        key=lambda x: (x[0].casefold(), x[1].casefold()),
+    options_tema = ['<option value="todos">Todos os temas</option>'] + _opcoes_unicas(
+        _texto(x.get("tema")) for x in trabalhos if _texto(x.get("tema"))
     )
-    options_sub = ['<option value="todos">Todas as subcategorias</option>']
-    for categoria, sub in pares_sub:
-        options_sub.append(
-            f'<option value="{html.escape(_slug(sub), quote=True)}" data-parent="{html.escape(_slug(categoria), quote=True)}">{html.escape(sub)}</option>'
-        )
-
-    temas = sorted({_texto(x.get("tema")) for x in trabalhos if _texto(x.get("tema"))}, key=str.casefold)
-    options_tema = ['<option value="todos">Todos os temas</option>'] + [
-        f'<option value="{html.escape(_slug(tema), quote=True)}">{html.escape(tema)}</option>' for tema in temas
-    ]
-    ocasioes = sorted({o for t in trabalhos for o in _datas_ocasioes(t)}, key=str.casefold)
-    options_ocasiao = ['<option value="todos">Todas as datas & ocasiões</option>'] + [
-        f'<option value="{html.escape(_slug(ocasiao), quote=True)}">{html.escape(ocasiao)}</option>' for ocasiao in ocasioes
-    ]
+    options_ocasiao = ['<option value="todos">Todas as datas & ocasiões</option>'] + _opcoes_unicas(
+        o for t in trabalhos for o in _datas_ocasioes(t)
+    )
 
     cards: List[str] = []
     total_renderizado = 0
@@ -242,7 +261,17 @@ def gerar_fragmento_galeria(
         datas_ocasioes = _datas_ocasioes(trabalho)
         ocasioes_slugs = "|".join(_slug(x) for x in datas_ocasioes)
         detalhes = [x for x in [tema, cor, ocasiao] if x]
-        detalhe_html = " • ".join(html.escape(x) for x in detalhes)
+        if detalhes:
+            detalhe_html = " • ".join(html.escape(nome_exibicao(x)) for x in detalhes)
+        elif subcategoria and subcategoria != "Sem subcategoria":
+            detalhe_html = html.escape(
+                f"Item de {nome_exibicao(subcategoria)} produzido sob encomenda pela AlphaFest."
+            )
+        else:
+            detalhe_html = html.escape(
+                f"Trabalho de {nome_exibicao(categoria)} produzido sob encomenda pela AlphaFest."
+            )
+        produto_exibicao = nome_exibicao(produto)
         mensagem = f"Olá! Vi este trabalho na Galeria da AlphaFest e quero este modelo: {produto}."
         if tema:
             mensagem += f" Tema: {tema}."
@@ -268,9 +297,9 @@ def gerar_fragmento_galeria(
                 imagem = (
                     f'<button type="button" class="gallery-photo gallery-photo-open" '
                     f'data-gallery-group="{html.escape(trabalho_grupo, quote=True)}" '
-                    f'data-gallery-title="{html.escape(produto, quote=True)}" '
-                    f'aria-label="Ampliar foto de {html.escape(produto, quote=True)}">'
-                    f'<img src="{html.escape(src, quote=True)}" alt="{html.escape(produto, quote=True)}" loading="lazy" decoding="async">'
+                    f'data-gallery-title="{html.escape(produto_exibicao, quote=True)}" '
+                    f'aria-label="Ampliar foto de {html.escape(produto_exibicao, quote=True)}">'
+                    f'<img src="{html.escape(src, quote=True)}" alt="{html.escape(produto_exibicao, quote=True)}" loading="lazy" decoding="async">'
                     '<span class="gallery-photo-zoom" aria-hidden="true">🔍</span></button>'
                 )
             else:
@@ -279,8 +308,8 @@ def gerar_fragmento_galeria(
             cards.append(
                 f'''<article class="gallery-card" data-cat="{html.escape(_slug(categoria), quote=True)}" data-cats="{html.escape(categorias_slugs, quote=True)}" data-sub="{html.escape(_slug(subcategoria), quote=True)}" data-theme="{html.escape(tema_slug, quote=True)}" data-occasions="{html.escape(ocasioes_slugs, quote=True)}" data-product="{html.escape(_slug(produto), quote=True)}" data-search="{html.escape(busca, quote=True)}">
                 {imagem}
-                <div class="gallery-body"><div class="gallery-tax">{html.escape(categoria)} <span>›</span> {html.escape(subcategoria)}</div>
-                <h3>{html.escape(produto)}</h3>{f'<p>{detalhe_html}</p>' if detalhe_html else '<p>Personalizado produzido pela AlphaFest.</p>'}
+                <div class="gallery-body"><div class="gallery-tax">{html.escape(nome_exibicao(categoria))} <span>›</span> {html.escape(nome_exibicao(subcategoria))}</div>
+                <h3>{html.escape(produto_exibicao)}</h3><p>{detalhe_html}</p>
                 <a class="gallery-cta" href="{html.escape(href, quote=True)}" target="_blank" rel="noopener">💬 Quero este</a></div></article>'''
             )
             total_renderizado += 1
@@ -349,7 +378,7 @@ body.gallery-lightbox-open{overflow:hidden}.gallery-lightbox{position:fixed;inse
  function clearProductFocus(){productFocus='';if(focus)focus.hidden=true;}
  function cardHasCat(card,c){if(c==='todos')return true;const raw=card.dataset.cats||card.dataset.cat||'';return raw.split('|').filter(Boolean).includes(c);}
  function cardHasOccasion(card,o){if(o==='todos')return true;const raw=card.dataset.occasions||'';return raw.split('|').filter(Boolean).includes(o);}
- function refreshSub(){const c=cat.value;subOptions.forEach((o,i)=>{if(i===0){o.hidden=false;return;}o.hidden=(c!=='todos'&&o.dataset.parent!==c);});if(sub.selectedOptions[0]&&sub.selectedOptions[0].hidden)sub.value='todos';}
+ function refreshSub(){const c=cat.value;subOptions.forEach((o,i)=>{if(i===0){o.hidden=false;return;}o.hidden=(c!=='todos'&&!(o.dataset.parents||'').split('|').includes(c));});if(sub.selectedOptions[0]&&sub.selectedOptions[0].hidden)sub.value='todos';}
  function refreshTheme(){const c=cat.value,s=sub.value,o=occasion.value,allowed=new Set();cards.forEach(x=>{if(cardHasCat(x,c)&&(s==='todos'||x.dataset.sub===s)&&cardHasOccasion(x,o)&&(!productFocus||x.dataset.product===productFocus))allowed.add(x.dataset.theme);});themeOptions.forEach((opt,i)=>{if(i===0){opt.hidden=false;return;}opt.hidden=!allowed.has(opt.value);});if(theme.selectedOptions[0]&&theme.selectedOptions[0].hidden)theme.value='todos';}
  function refreshOccasion(){const c=cat.value,s=sub.value,allowed=new Set();cards.forEach(x=>{if(cardHasCat(x,c)&&(s==='todos'||x.dataset.sub===s)&&(!productFocus||x.dataset.product===productFocus)){(x.dataset.occasions||'').split('|').filter(Boolean).forEach(v=>allowed.add(v));}});occasionOptions.forEach((opt,i)=>{if(i===0){opt.hidden=false;return;}opt.hidden=!allowed.has(opt.value);});if(occasion.selectedOptions[0]&&occasion.selectedOptions[0].hidden)occasion.value='todos';}
  function apply(){const c=cat.value,s=sub.value,t=theme.value,o=occasion.value;let n=0;cards.forEach(x=>{const ok=cardHasCat(x,c)&&(s==='todos'||x.dataset.sub===s)&&(t==='todos'||x.dataset.theme===t)&&cardHasOccasion(x,o)&&(!productFocus||x.dataset.product===productFocus);x.style.display=ok?'flex':'none';if(ok)n++;});count.textContent=n+' foto(s)';}

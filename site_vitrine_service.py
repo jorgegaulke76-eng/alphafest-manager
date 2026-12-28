@@ -16,6 +16,7 @@ from urllib.parse import quote
 
 from site_manager_service import avaliar_produto_site
 from catalogo_orcamento_service import aliases_catalogo_atomicos
+from site_texto_exibicao import nome_exibicao
 
 
 ImagemResolver = Optional[Callable[[str], str]]
@@ -177,6 +178,7 @@ def selecionar_produtos_vitrine(
     concluída/homologada.
     """
     saida: List[Dict[str, Any]] = []
+    vistos_produtos = set()
     for indice, produto in enumerate(catalogo or []):
         if not isinstance(produto, dict):
             continue
@@ -208,6 +210,12 @@ def selecionar_produtos_vitrine(
         else:
             item["categoria_publica"] = item["categoria_comercial"] or "Festas & Personalizados"
             item["subcategoria_publica"] = ""
+        # Cadastro duplicado no Catálogo (mesmo nome e mesma foto) entra uma
+        # vez só na vitrine; variações com foto/nome distintos são mantidas.
+        chave = (_slug(str(item.get("nome") or "")), str(item.get("imagem_principal") or "").strip())
+        if chave[0] and chave in vistos_produtos:
+            continue
+        vistos_produtos.add(chave)
         saida.append(item)
 
     if usar_taxonomia_catalogo:
@@ -375,6 +383,7 @@ def gerar_html_vitrine(
     frequencia_aliases = Counter(alias for aliases in aliases_produtos for alias in aliases)
     for item, aliases in zip(produtos, aliases_produtos):
         nome = str(item.get("nome") or "Produto").strip() or "Produto"
+        nome_exib = nome_exibicao(nome)
         descricao = str(item.get("descricao") or "").strip()
         categorias_origem = _lista(item.get("categorias_origem") or item.get("categorias_site") or [])
         categoria_origem = str(item.get("categoria_origem") or item.get("categoria") or "").strip()
@@ -400,7 +409,7 @@ def gerar_html_vitrine(
                 if not img.startswith(("http://", "https://", "data:image/")):
                     img = ""
         imagem_html = (
-            f'<img src="{html.escape(img, quote=True)}" alt="{html.escape(nome, quote=True)}" loading="lazy" decoding="async" fetchpriority="low">'
+            f'<img src="{html.escape(img, quote=True)}" alt="{html.escape(nome_exib, quote=True)}" loading="lazy" decoding="async" fetchpriority="low">'
             if img else '<div class="placeholder">AlphaFest</div>'
         )
         opcoes = item.get("variacoes") or []
@@ -437,9 +446,9 @@ def gerar_html_vitrine(
                 data-detail-category="{html.escape(categoria, quote=True)}" data-detail-subcategory="{html.escape(subcategoria_publica, quote=True)}"
                 data-detail-price="{html.escape(preco, quote=True)}" data-detail-image="{html.escape(img, quote=True)}"
                 data-detail-whatsapp="{html.escape(href, quote=True)}" data-detail-gallery="{'1' if tem_galeria else '0'}"
-                {f'data-gallery-product="{html.escape(produto_slug, quote=True)}" data-gallery-label="{html.escape(nome, quote=True)}"' if tem_galeria else ''}>
+                {f'data-gallery-product="{html.escape(produto_slug, quote=True)}" data-gallery-label="{html.escape(nome_exib, quote=True)}"' if tem_galeria else ''}>
                 <div class="photo">{imagem_html}</div>
-                <div class="card-body compact-body"><h3>{html.escape(nome)}</h3></div>
+                <div class="card-body compact-body"><h3>{html.escape(nome_exib)}</h3></div>
             </article>'''
         )
 
