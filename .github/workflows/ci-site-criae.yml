@@ -1,0 +1,59 @@
+name: CI - Site Criae no navegador (consolidado)
+# Previas de navegador antes nos gates HF285/HF286/HF287.
+on:
+  pull_request:
+    branches: [main]
+    paths: ['site_criae*.py', 'scripts/hf285_*.py', 'scripts/hf286_*.py', 'test_site_criae*.py', '.github/workflows/ci-site-criae.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: ci-criae-${{ github.ref }}
+  cancel-in-progress: true
+env:
+  PYTHONDONTWRITEBYTECODE: '1'
+  MPLBACKEND: Agg
+  SUPABASE_URL: ''
+  SUPABASE_KEY: ''
+  SUPABASE_ANON_KEY: ''
+  SUPABASE_SERVICE_KEY: ''
+  SUPABASE_SERVICE_ROLE_KEY: ''
+  AWS_ACCESS_KEY_ID: ''
+  AWS_SECRET_ACCESS_KEY: ''
+  CLOUDFLARE_API_TOKEN: ''
+  RCLONE_CONFIG: ''
+jobs:
+  navegador-criae:
+    name: Previa Criae desktop e celular
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+      - name: Instalar Playwright e dependencias
+        run: |
+          python -m pip install playwright==1.56.0 requests pillow
+          python -m playwright install chromium
+      - name: Conferir desktop e celular e fluxo do WhatsApp (HF285)
+        run: python -m scripts.hf285_criae_browser_preview
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: hf285-criae-preview-desktop-mobile
+          path: hf285-criae-preview/
+          if-no-files-found: warn
+          retention-days: 7
+      - name: Capturar paginas publicas e a previa Criae (HF286/HF287)
+        run: python -m scripts.hf286_capture_visual_reference
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: hf286-site-original-vs-criae
+          path: hf286-design-reference/
+          if-no-files-found: warn
+          retention-days: 7

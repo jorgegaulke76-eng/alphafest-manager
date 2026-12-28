@@ -1,0 +1,106 @@
+name: CI - Testes Python (consolidado)
+# Consolida os gates HF de testes unitarios (antes ~148 workflows).
+# Cobertura: uniao de todos os modulos de teste e py_compile dos gates antigos.
+on:
+  pull_request:
+    branches: [main]
+    paths: ['**.py', 'requirements.txt', '.github/workflows/ci-*.yml', 'VERSAO', 'VERSAO.txt', 'RELEASE_INFO.json']
+  push:
+    paths: ['**.py', 'requirements.txt', '.github/workflows/ci-*.yml', 'VERSAO', 'VERSAO.txt', 'RELEASE_INFO.json']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: ci-testes-${{ github.ref }}
+  cancel-in-progress: true
+env:
+  PYTHONDONTWRITEBYTECODE: '1'
+  MPLBACKEND: Agg
+  SUPABASE_URL: ''
+  SUPABASE_KEY: ''
+  SUPABASE_ANON_KEY: ''
+  SUPABASE_SERVICE_KEY: ''
+  SUPABASE_SERVICE_ROLE_KEY: ''
+  AWS_ACCESS_KEY_ID: ''
+  AWS_SECRET_ACCESS_KEY: ''
+  CLOUDFLARE_API_TOKEN: ''
+  RCLONE_CONFIG: ''
+jobs:
+  sintaxe:
+    name: Sintaxe (py_compile)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+      - name: Instalar dependencias
+        run: python -m pip install -r requirements.txt numpy pytest
+      - name: py_compile (uniao dos gates)
+        run: |
+          python -m py_compile agenda_anna_prazos_hf238_239.py alertas_status_hf166.py analytics_vendas_produtos_hf66.py anna_agenda_service.py anna_fechamento_service.py anna_pdf_sob_demanda_hf240.py anna_prioridades_hf241_244.py app.py atendimento_descarte_hf62.py atribuicao_comercial_hf183.py backup_continuidade_hf85.py backup_plano_hf154.py backup_readiness_hf152.py backup_schedule_service.py backup_status_hf142.py backup_status_ui_hf142.py benchmark_zip_hf176.py biblioteca_3d_custos_service.py biblioteca_3d_descricao_service.py biblioteca_3d_ficha_reset_service.py biblioteca_3d_ficha_service.py biblioteca_3d_filtros_service.py biblioteca_3d_metadados_service.py biblioteca_3d_previa_service.py biblioteca_3d_prontidao_service.py biblioteca_3d_selo_service.py biblioteca_3d_simulador_ui.py bundle_cifrado_hf156.py catalogo_modalidade_preco_service.py central_oportunidades.py cloud_db.py cobertura_recuperacao_hf153.py conferencia_consistencia_pedidos_hf217.py conferencia_ids_captacao_hf182.py conferencia_pedidos_hf189.py conferencia_vinculos_hf68.py config.py consulta_roteiro_hf73.py copiar_proposta_hf164.py demanda_organica_produtos_hf219.py destino_backup_hf158.py diagnostico_operacional_hf162.py encerramento_sem_retorno_hf64.py estado_backup_saude_hf167.py estado_pagina_captacao_hf186.py exportacao_consulta_hf163.py filtros_conferencia_hf69.py funil_comercial_hf148.py hf245_release_local_service.py historico_unico_hf185.py ids_captacao_hf181.py indices_comerciais_hf187.py insights_organicos_hf67.py operacao_avancada_hf226_230.py operacao_foco_hf246_250.py operacao_integrada_hf221_225.py oportunidades_3d_seletor_service.py oportunidades_3d_vinculo_service.py paginacao_captacao_hf177.py paginacao_consulta_hf147.py painel_exec_eficiencia_hf231_235.py peso_publicavel_hf174.py previa_historico_hf165.py prioridades_comerciais_hf70.py qualidade_comercial_hf270.py qualidade_funil_hf150.py relatorio_peso_zip_hf172.py resumo_diario_hf71.py retorno_registrado_hf65.py retornos_sem_envio_hf63.py roteiro_diario_hf72.py saude_sistema_hf216.py scripts/auditar_cobertura_recuperacao_hf206.py scripts/auditar_estabilidade_sql_storage_hf209.py scripts/auditar_storage_metadados_bytes_hf208.py scripts/autenticar_manifesto_backup_hf191.py scripts/avaliar_prontidao_homologacao_hf210.py scripts/comparar_inventarios_backup_hf192.py scripts/consolidar_relatorio_recuperacao_hf213.py scripts/diagnosticar_backup_wsl_hf261.py scripts/empacotar_backup_privado_hf196.py scripts/exportar_sql_privado_hf198.py scripts/exportar_storage_s3_privado_hf199.py scripts/gate_artefatos_privados_hf214.py scripts/gerar_inventario_backup_hf193.py scripts/hf84_preflight_seguranca.py scripts/hf86_backup_externo.py scripts/hf87_repo_security_audit.py scripts/hf88_historico_git.py scripts/hf88_restauracao_isolada.py scripts/inventariar_catalogo_postgres_hf207.py scripts/preflight_backup_hf195.py scripts/preparar_pacotes_backup_hf200.py scripts/sincronizar_release_rodape.py scripts/transferir_drive_privado_hf259.py scripts/verificar_assinatura_origem_hf212.py scripts/verificar_evidencias_locais_hf211.py scripts/verificar_janela_backup_hf204.py scripts/verificar_pacote_backup_hf190.py site_banner_hf78.py site_campaign_service.py site_cloudflare_publish_service.py site_completo_service.py site_corporativo_service.py site_criae_3d_icons.py site_criae_brand_service.py site_criae_hf285_service.py site_criae_publish_gate_hf288.py site_dicas_multicanal_service.py site_especialidades_hf283_service.py site_grafica_hf278_service.py site_home_content_service.py site_imagens_hf76.py site_imagens_remotas_hf79.py site_manager_service.py site_mascotes_natal_hf80.py site_metrics_dashboard_ui.py site_metrics_service.py site_mobile_imagens_hf81.py site_posts_service.py site_preview_hf280_service.py site_production_service.py site_quote_forms.py site_quote_origin.py site_redirects_hf274.py site_visual_hf48_service.py site_vitrine_service.py stream_cifrado_hf157.py system_health_ui.py test_acoes_mobile_hf179.py
+          python -m py_compile test_age_real_hf197.py test_alertas_status_hf166.py test_analytics_vendas_produtos_hf66.py test_atendimento_descarte_hf62.py test_atribuicao_comercial_hf183.py test_auditar_cobertura_recuperacao_hf206.py test_auditar_estabilidade_sql_storage_hf209.py test_auditar_storage_metadados_bytes_hf208.py test_auditoria_site_hf76.py test_autenticar_manifesto_backup_hf191.py test_avaliar_prontidao_homologacao_hf210.py test_backup_continuidade_hf85.py test_backup_plano_hf154.py test_backup_readiness_hf152.py test_benchmark_zip_hf176.py test_biblioteca_3d_previa.py test_bundle_cifrado_hf156.py test_carrossel_acessibilidade_hf77.py test_ciclo_completo_age_hf201.py test_cobertura_recuperacao_hf153.py test_comparar_inventarios_backup_hf192.py test_conferencia_consistencia_pedidos_hf217.py test_conferencia_ids_captacao_hf182.py test_conferencia_pedidos_hf189.py test_conferencia_vinculos_hf68.py test_consolidar_relatorio_recuperacao_hf213.py test_consulta_roteiro_hf73.py test_copiar_proposta_hf164.py test_demanda_organica_produtos_hf219.py test_destino_backup_hf158.py test_diagnosticar_backup_wsl_hf261.py test_diagnostico_operacional_hf162.py test_empacotar_backup_privado_hf196.py test_encerramento_sem_retorno_hf64.py test_estado_backup_saude_hf167.py test_estado_pagina_captacao_hf186.py test_exportacao_consulta_hf163.py test_exportar_sql_privado_hf198.py test_exportar_storage_s3_hf199.py test_fechamento_anna_identificacoes_hf251.py test_filtros_conferencia_hf69.py test_filtros_mobile_hf180.py test_formulario_mobile_hf188.py test_funil_comercial_hf148.py test_gate_artefatos_privados_hf214.py test_gerar_inventario_backup_hf193.py test_hf100_reset_cadastro.py test_hf101_troca_modelo.py test_hf103_ficha_comercial.py test_hf104_metadados.py test_hf105_previa.py test_hf106_custos.py test_hf109_filtros.py test_hf109_integracao.py test_hf142_backup_status.py test_hf143_backup_guard.py test_hf170_paginas_unicas.py test_hf171_zip_integridade.py test_hf282_vitrine_corporativa.py test_hf284_quote_sources.py test_hf84_preflight.py test_hf86_backup_externo.py test_hf88_restauracao_historico.py test_hf89_guardrails.py test_hf93_previa_antes_salvar.py test_hf94_previa_automatica.py test_hf96_3mf_multiplas_malhas.py test_hf97_descricao_curta.py test_hf98_ficha_automatica.py test_hf99_nome_comercial.py test_historico_unico_hf185.py test_ids_captacao_hf181.py test_imagens_remotas_hf79.py test_indices_comerciais_hf187.py test_insights_organicos_hf67.py test_interface_comercial_hf74.py test_inventariar_catalogo_postgres_hf207.py test_mascotes_natal_hf80.py test_paginacao_captacao_hf177.py test_paginacao_consulta_hf147.py test_peso_publicavel_hf174.py test_preflight_backup_hf195.py test_preflight_executor_hf194.py test_preparar_pacotes_backup_hf200.py test_previa_historico_hf165.py test_prioridades_comerciais_hf70.py test_prioridades_zip_hf173.py test_qualidade_funil_hf150.py test_relatorio_peso_zip_hf172.py test_release_live_hf272.py test_restauracao_postgres_isolada_hf205.py test_resumo_diario_hf71.py test_retorno_registrado_hf65.py test_retornos_sem_envio_hf63.py test_roteiro_diario_hf72.py test_saude_sistema_hf216.py test_sem_envio_hf178.py test_seo_brindes_itatiba_hf275.py test_seo_legado_hf274.py test_seo_local_itatiba.py test_seo_novidades_itatiba.py test_sincronizar_release_rodape.py test_site_acessibilidade_mobile_hf218.py test_site_banner_hf78.py test_site_criae_hf285.py test_site_criae_hf287.py test_site_criae_publish_hf288.py test_site_depoimentos_hf59.py test_site_depoimentos_hf75.py test_site_especialidades_hf283.py test_site_grafica_hf278.py test_site_imagens_hf76.py test_site_metrics_funnel_hf53.py test_site_mobile_grid_hf273.py test_site_mobile_hf81.py test_site_preview_hf280.py test_site_servicos_links_hf276.py test_stream_cifrado_hf157.py test_streaming_backup_hf202.py test_transferir_drive_privado_hf259.py test_verificador_backup_hf155.py test_verificar_assinatura_origem_hf212.py test_verificar_evidencias_locais_hf211.py test_verificar_janela_backup_hf204.py test_verificar_pacote_backup_hf190.py test_zip_assets_hf175.py verificador_backup_hf155.py zip_assets_hf175.py
+      - name: Arquivos essenciais preservados
+        run: |
+          test -s app.py
+          test -s requirements.txt
+          test -s central_oportunidades.py
+          test -s thu_comercial_service.py
+          test -s proposal_status.py
+          test -s analytics_vendas_produtos_hf66.py
+      - name: Benchmark zip HF176
+        run: python benchmark_zip_hf176.py
+  testes:
+    name: Testes unitarios (parte ${{ matrix.parte }}/6)
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - parte: 1
+            modulos: "test_acoes_mobile_hf179 test_atribuicao_comercial_hf183 test_backup_continuidade_hf85 test_carrossel_acessibilidade_hf77 test_conferencia_vinculos_hf68 test_diagnosticar_backup_wsl_hf261 test_exportar_sql_privado_hf198 test_formulario_mobile_hf188 test_hf103_ficha_comercial test_hf109_filtros test_hf112_integracao test_hf122_conferencia_comercial test_hf128_cartoes_central test_hf134_proximo_pendente test_hf138_resumo test_hf160_acl_replay test_hf60_catalogo_integracao test_hf89_guardrails test_hf99_nome_comercial test_interface_comercial_hf74 test_paginacao_captacao_hf177 test_previa_historico_hf165 test_release_live_hf272 test_saude_sistema_hf216 test_seo_novidades_itatiba test_site_criae_hf287 test_site_imagens_hf76 test_site_search_hf53 test_verificar_assinatura_origem_hf212"
+          - parte: 2
+            modulos: "test_agenda_anna_hf236_240 test_auditar_cobertura_recuperacao_hf206 test_backup_plano_hf154 test_cobertura_recuperacao_hf153 test_consolidar_relatorio_recuperacao_hf213 test_diagnostico_operacional_hf162 test_exportar_storage_s3_hf199 test_funil_comercial_hf148 test_hf104_metadados test_hf109_integracao test_hf112_vinculo test_hf123_central_pendencias test_hf129_atalho_incompletas test_hf135_progresso test_hf139_prioridades test_hf161_acl_setup test_hf60_storage_isolado test_hf93_previa_antes_salvar test_historico_unico_hf185 test_inventariar_catalogo_postgres_hf207 test_paginacao_consulta_hf147 test_prioridades_comerciais_hf70 test_resumo_diario_hf71 test_seguranca_operacional_hf220 test_sincronizar_release_rodape test_site_criae_publish_hf288 test_site_metrics_funnel_hf53 test_site_servicos_links_hf276 test_verificar_evidencias_locais_hf211"
+          - parte: 3
+            modulos: "test_alertas_status_hf166 test_auditar_estabilidade_sql_storage_hf209 test_backup_readiness_hf152 test_comparar_inventarios_backup_hf192 test_consulta_roteiro_hf73 test_encerramento_sem_retorno_hf64 test_fechamento_anna_identificacoes_hf251 test_gate_artefatos_privados_hf214 test_hf105_previa test_hf110_integracao test_hf113_integracao test_hf124_editor_pendencias test_hf130_urgencia_pendencias test_hf135_progresso_ui test_hf140_foco test_hf170_paginas_unicas test_hf84_preflight test_hf94_previa_automatica test_ids_captacao_hf181 test_mascotes_natal_hf80 test_painel_exec_eficiencia_hf231_235 test_prioridades_zip_hf173 test_retorno_registrado_hf65 test_sem_envio_hf178 test_site_acessibilidade_mobile_hf218 test_site_depoimentos_hf59 test_site_mobile_grid_hf273 test_site_vitrine_hf52 test_verificar_janela_backup_hf204"
+          - parte: 4
+            modulos: "test_analytics_vendas_produtos_hf66 test_auditar_storage_metadados_bytes_hf208 test_benchmark_zip_hf176 test_conferencia_consistencia_pedidos_hf217 test_copiar_proposta_hf164 test_estado_backup_saude_hf167 test_ficha_producao_hf58 test_gerar_inventario_backup_hf193 test_hf106_custos test_hf110_prontidao test_hf113_seletor test_hf125_orientacoes_editor test_hf131_resumo_subcategorias test_hf136_acoes test_hf141_proximo_subcategoria test_hf171_zip_integridade test_hf86_backup_externo test_hf96_3mf_multiplas_malhas test_imagens_remotas_hf79 test_operacao_avancada_hf226_230 test_peso_publicavel_hf174 test_qualidade_comercial_hf270 test_retornos_sem_envio_hf63 test_seo_brindes_itatiba_hf275 test_site_banner_hf78 test_site_depoimentos_hf75 test_site_mobile_hf81 test_stream_cifrado_hf157 test_zip_assets_hf175"
+          - parte: 5
+            modulos: "test_anna_prioridades_hf241_245 test_auditoria_site_hf76 test_biblioteca_3d_previa test_conferencia_ids_captacao_hf182 test_demanda_organica_produtos_hf219 test_estado_pagina_captacao_hf186 test_filtros_conferencia_hf69 test_hf100_reset_cadastro test_hf107_simulador_ui test_hf111_integracao test_hf114_selo_padrao test_hf126_acompanhamento_central test_hf132_filtro_subcategorias test_hf136_integracao test_hf142_backup_status test_hf282_vitrine_corporativa test_hf87_repo_security_audit test_hf97_descricao_curta test_indices_comerciais_hf187 test_operacao_foco_hf246_250 test_preflight_backup_hf195 test_qualidade_funil_hf150 test_roteiro_diario_hf72 test_seo_legado_hf274 test_site_cart_hf53 test_site_especialidades_hf283 test_site_posts_hf53 test_transferir_drive_privado_hf259"
+          - parte: 6
+            modulos: "test_atendimento_descarte_hf62 test_avaliar_prontidao_homologacao_hf210 test_bundle_cifrado_hf156 test_conferencia_pedidos_hf189 test_destino_backup_hf158 test_exportacao_consulta_hf163 test_filtros_mobile_hf180 test_hf101_troca_modelo test_hf108_integracao_simulador test_hf111_selo test_hf121_diagnostico test_hf127_indicadores_central test_hf133_retorno_central test_hf137_guia test_hf143_backup_guard test_hf284_quote_sources test_hf88_restauracao_historico test_hf98_ficha_automatica test_insights_organicos_hf67 test_operacao_integrada_hf221_225 test_preflight_executor_hf194 test_relatorio_peso_zip_hf172 test_roteiro_producao_hf51 test_seo_local_itatiba test_site_criae_hf285 test_site_grafica_hf278 test_site_preview_hf280 test_verificador_backup_hf155"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+      - name: Instalar dependencias
+        run: python -m pip install -r requirements.txt numpy pytest
+      - name: Rodar modulos da parte ${{ matrix.parte }}
+        run: python -m unittest -v ${{ matrix.modulos }}
+  testes-diretorio-tests:
+    name: Testes em tests/ (discover + pytest)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+      - name: Instalar dependencias
+        run: python -m pip install -r requirements.txt numpy pytest
+      - name: Modalidades de preco do site
+        run: python -m unittest discover -s tests -p test_modalidades_preco_site.py -v
+      - name: Preflight de release (pytest)
+        run: python -m pytest -q tests/test_hf65_24_52_release_preflight.py
