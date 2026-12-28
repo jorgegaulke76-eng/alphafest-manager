@@ -137,7 +137,7 @@ export default {
       return new Response('export const glyphs='+JSON.stringify(glyphs)+';\n/* '+notices.replaceAll('*/','* /')+' */',{
         headers:{'content-type':'application/javascript; charset=utf-8','cache-control':'public, max-age=604800','x-content-type-options':'nosniff'}});
     // Mantém as URLs de abas abertas e do primeiro editor de termomoldagem.
-    if(request.method==='GET'&&/^\/estudio-3d\/modelos-(?:(?:ejetor|termo)-v1|estudio-v(?:[2-9]|10|11|12|13|14|15|16|17|18|19|20))\.js$/.test(pathname)){
+    if(request.method==='GET'&&/^\/estudio-3d\/modelos-(?:(?:ejetor|termo)-v1|estudio-v(?:[2-9]|10|11|12|13|14|15|16|17|18|19|20|21))\.js$/.test(pathname)){
       const asset=await env.ASSETS.fetch(new Request(new URL('/assets/estudio-3d/model-worker-WywWKGfq.js',request.url)));
       if(!asset.ok)return new Response('Modelo indisponível',{status:503});
       const code=await asset.text();
@@ -205,7 +205,7 @@ export default {
       const page=original.status===404 ? await env.ASSETS.fetch(request) : original;
       const isLanding=pathname==='/estudio-3d'||pathname==='/estudio-3d/';
       const serverPilot=new URL(request.url).searchParams.get('af_export')==='server'&&(await studioCanExport(request,env));
-      const moduleLink=serverPilot?'/estudio-3d/editor-BCrS_WZV.js?af_export=server&access=20261221colorir-fix-pilot':'/estudio-3d/editor-BCrS_WZV.js?access=20261221colorir-fix';
+      const moduleLink=serverPilot?'/estudio-3d/editor-BCrS_WZV.js?af_export=server&access=20261228novos-geradores-pilot':'/estudio-3d/editor-BCrS_WZV.js?access=20261228novos-geradores';
       if(!isLanding||request.method!=='GET'||!page.ok||
         !page.headers.get('content-type')?.includes('text/html')) return page;
       if(ctx&&browserRequest(request)){
@@ -241,7 +241,7 @@ export default {
       return new HTMLRewriter()
         .on('header.header',{element(el){el.replace(header,{html:true});}})
         .on('nav.site-nav',{element(el){el.remove();}})
-        .on('.af-estudio-head p',{element(el){el.setInnerContent('Crie cortadores com carimbo, ejetores de brigadeiro, formas para silicone, miniaturas em relevo, enfeites termomoldados, etiquetas para lápis e canetas, chaveiros com nome, marcadores de taça e plaquinhas para colorir. Ajuste as medidas e confira as peças em 3D. Com o <a href="'+PLANS+'">plano Studio</a>, baixe os arquivos em STL, ZIP e 3MF.',{html:true});}})
+        .on('.af-estudio-head p',{element(el){el.setInnerContent('Crie cortadores com carimbo, ejetores de brigadeiro, formas para silicone, miniaturas em relevo, enfeites termomoldados, etiquetas para lápis e canetas, chaveiros com nome, marcadores de taça, plaquinhas para colorir, topos de bolo, cortadores de letras, placas QR Code Pix, fotos em relevo, chaveiros com logo e suportes de celular. Ajuste as medidas e confira as peças em 3D. Com o <a href="'+PLANS+'">plano Studio</a>, baixe os arquivos em STL, ZIP e 3MF.',{html:true});}})
         .on('#alphafest-studio-root',{element(el){el.before(strip+supportHTML+(serverPilot?'<p style="padding:9px 14px;background:#e7f6ff;color:#06508c;border-radius:9px"><strong>Teste de exportação no servidor:</strong> use STL ou ZIP normalmente e confira o arquivo. Esta prévia não altera o editor padrão.</p>':''),{html:true});}})
         .on('head',{element(el){el.append(headerStyle+style+supportCSS+unifiedPlansScript+statusScript+analyticsScript+metrics,{html:true});}})
         .on('script[src="/assets/estudio-3d/estudio-BCrS_WZV.js"]',{element(el){el.setAttribute('src',moduleLink);}})
