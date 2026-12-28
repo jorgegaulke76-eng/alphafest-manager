@@ -74,3 +74,43 @@ test('a fonte da abertura é local e pode ser armazenada em cache',async()=>{
  assert.equal(Buffer.from(await response.arrayBuffer()).toString('ascii',0,4),'wOF2');
  assert.equal((await worker.fetch(new Request(url,{method:'HEAD'}),{})).body,null);
 });
+
+test('os destaques usam o coletor da home sem contar menu, robôs ou clique direito',async()=>{
+ const {metricsScript}=await import('./site.mjs');
+ const {runInNewContext}=await import('node:vm');
+ const {readFile}=await import('node:fs/promises');
+ const generator=await readFile(new URL('../../site_metrics_service.py',import.meta.url),'utf8');
+ const marker='window.__alphafestMetricsReady=true;';
+ for(const token of [marker,'const endpoint=','const clientId=','const CFG='])assert.ok(generator.includes(token));
+ const script=metricsScript();
+ let source='';
+ const chunks=["(function(){const endpoint='/events', key='sb_publishable_demo';const CFG={key};const clientId='one';",
+  marker.slice(0,12),marker.slice(12),'})();',''];
+ chunks.forEach((text,i)=>script.text({text,lastInTextNode:i===chunks.length-1,
+  remove(){},replace(code){source=code}}));
+ const events=[], listeners={};
+ runInNewContext(source,{
+  window:{},document:{addEventListener(type,fn){listeners[type]=fn}},
+  fetch(url,{body,keepalive,credentials,referrerPolicy}){
+   events.push({url,body:JSON.parse(body),keepalive,credentials,referrerPolicy});
+   return Promise.resolve();
+  }
+ });
+ function fire(href,{type='click',button=0,trusted=true,inCard=true}={}){
+  listeners[type]({type,button,isTrusted:trusted,target:{closest(selector){
+   assert.equal(selector,'#atalhos a.feature');
+   return inCard?{getAttribute(){return href}}:null;
+  }}});
+ }
+ fire('/criae/',{inCard:false});
+ fire('/criae/',{trusted:false});
+ fire('/empresas/');
+ fire('/criae/',{type:'auxclick',button:2});
+ fire('/criae/');
+ fire('/estudio-3d/',{type:'auxclick',button:1});
+ fire('/arquivos-digitais/');
+ assert.deepEqual(events,['criae','estudio-3d','arquivos-digitais'].map(code=>({
+  url:'/events',keepalive:true,credentials:'omit',referrerPolicy:'no-referrer',
+  body:{event_type:'home_highlight_click',event_context:code,page_path:'/',client_id:'one'}
+ })));
+});

@@ -166,6 +166,20 @@ def render_dashboard(st, pd, summary: dict, friendly_name: Callable[[str], str])
         c.metric('Cliques no WhatsApp', _positive_int(current.get('whatsapp')), help='Tentativas de abrir o WhatsApp, não mensagens enviadas.')
         d.metric('Sessões estimadas', _positive_int(current.get('sessions')), help='Sessões identificadas pelo navegador; estimativa, não pessoas únicas.')
         st.caption('Acessos e cliques são eventos. O período selecionado não altera a janela de 30 dias dos rankings abaixo.')
+        highlights = current.get('home_highlights')
+        st.markdown('#### Destaques da página inicial')
+        if highlights:
+            st.dataframe(pd.DataFrame([
+                {'Chamada': row['label'], 'Visitantes estimados': row['visitors'], 'Cliques': row['clicks']}
+                for row in highlights
+            ]), hide_index=True, width="stretch")
+            st.caption('Medição iniciada em 28/12/2026. Cada navegador conta uma vez por chamada no período selecionado. '
+                       'Cliques repetidos entram no total de cliques. Acessos pelo menu e por links externos ficam de fora.')
+            missing = sum(row['unidentified'] for row in highlights)
+            if missing:
+                st.caption(f'Cliques sem identificador de navegador, fora da estimativa de visitantes — {missing}.')
+        else:
+            st.info('Dados dos destaques indisponíveis. Use o botão Atualizar agora.')
         st.markdown('#### 🛒 Canais de orçamento · últimos 30 dias')
         a, b, c, d = st.columns(4)
         a.metric('Carrinho → WhatsApp', _positive_int(commercial.get('cart')))
