@@ -107,10 +107,10 @@ Se o projeto usar logotipo, prefira um arquivo com boa definição. Esclareça s
 uma arte digital ou um item já produzido. Antes da impressão, confira atentamente
 grafia, datas, idade e contatos.</p>
 <h2>4. Planeje o prazo com antecedência</h2>
-<p>O tempo de confecção depende do material, da quantidade, da etapa de criação e
-da agenda de produção. Informe a data do evento já no primeiro contato e inclua
+<p>O prazo de produção costuma ser de 2 a 3 dias, dependendo do produto, podendo
+chegar a até 5 dias. Informe a data do evento já no primeiro contato e inclua
 a necessidade de montagem, retirada ou entrega na conversa. Disponibilidade e
-prazo devem ser confirmados no orçamento.</p>
+o prazo do seu pedido são confirmados no orçamento.</p>
 <h2>5. Cuidados conforme o tipo de produto</h2>
 <p><strong>Balões:</strong> informe se a montagem será interna ou externa, as medidas
 do espaço e a exposição ao sol e vento. <strong>Impressão 3D:</strong> indique
@@ -121,6 +121,9 @@ legibilidade da marca e no uso real do objeto.</p>
 <p>O catálogo apresenta exemplos de produtos e trabalhos. Como cada projeto pode
 variar em tamanho, material, arte e quantidade, os valores e prazos são confirmados
 pela equipe conforme os detalhes solicitados. A consulta não constitui compra automática.</p>
+<p>Aceitamos Pix, cartão e dinheiro. Você pode retirar na loja, na
+Av. Manoel Virgínio de Almeida, 442, em Itatiba, ou combinar a entrega
+durante o atendimento.</p>
 <p><a href="/">Conheça a vitrine de produtos</a> ou
 <a href="/#contato">entre em contato com a AlphaFest</a>.</p>
 """

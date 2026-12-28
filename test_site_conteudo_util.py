@@ -29,6 +29,16 @@ class GuiaConteudoUtilTests(unittest.TestCase):
         self.assertIn('href="/dicas/como-escolher-e-montar-um-kit-festa-personalizado/"', html)
         self.assertEqual(html.count('id="guia-personalizacao-alphafest"'), 1)
 
+    def test_informacoes_comerciais_no_guia(self):
+        html = inject_conteudo_util(self.base)
+        self.assertIn("Quais são as formas de pagamento?", html)
+        self.assertIn("Aceitamos Pix, cartão e dinheiro.", html)
+        self.assertIn("Qual é o prazo de produção?", html)
+        self.assertIn("de 2 a 3 dias", html)
+        self.assertIn("até 5 dias", html)
+        self.assertIn("Vocês fazem entrega ou é só retirada?", html)
+        self.assertIn("Av. Manoel Virgínio de Almeida, 442", html)
+
     def test_conteudo_nao_vazio(self):
         self.assertGreaterEqual(len(PERGUNTAS), 5)
         self.assertTrue(all(title and answer for title, answer in PERGUNTAS))

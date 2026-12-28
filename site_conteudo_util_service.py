@@ -65,6 +65,23 @@ PERGUNTAS = (
         "encaixar em outra peça e quais condições de uso são esperadas. "
         "A viabilidade depende da geometria, do material e do acabamento pretendido.",
     ),
+    (
+        "Quais são as formas de pagamento?",
+        "Aceitamos Pix, cartão e dinheiro. A forma de pagamento é combinada "
+        "no atendimento, junto com a confirmação do pedido.",
+    ),
+    (
+        "Qual é o prazo de produção?",
+        "O prazo de produção costuma ser de 2 a 3 dias, dependendo do produto, "
+        "podendo chegar a até 5 dias. Informe a data do evento já no primeiro "
+        "contato para confirmarmos o prazo do seu pedido no orçamento.",
+    ),
+    (
+        "Vocês fazem entrega ou é só retirada?",
+        "Fazemos entrega e também retirada na loja, na Av. Manoel Virgínio de "
+        "Almeida, 442, em Itatiba. Combine a melhor opção para você durante "
+        "o atendimento.",
+    ),
 )
 
 def inject_conteudo_util(site_html: str) -> str:
