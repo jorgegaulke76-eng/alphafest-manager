@@ -25,7 +25,8 @@ except Exception:  # permite testes/empacotamento fora do Streamlit
 TIMEOUT = 10
 TABLE = "site_metrics_events"
 DASHBOARD_PAGE_SIZE = 5000
-DASHBOARD_EVENT_TYPES = ("page_view", "product_open", "whatsapp_click", "search", "gallery_open", "occasion_filter", "category_filter")
+DASHBOARD_EVENT_TYPES = ("page_view", "product_open", "whatsapp_click", "search", "gallery_open", "occasion_filter", "category_filter", "home_highlight_click")
+HOME_HIGHLIGHTS = {"criae": "CRIAÊ", "estudio-3d": "Estúdio 3D", "arquivos-digitais": "Arquivos Digitais"}
 
 
 def _secret(name: str) -> str:
@@ -441,6 +442,28 @@ def _event_timestamp(row: dict[str, Any]) -> datetime | None:
         return None
 
 
+def _home_highlights(rows: Iterable[dict[str, Any]], since: datetime, until: datetime) -> list[dict[str, Any]]:
+    """Um navegador pode clicar várias vezes e aparecer em mais de uma chamada."""
+    clicks = Counter()
+    visitors = {code: set() for code in HOME_HIGHLIGHTS}
+    unidentified = Counter()
+    for row in rows:
+        code = row.get("event_context")
+        if code not in visitors or row.get("page_path") != "/" or row.get("event_type") != "home_highlight_click":
+            continue
+        timestamp = _event_timestamp(row)
+        if timestamp is None or not since <= timestamp <= until:
+            continue
+        clicks[code] += 1
+        browser = str(row.get("client_id") or "").strip()
+        if browser:
+            visitors[code].add(browser)
+        else:
+            unidentified[code] += 1
+    return [{"label": label, "visitors": len(visitors[code]), "clicks": clicks[code],
+             "unidentified": unidentified[code]} for code, label in HOME_HIGHLIGHTS.items()]
+
+
 def _product_to_whatsapp_sessions(
     product_rows: Iterable[dict[str, Any]],
     whatsapp_rows: Iterable[dict[str, Any]],
@@ -739,6 +762,9 @@ def dashboard_summary(now: datetime | None = None) -> Dict[str, Any]:
     dtoday = local_now.replace(hour=0, minute=0, second=0, microsecond=0).astimezone(timezone.utc)
     d7, d30, d3y = now-timedelta(days=7), now-timedelta(days=30), now-timedelta(days=1095)
     all_rows = _dashboard_rows(d3y, now)
+    highlight_rows = _event_rows(all_rows, "home_highlight_click")
+    # A chamada da home não é uma visita, abertura de produto ou interação do funil.
+    all_rows = [row for row in all_rows if row.get("event_type") != "home_highlight_click"]
     page_rows = _event_rows(all_rows, "page_view"); product_rows = _event_rows(all_rows, "product_open"); wa_rows = _event_rows(all_rows, "whatsapp_click")
     search_rows = _event_rows(all_rows, "search"); gallery_rows = _event_rows(all_rows, "gallery_open"); occasion_rows = _event_rows(all_rows, "occasion_filter")
     page_30, product_30, wa_30 = _rows_since(page_rows,d30), _rows_since(product_rows,d30), _rows_since(wa_rows,d30)
@@ -860,6 +886,7 @@ def dashboard_summary(now: datetime | None = None) -> Dict[str, Any]:
         ps=_session_ids(page_rows,since,now); prs=_session_ids(product_rows,since,now); ws=_session_ids(wa_rows,since,now)
         product_contacts = _product_to_whatsapp_sessions(product_rows, wa_rows, since, now)
         periods[key]={"pageviews":_event_count(page_rows,since),"products":_event_count(product_rows,since),"whatsapp":_event_count(wa_rows,since),"sessions":len(ps),"product_sessions":len(prs),"whatsapp_sessions":len(ws),"conv_product":_pct(len(prs),len(ps)),"conv_whatsapp":_pct(len(ws),len(ps)),"conv_product_to_whatsapp":_pct(len(product_contacts),len(prs)),"product_to_whatsapp_sessions":len(product_contacts),"whatsapp_other_sessions":len(ws-product_contacts)}
+        periods[key]["home_highlights"] = _home_highlights(highlight_rows, since, now)
     month_start=(local_now.replace(day=1,hour=0,minute=0,second=0,microsecond=0)-timedelta(days=335)).replace(day=1).astimezone(timezone.utc)
     year_start=local_now.replace(month=1,day=1,hour=0,minute=0,second=0,microsecond=0).astimezone(timezone.utc)
     return {

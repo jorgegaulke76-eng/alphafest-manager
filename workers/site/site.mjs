@@ -30,6 +30,14 @@ const style=`<style>
 .af-page a:hover{text-decoration:underline}
 .af-page [aria-current]{font-weight:750}
 .af-page span[aria-hidden]{color:#7292b1}
+#produtos .taxonomy-nav{grid-template-columns:minmax(0,1fr)}
+#produtos .taxonomy-nav>*{min-width:0}
+#produtos .subfilter[hidden]{display:none}
+#produtos .subfilters{flex-wrap:wrap}
+#produtos .subfilter{max-width:100%;white-space:normal;overflow-wrap:anywhere}
+#servicos .service-card:has(a[data-af-service]){position:relative}
+#servicos a[data-af-service]::after{content:"";position:absolute;inset:0;z-index:1;border-radius:18px}
+#servicos a[data-af-service]:focus-visible::after{outline:3px solid #075a9c}
 html{scroll-padding-top:0}
 :where(main,section,article,div)[id]{scroll-margin-top:176px!important}
 @media(max-width:900px){:where(main,section,article,div)[id]{scroll-margin-top:145px!important}}
@@ -41,6 +49,80 @@ function trail(current,name,index){
  const title=index?'<a href="'+index+'" aria-current="location">'+name+'</a>':'<span aria-current="page">'+name+'</span>';
  return '<div class="af-page" role="navigation" aria-label="Localização"><a href="/">Início</a><span aria-hidden="true">›</span>'+parent+title+'</div>';
 }
+// O catálogo publicado pelo Manager já inicializa o identificador e o transporte
+// de métricas. Reutilize a mesma configuração pública apenas na página inicial.
+function trackHighlights(endpoint,key,clientId){
+ const links=new Map([['/criae/','criae'],['/estudio-3d/','estudio-3d'],['/arquivos-digitais/','arquivos-digitais']]);
+ const headers={apikey:key,'Content-Type':'application/json',Prefer:'return=minimal'};
+ if(!key.startsWith('sb_publishable_'))headers.Authorization='Bearer '+key;
+ function record(event){
+  if(!event.isTrusted||event.button!==(event.type==='auxclick'?1:0))return;
+  const anchor=event.target.closest?.('#atalhos a.feature');
+  const code=anchor&&links.get(anchor.getAttribute('href'));
+  if(!code)return;
+  const body=JSON.stringify({event_type:'home_highlight_click',event_context:code,
+   page_path:'/',client_id:String(clientId||'').slice(0,100)});
+  try{fetch(endpoint,{method:'POST',headers,body,keepalive:true,credentials:'omit',
+   referrerPolicy:'no-referrer'}).catch(()=>{})}catch{}
+ }
+ for(const type of ['click','auxclick'])document.addEventListener(type,record,true);
+}
+
+// O HTMLRewriter pode dividir o marcador em vários blocos. Só o script de
+// métricas é acumulado, sem copiar chaves para o Worker ou para novas variáveis globais.
+export function metricsScript(){
+ const marker='window.__alphafestMetricsReady=true;';
+ let source='';
+ return {text(chunk){
+  source+=chunk.text;
+  if(!chunk.lastInTextNode){chunk.remove();return}
+  if(source.includes('const endpoint=')&&source.includes('const clientId=')&&source.includes('const CFG=')&&
+     !source.includes('home_highlight_click')){
+   source=source.replace(marker,()=>marker+'\n('+trackHighlights.toString()+')(endpoint,CFG.key,clientId);');
+  }
+  chunk.replace(source,{html:true});
+  source='';
+ }};
+}
+
+const catalogueLinks=new Map([
+ ['Convites & papelaria',['convites-papelaria','Ver convites e papelaria']],
+ ['Gravação a laser',['gravacao-laser','Ver gravação a laser']],
+ ['Personalizados para festas',['personalizados','Ver personalizados para festas']]
+]);
+function catalogueServices(rewriter){
+ let title='',hasLink=false;
+ const subs=new Set();
+ rewriter
+  .on('#servicos article.service-card',{element(e){
+   title='';hasLink=false;
+   e.onEndTag(end=>{
+    const service=catalogueLinks.get(title.trim().replaceAll('&amp;','&'));
+    if(!service||hasLink)return;
+    const [slug,label]=service;
+    end.before('<a class="service-action" href="/?servico='+slug+'#produtos" data-af-service="'+slug+'">'+label+'</a>',{html:true});
+   });
+  }})
+  .on('#servicos article.service-card h3',{text(chunk){title+=chunk.text}})
+  .on('#servicos article.service-card a',{element(){hasLink=true}})
+  // A união das categorias reutiliza o filtro, a busca e a contagem da vitrine.
+  .on('#taxonomy-cats .filters',{element(e){
+   e.append('<button type="button" hidden style="display:none" class="filter" data-cat="convites-papelaria" data-label="Convites e papelaria">Convites e papelaria</button>',{html:true});
+  }})
+  .on('#subfilters .subfilter',{element(e){
+   if(!['convite','papelaria'].includes(e.getAttribute('data-parent')))return;
+   const slug=e.getAttribute('data-sub'), label=e.getAttribute('data-label');
+   if(!slug||!/^[a-z0-9_-]+$/.test(slug)||!label||subs.has(slug))return;
+   subs.add(slug);
+   const safe=label.replaceAll('&','&amp;').replaceAll('"','&quot;').replaceAll('<','&lt;');
+   e.after('<button type="button" hidden class="subfilter" data-parent="convites-papelaria" data-sub="'+slug+'" data-label="'+safe+'"><span>'+safe+'</span></button>',{html:true});
+  }})
+  .on('.product-card[data-cats]',{element(e){
+   const cats=e.getAttribute('data-cats');
+   if(cats.split(/\s+/).some(cat=>cat==='convite'||cat==='papelaria'))e.setAttribute('data-cats',cats+' convites-papelaria ');
+  }});
+}
+
 function navigation(){
  const nav=document.getElementById('af-v2');
  if(!nav)return;
@@ -95,6 +177,35 @@ function navigation(){
  fromHash();
  const form=nav.querySelector('form');
  form.addEventListener('submit',()=>{close();tracking=false;activate('produtos')});
+ const serviceLinks=[...document.querySelectorAll('#servicos a[data-af-service]')];
+ function showService(link){
+  const id=link.dataset.afService;
+  const filter=[...document.querySelectorAll('#taxonomy-cats .filter')].find(el=>el.dataset.cat===id);
+  const section=document.getElementById('produtos');
+  if(!filter||!section)return false;
+  for(const input of document.querySelectorAll('#search,#hf48-header-search-input'))input.value='';
+  const hasItems=[...section.querySelectorAll('.product-card')].some(card=>card.dataset.cats?.split(/\s+/).includes(id));
+  (hasItems?filter:document.querySelector('.filter[data-cat="todos"]'))?.click();
+  tracking=false;
+  activate('produtos');
+  section.setAttribute('tabindex','-1');
+  section.focus({preventScroll:true});
+  section.scrollIntoView({block:'start'});
+  return true;
+ }
+ for(const link of serviceLinks)link.addEventListener('click',event=>{
+  if(event.button||event.ctrlKey||event.metaKey||event.shiftKey||event.altKey||event.defaultPrevented)return;
+  if(showService(link)){
+   event.preventDefault();
+   if(location.hash!=='#produtos')history.pushState(null,'','#produtos');
+  }
+ });
+ const requested=serviceLinks.find(link=>link.dataset.afService===new URLSearchParams(location.search).get('servico'));
+ if(requested){
+  history.replaceState(null,'','/#produtos');
+  window.addEventListener('DOMContentLoaded',()=>showService(requested),{once:true});
+  return;
+ }
  const term=(new URLSearchParams(location.search).get('busca')||'').trim().slice(0,120);
  if(term){
   history.replaceState(null,'','/#produtos');
@@ -124,7 +235,11 @@ export function transform(response,path){
   }})
   .on('body > header:not(.corp-hero)',{element(e){e.remove()}})
   .on('nav.site-nav',{element(e){e.remove()}});
- if(home)rewriter.on('#inicio > .hero-in',{element(e){e.append(highlights,{html:true})}});
+ if(home){
+  rewriter.on('#inicio > .hero-in',{element(e){e.append(highlights,{html:true})}})
+   .on('script#alphafest-site-metrics',metricsScript());
+  catalogueServices(rewriter);
+ }
  return rewriter.transform(html);
 }
 export default {async fetch(req,env){
