@@ -118,17 +118,10 @@ def _cta_href(cfg: Dict[str, Any], empresa: Dict[str, Any]) -> str:
 
 
 def _campaign_key(cfg: Dict[str, Any]) -> str:
-    raw = json.dumps(
-        {
-            "name": cfg.get("campaign_name"),
-            "img": cfg.get("image_src"),
-            "start": cfg.get("start_date"),
-            "end": cfg.get("end_date"),
-            "cta": cfg.get("cta_text"),
-        },
-        ensure_ascii=False,
-        sort_keys=True,
-    )
+    # A chave identifica a campanha apenas pelo nome: editar arte, datas ou
+    # CTA no Manager (ou republicar o site) não pode resetar o "já viu"
+    # da sessão e fazer o popup reaparecer para quem já fechou.
+    raw = re.sub(r"\s+", " ", str(cfg.get("campaign_name") or "Campanha")).strip().casefold()
     return hashlib.sha256(raw.encode("utf-8")).hexdigest()[:16]
 
 
@@ -232,9 +225,12 @@ def inject_campaign(page: str, config: Any, empresa: Dict[str, Any], *, force_pr
   function todayLocal(){{const d=new Date();const y=d.getFullYear();const m=String(d.getMonth()+1).padStart(2,'0');const day=String(d.getDate()).padStart(2,'0');return y+'-'+m+'-'+day;}}
   const td=todayLocal(); if(!C.force && ((C.start&&td<C.start)||(C.end&&td>C.end))) return;
   const storageKey='af_campaign_seen_'+C.key;
-  if(!C.force && C.once){{try{{if(sessionStorage.getItem(storageKey)==='1') return;}}catch(e){{}}}}
+  // Uma vez por visita: sessionStorage e, como reserva para navegadores
+  // que bloqueiam o armazenamento, um cookie de sessão (sem expires).
+  function seenBefore(){{try{{if(sessionStorage.getItem(storageKey)==='1') return true;}}catch(e){{}}try{{return document.cookie.split(';').some(function(p){{return p.trim()===storageKey+'=1';}});}}catch(e){{return false;}}}}
+  if(!C.force && C.once && seenBefore()) return;
   let closed=false, timer=null;
-  function markSeen(){{if(!C.force && C.once){{try{{sessionStorage.setItem(storageKey,'1');}}catch(e){{}}}}}}
+  function markSeen(){{if(C.force || !C.once) return;try{{sessionStorage.setItem(storageKey,'1');}}catch(e){{}}try{{document.cookie=storageKey+'=1; path=/; SameSite=Lax';}}catch(e){{}}}}
   function hide(){{if(closed)return;closed=true;root.classList.add('afc65-leave');root.classList.remove('afc65-show');if(timer)clearTimeout(timer);setTimeout(function(){{root.className='';root.style.display='none';}},760);}}
   // HF83: o atraso padrao de 2s faz o pop-up virar LCP tardio no celular.
   // Respeitar atrasos personalizados pelo Manager; desktop permanece identico.
