@@ -60,6 +60,11 @@ _ATALHOS_SERVICOS_HF276 = {
     "baloes_decoracao.webp": ("/baloes-personalizados/", "Conhecer balões personalizados"),
     "brindes_personalizados.webp": ("/empresas/", "Ver brindes para empresas"),
     "grafica_rapida.webp": ("/grafica-rapida/", "Ver gráfica rápida em Itatiba"),
+    "convites_papelaria.webp": ("/convites-papelaria/", "Ver convites e papelaria"),
+    "gravacao_laser.webp": ("/gravacao-laser/", "Ver gravação a laser"),
+    # Personalizados já tem destino no catálogo filtrado da home; o
+    # data-af-service mantém o filtro aplicado pelo Worker ao clicar.
+    "personalizados_festas.webp": ("/?servico=personalizados#produtos", "Ver personalizados para festas", "personalizados"),
     "kits_festa.webp": ("/dicas/como-escolher-e-montar-um-kit-festa-personalizado/", "Como escolher seu kit festa"),
 }
 
@@ -95,11 +100,14 @@ def _bloco_servicos(*, guia_kit_publicado: bool = False) -> str:
             f'<img src="{html.escape(src, quote=True)}" alt="" loading="lazy" decoding="async">'
             if src else ""
         )
-        destino, rotulo = _ATALHOS_SERVICOS_HF276.get(icone_arquivo, ("", ""))
+        atalho_def = _ATALHOS_SERVICOS_HF276.get(icone_arquivo, ("", ""))
+        destino, rotulo = atalho_def[0], atalho_def[1]
+        servico = atalho_def[2] if len(atalho_def) > 2 else ""
         if icone_arquivo == "kits_festa.webp" and not guia_kit_publicado:
-            destino, rotulo = "", ""
+            destino, rotulo, servico = "", "", ""
+        data_servico = f' data-af-service="{html.escape(servico, quote=True)}"' if servico else ""
         atalho = (
-            f'<a class="service-action" href="{html.escape(destino, quote=True)}">'
+            f'<a class="service-action" href="{html.escape(destino, quote=True)}"{data_servico}>'
             f'{html.escape(rotulo)}</a>'
         ) if destino else ""
         destaque = icone_arquivo in (

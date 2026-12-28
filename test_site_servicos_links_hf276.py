@@ -63,10 +63,14 @@ class TestLinksServicosHF276(unittest.TestCase):
                 "/topos-de-bolo/",
                 "/papel-de-arroz/",
                 "/impressao-3d/",
+                "/convites-papelaria/",
+                "/gravacao-laser/",
+                "/?servico=personalizados#produtos",
                 "/dicas/como-escolher-e-montar-um-kit-festa-personalizado/",
             },
         )
-        self.assertEqual(sum(len(c["hrefs"]) for c in cards), 7)
+        self.assertEqual(sum(len(c["hrefs"]) for c in cards), 10)
+        self.assertIn('data-af-service="personalizados"', html)
         self.assertIn('class="service-action"', html)
         self.assertIn('Conhecer balões personalizados', html)
         self.assertIn('Ver brindes para empresas', html)
@@ -76,17 +80,18 @@ class TestLinksServicosHF276(unittest.TestCase):
     def test_guia_kit_nao_publicado_nao_cria_link_quebrado(self):
         cards, html = self._cards(False)
         hrefs = [link for c in cards for link in c["hrefs"]]
-        self.assertEqual(len(hrefs), 6)
+        self.assertEqual(len(hrefs), 9)
         self.assertNotIn(
             "/dicas/como-escolher-e-montar-um-kit-festa-personalizado/",
             hrefs,
         )
-        self.assertEqual(sum(len(c["hrefs"]) for c in cards), 6)
+        self.assertEqual(sum(len(c["hrefs"]) for c in cards), 9)
         self.assertEqual(len(cards), len(SERVICOS_PADRAO))
         self.assertIn('Kits &amp; composição de festa', html)
         self.assertEqual({k for k in _ATALHOS_SERVICOS_HF276}, {
             "baloes_decoracao.webp", "brindes_personalizados.webp", "kits_festa.webp", "grafica_rapida.webp",
-            "category:personalizados.webp", "category:papel_arroz.webp", "impressao_3d.webp"
+            "category:personalizados.webp", "category:papel_arroz.webp", "impressao_3d.webp",
+            "convites_papelaria.webp", "gravacao_laser.webp", "personalizados_festas.webp"
         })
 
     def test_estudio_3d_visivel_uma_vez_na_navegacao(self):

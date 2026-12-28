@@ -6,7 +6,8 @@ import {fontResponse} from './inter.mjs';
 
 const services={
  'baloes-personalizados':'Balões personalizados','grafica-rapida':'Gráfica rápida',
- 'topos-de-bolo':'Topos de bolo','impressao-3d':'Impressão 3D','papel-de-arroz':'Papel de arroz'
+ 'topos-de-bolo':'Topos de bolo','impressao-3d':'Impressão 3D','papel-de-arroz':'Papel de arroz',
+ 'convites-papelaria':'Convites & papelaria','gravacao-laser':'Gravação a laser'
 };
 export function currentPage(path,status){
  const [section,part]=path.split('/').filter(Boolean);
@@ -85,9 +86,10 @@ export function metricsScript(){
  }};
 }
 
+// Convites & papelaria e Gravação a laser ganharam páginas próprias e o
+// link já vem no HTML da home. Personalizados continua no catálogo filtrado;
+// a injeção abaixo é só reserva para HTML publicado sem o link estático.
 const catalogueLinks=new Map([
- ['Convites & papelaria',['convites-papelaria','Ver convites e papelaria']],
- ['Gravação a laser',['gravacao-laser','Ver gravação a laser']],
  ['Personalizados para festas',['personalizados','Ver personalizados para festas']]
 ]);
 function catalogueServices(rewriter){

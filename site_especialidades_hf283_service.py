@@ -1,4 +1,4 @@
-"""HF283: tres especialidades AlphaFest com SEO local e catalogo aprovado.
+"""HF283: especialidades AlphaFest com SEO local e catalogo aprovado.
 
 Renders static commercial pages without inventing prices, models, delivery dates,
 photos, reviews or storing customer details in this generator.
@@ -62,6 +62,36 @@ ESPECIALIDADES_HF283 = {
         "help": "Informe modelo ou referência, medidas, quantidade, cores e data desejada.",
         "gallery": "Impressões 3D cadastradas na AlphaFest",
     },
+    "convites-papelaria": {
+        "label": "Convites & papelaria",
+        "title": "Convites e papelaria personalizada em Itatiba | AlphaFest",
+        "h1": "Convites e papelaria personalizada em Itatiba",
+        "description": "Convites e papelaria personalizada em Itatiba para aniversários, casamentos e batizados. Veja referências do catálogo AlphaFest e peça orçamento.",
+        "intro": "Convites e papelaria personalizada para aniversários, casamentos, batizados e eventos especiais. Conte a ocasião, o tema e a quantidade para avaliarmos formato, arte e produção.",
+        "options": ("Convite digital personalizado", "Convites impressos", "Papelaria para festa", "Outro item de papelaria"),
+        "details": (
+            ("Ocasião e tema", "Informe o tipo de evento, o tema, os nomes e as informações que devem aparecer no convite."),
+            ("Formato e quantidade", "Diga se prefere convite digital ou impresso, o tamanho desejado e a quantidade aproximada."),
+            ("Arte e acabamento", "Envie a referência ou o arquivo disponível; papel, cores e detalhes são confirmados antes da produção."),
+        ),
+        "help": "Informe ocasião, tema, formato, quantidade e data desejada.",
+        "gallery": "Convites e papelaria do catálogo AlphaFest",
+    },
+    "gravacao-laser": {
+        "label": "Gravação a laser",
+        "title": "Gravação a laser personalizada em Itatiba | AlphaFest",
+        "h1": "Gravação a laser personalizada em Itatiba",
+        "description": "Gravação a laser personalizada em Itatiba em copos térmicos, brindes e peças sob consulta. Veja itens do catálogo AlphaFest e solicite orçamento.",
+        "intro": "Personalização e gravação a laser de peças e brindes com acabamento preciso para projetos especiais. Informe o item, a arte desejada e a quantidade para avaliarmos a gravação.",
+        "options": ("Copos e garrafas térmicas", "Brindes personalizados", "Peça personalizada sob consulta", "Outro item para gravar"),
+        "details": (
+            ("Item e material", "Informe qual peça será gravada e o material dela, para confirmarmos se aceita a gravação a laser."),
+            ("Arte, nome ou logo", "Envie a referência, o nome ou a logo que deseja gravar e onde ela deve ficar na peça."),
+            ("Quantidade e avaliação", "Diga a quantidade e a data desejada; a equipe confirma viabilidade, valor e prazo conforme o projeto."),
+        ),
+        "help": "Informe item, material, arte ou logo, quantidade e data desejada.",
+        "gallery": "Gravação a laser no catálogo AlphaFest",
+    },
 }
 
 
@@ -78,6 +108,12 @@ def _produto_corresponde_hf283(item: dict, slug: str) -> bool:
         return "papel de arroz" in corpus or "papel arroz" in corpus
     if slug == "impressao-3d":
         return "3d" in corpus or "impressao 3d" in _texto_simples(item.get("processos"))
+    if slug == "convites-papelaria":
+        return "convite" in corpus or (
+            "papelaria" in corpus and "topo" not in corpus and "papel de arroz" not in corpus
+        )
+    if slug == "gravacao-laser":
+        return "laser" in corpus or "gravacao" in corpus
     return False
 
 
