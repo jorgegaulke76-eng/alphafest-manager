@@ -5,7 +5,8 @@ import unittest
 ROOT = Path(__file__).resolve().parent
 BACKUP = ROOT / ".github/workflows/hf86-backup-cifrado.yml"
 RELEASE = ROOT / ".github/workflows/sincronizar-rodape-manager.yml"
-AUDIT = ROOT / ".github/workflows/hf87-repo-security.yml"
+# Consolidacao do CI: a auditoria HF87 passou a rodar no workflow consolidado.
+AUDIT = ROOT / ".github/workflows/ci-seguranca-backup.yml"
 
 
 class GuardrailsHF89(unittest.TestCase):
@@ -33,7 +34,7 @@ class GuardrailsHF89(unittest.TestCase):
         self.assertIn("permissions:\n  contents: read\njobs:\n  validar:", workflow)
         self.assertIn("    needs: validar", workflow)
         self.assertIn("      pull-requests: write", workflow)
-        self.assertIn("git push origin \"$branch\"", workflow)
+        self.assertIn('git push origin "$branch"', workflow)
 
     def test_auditoria_preventiva_em_pull_request(self):
         workflow = AUDIT.read_text(encoding="utf-8")
