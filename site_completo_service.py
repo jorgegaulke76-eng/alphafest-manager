@@ -135,6 +135,87 @@ def _brand_icon(name: str) -> str:
     }
     return paths.get(name, "")
 
+# Ordem comercial dos blocos da home (após o Hero): quem chega querendo
+# comprar encontra categoria, destaques e catálogo antes dos blocos
+# institucionais; contato e redes fecham a página, antes do rodapé.
+_ORDEM_BLOCOS_HOME = (
+    "novidades",                # carrossel de banners informativos
+    "categorias",               # Explore por categoria
+    "destaques",                # carrossel de destaques
+    "produtos",                 # catálogo "Encontre seu personalizado"
+    "servicos",                 # grade de serviços
+    "criae-alphafest",          # oficinas CRIAÊ
+    "galeria",                  # trabalhos realizados
+    "clientes",                 # empresas/clientes atendidos
+    "depoimentos",              # depoimentos
+    "quem-somos",               # quem somos / marca
+    "entrega-rapida",           # ideias para entrega rápida
+    "corporativo-alphafest",    # para empresas
+    "dicas-alphafest",          # Dicas & Inspirações
+    "novidades-alphafest",      # Novidades & Ofertas
+    "guia-personalizacao-alphafest",  # FAQ "Antes de encomendar"
+    "contato",                  # contato
+    "fale-alphafest",           # redes sociais
+)
+
+
+def _extrair_bloco_home(pagina: str, bloco_id: str):
+    """Localiza o span (início, fim) da section/main com o id dado.
+
+    A varredura conta aberturas/fechamentos da mesma tag, então sections
+    aninhadas dentro do bloco não cortam a extração no meio.
+    """
+    abertura = re.search(
+        r'<(section|main)\b[^>]*\bid="' + re.escape(bloco_id) + r'"[^>]*>',
+        pagina,
+    )
+    if not abertura:
+        return None
+    tag = abertura.group(1)
+    profundidade = 0
+    for m in re.finditer(r'</?' + tag + r'\b[^>]*>', pagina[abertura.start():]):
+        if m.group(0).startswith("</"):
+            profundidade -= 1
+            if profundidade == 0:
+                return abertura.start(), abertura.start() + m.end()
+        elif not m.group(0).endswith("/>"):
+            profundidade += 1
+    return None
+
+
+def _reordenar_blocos_home(pagina: str) -> str:
+    """Reordena os blocos conhecidos da home sem remover nem alterar nenhum.
+
+    Só os blocos de _ORDEM_BLOCOS_HOME presentes no HTML são movidos, na
+    ordem da tupla, para a posição do primeiro deles (logo após o Hero).
+    Todo o restante (Hero, diálogos, scripts, rodapé) fica onde está, e as
+    âncoras do menu continuam existindo porque os ids não mudam.
+    """
+    spans = {}
+    for bloco_id in _ORDEM_BLOCOS_HOME:
+        span = _extrair_bloco_home(pagina, bloco_id)
+        if span:
+            spans[bloco_id] = span
+    if len(spans) < 2:
+        return pagina
+    # Bloco aninhado dentro de outro bloco conhecido acompanha o pai.
+    ordenados = sorted(spans.items(), key=lambda item: item[1][0])
+    mantidos = []
+    for bloco_id, (inicio, fim) in ordenados:
+        if mantidos and inicio < mantidos[-1][1][1]:
+            continue
+        mantidos.append((bloco_id, (inicio, fim)))
+    if len(mantidos) < 2:
+        return pagina
+    blocos = {bloco_id: pagina[inicio:fim] for bloco_id, (inicio, fim) in mantidos}
+    restante = pagina
+    for _bloco_id, (inicio, fim) in sorted(mantidos, key=lambda item: item[1][0], reverse=True):
+        restante = restante[:inicio] + restante[fim:]
+    posicao = min(inicio for _bloco_id, (inicio, _fim) in mantidos)
+    novo = "".join(blocos[bloco_id] for bloco_id in _ORDEM_BLOCOS_HOME if bloco_id in blocos)
+    return restante[:posicao] + novo + restante[posicao:]
+
+
 def gerar_html_site_completo(
     catalogo: Iterable[Dict[str, Any]],
     empresa: Dict[str, Any],
@@ -466,4 +547,9 @@ def gerar_html_site_completo(
     pagina = inserir_links_institucionais(pagina)
     pagina = inject_cart(pagina, empresa)
     pagina = inject_tracking(pagina, enabled=not modo_preview)
+    # Ordem comercial final dos blocos da home (só reordena; nenhum bloco é
+    # removido ou alterado). Fora da camada visual HF48 a estrutura é a
+    # homologada antiga e permanece como está.
+    if visual_hf48:
+        pagina = _reordenar_blocos_home(pagina)
     return pagina
