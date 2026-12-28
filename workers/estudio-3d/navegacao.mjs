@@ -16,7 +16,8 @@ const sections=[
  ['Serviços',[
   ['cake','Topos de bolo','/topos-de-bolo/'],['party-popper','Balões e decoração','/baloes-personalizados/'],
   ['image','Papel de arroz','/papel-de-arroz/'],['box','Impressão 3D','/impressao-3d/'],
-  ['printer','Gráfica rápida','/grafica-rapida/'],['grid-2x2','Todos os serviços','/#servicos']
+  ['printer','Gráfica rápida','/grafica-rapida/'],['file-image','Convites & papelaria','/convites-papelaria/'],
+  ['sparkles','Gravação a laser','/gravacao-laser/'],['grid-2x2','Todos os serviços','/#servicos']
  ]],
  ['Crie com a gente',creative],
  ['Para empresas','/empresas/'],

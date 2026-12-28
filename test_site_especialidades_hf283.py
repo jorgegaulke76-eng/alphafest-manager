@@ -1,4 +1,4 @@
-"""HF283: 3 flagship pages, approved product photos, quote form and Cloudflare ZIP."""
+"""HF283: flagship pages, approved product photos, quote form and Cloudflare ZIP."""
 from __future__ import annotations
 
 import io
@@ -39,6 +39,8 @@ class TestEspecialidadesHF283(unittest.TestCase):
             {"nome":"TOPO DE BOLO MARIA", "categoria":"PAPELARIA", "subcategoria":"TOPOS DE BOLO", "imagem_principal":"https://example.invalid/topo.jpg"},
             {"nome":"PAPEL DE ARROZ PERSONALIZADO", "categoria":"PAPEL DE ARROZ", "imagem_principal":"https://example.invalid/arroz.jpg"},
             {"nome":"CHAVEIRO 3D", "categoria":"IMPRESSÃO 3D", "imagem_principal":"https://example.invalid/chaveiro.jpg"},
+            {"nome":"CONVITE DIGITAL ANIVERSARIO", "categoria":"CONVITE", "imagem_principal":"https://example.invalid/convite.jpg"},
+            {"nome":"GRAVACAO LASER COPO TERMICO", "categoria":"GRAVACAO LASER", "imagem_principal":"https://example.invalid/laser.jpg"},
             {"nome":"TOPO DE BOLO SEM FOTO", "categoria":"PAPELARIA", "imagem_principal":""},
         ]
         with patch("site_especialidades_hf283_service.selecionar_produtos_vitrine", return_value=aprovados):
@@ -46,6 +48,8 @@ class TestEspecialidadesHF283(unittest.TestCase):
                 ("topos-de-bolo", "TOPO DE BOLO MARIA", ("PAPEL DE ARROZ PERSONALIZADO", "CHAVEIRO 3D")),
                 ("papel-de-arroz", "PAPEL DE ARROZ PERSONALIZADO", ("TOPO DE BOLO MARIA", "CHAVEIRO 3D")),
                 ("impressao-3d", "CHAVEIRO 3D", ("TOPO DE BOLO MARIA", "PAPEL DE ARROZ PERSONALIZADO")),
+                ("convites-papelaria", "CONVITE DIGITAL ANIVERSARIO", ("TOPO DE BOLO MARIA", "CHAVEIRO 3D")),
+                ("gravacao-laser", "GRAVACAO LASER COPO TERMICO", ("TOPO DE BOLO MARIA", "CONVITE DIGITAL ANIVERSARIO")),
             ):
                 with self.subTest(slug=slug):
                     html = _galeria_especialidade_hf283(slug, [{"dummy":True}])

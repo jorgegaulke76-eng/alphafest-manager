@@ -7,6 +7,7 @@ test('seção ativa e localização das páginas da loja',()=>{
  for(const [path,href,title] of [
   ['/','/#inicio',''],['/criae/','/criae/',''],['/empresas/','/empresas/',''],
   ['/grafica-rapida/','/#servicos','Gráfica rápida'],['/dicas/artigo/','/#dicas-alphafest','Dicas'],
+  ['/convites-papelaria/','/#servicos','Convites'],['/gravacao-laser/','/#servicos','Gravação a laser'],
   ['/novidades/pagina-3/','/#novidades-alphafest','Página 3'],['/privacidade/','/privacidade/','Privacidade']
  ]){
   const [active,name]=currentPage(path,200);
