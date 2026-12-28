@@ -549,11 +549,12 @@ test('menu do site, contexto do plano e contratação separada em cada conta',as
   const help=await (await get(central,'/estudio-3d/central/ajuda/',env)).text();
   assert.doesNotMatch(accountHtml,/example.org|Assinaturas indisponíveis|em homologação/);
   for(const html of [guest,accountHtml,help]){
-    assert.match(html,/aria-current="location">Estúdio 3D/);
+    assert.ok(html.includes('href="/estudio-3d/" aria-current="location"'));
     assert.match(html,/aria-current="page"/);
-    assert.match(html,/<summary>Mais<\/summary>/);
-    assert.ok(html.indexOf('>Serviços</a>')<html.indexOf('>Estúdio 3D</a>'));
-    assert.ok(html.indexOf('>Estúdio 3D</a>')<html.indexOf('>Quem Somos</a>'));
+    assert.match(html,/Crie com a gente/);
+    assert.ok(html.includes('href="/arquivos-digitais/"'));
+    assert.ok(html.indexOf('href="/#servicos"')<html.indexOf('href="/estudio-3d/"'));
+    assert.ok(html.indexOf('href="/estudio-3d/"')<html.indexOf('href="/#quem-somos"'));
   }
 });
 

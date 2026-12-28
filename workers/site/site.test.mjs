@@ -7,7 +7,7 @@ test('seção ativa e localização das páginas da loja',()=>{
  for(const [path,href,title] of [
   ['/','/#inicio',''],['/criae/','/criae/',''],['/empresas/','/empresas/',''],
   ['/grafica-rapida/','/#servicos','Gráfica rápida'],['/dicas/artigo/','/#dicas-alphafest','Dicas'],
-  ['/novidades/pagina-3/','/#novidades-alphafest','Página 3'],['/privacidade/','','Privacidade']
+  ['/novidades/pagina-3/','/#novidades-alphafest','Página 3'],['/privacidade/','/privacidade/','Privacidade']
  ]){
   const [active,name]=currentPage(path,200);
   assert.equal(active,href);
@@ -36,4 +36,41 @@ test('a busca do Estúdio volta à loja sem carregar um segundo cabeçalho',asyn
  assert.equal(dest.pathname,'/');
  assert.equal(dest.hash,'#produtos');
  assert.deepEqual([...dest.searchParams],[['busca','balão & fita #']]);
+});
+
+test('o menu tem seis entradas e mantém cada destino original uma vez',()=>{
+ const header=siteHeader('/arquivos-digitais/');
+ const menu=header.slice(header.indexOf('<nav'),header.indexOf('</nav>'));
+ assert.equal(menu.match(/class="navItem"/g).length,6);
+ assert.equal(menu.match(/aria-current="location"/g).length,1);
+ assert.ok(menu.includes('href="/arquivos-digitais/" aria-current="location"'));
+ assert.ok(menu.includes('class="group creative current"'));
+ assert.ok(!header.includes('undefined'));
+ assert.ok(!header.includes('<script'));
+ assert.ok(header.includes('aria-controls="af-menu"'));
+ assert.ok(header.includes('id="hf48-header-search-input" name="busca"'));
+ const destinations=Array.from(menu.matchAll(/href="([^"]+)"/g),m=>m[1]);
+ for(const href of ['/#inicio','/#categorias','/#produtos','/#servicos','/estudio-3d/',
+  '/arquivos-digitais/','/#quem-somos','/#contato','/#galeria','/#depoimentos',
+  '/#dicas-alphafest','/#novidades-alphafest','/empresas/','/criae/']){
+  assert.equal(destinations.filter(url=>url===href).length,1,href);
+ }
+});
+
+test('os três destaques são links diretos e usam as artes do site',async()=>{
+ const {highlights}=await import('./destaques.mjs');
+ const {creative}=await import('../estudio-3d/navegacao.mjs');
+ assert.deepEqual(Array.from(highlights.matchAll(/href="([^"]+)"/g),m=>m[1]),creative.map(row=>row[2]));
+ assert.equal(highlights.match(/src="\/assets\/img\/[a-f0-9]+\.webp"/g).length,3);
+ assert.ok(!highlights.includes('<script'));
+});
+
+test('a fonte da abertura é local e pode ser armazenada em cache',async()=>{
+ const {default:worker}=await import('./site.mjs');
+ const url='https://alphafest.com.br/af-inter-latin-v2.woff2';
+ const response=await worker.fetch(new Request(url),{});
+ assert.equal(response.headers.get('content-type'),'font/woff2');
+ assert.match(response.headers.get('cache-control'),/immutable/);
+ assert.equal(Buffer.from(await response.arrayBuffer()).toString('ascii',0,4),'wOF2');
+ assert.equal((await worker.fetch(new Request(url,{method:'HEAD'}),{})).body,null);
 });
