@@ -8,7 +8,7 @@ import cloud_db
 from proposal_status_service import aplicar_status_na_proposta
 from site_cloudflare_publish_service import criar_manifesto, extrair_pacote_publico
 from site_production_service import gerar_pacote_producao
-from site_quote_import_service import SITE_END, analisar_mensagem, preparar_rascunho
+from site_alphafest.site_quote_import_service import SITE_END, analisar_mensagem, preparar_rascunho
 from site_quote_origin import SolicitacaoJaSalva, inserir_proposta_site, ler_origem, resumo_propostas_site
 from thu_comercial_service import aplicar_registro_envio
 

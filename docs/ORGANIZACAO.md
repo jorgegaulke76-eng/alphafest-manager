@@ -38,3 +38,18 @@ ajustar imports e rodar a suíte completa antes do merge.
 
 Ordem sugerida: começar por `site/` (grupo mais isolado), depois `catalogo/`,
 e só no fim os testes. Cada rodada em PR próprio, checks verdes antes do merge.
+
+## Progresso — rodada site (2026-12-29)
+
+- A pasta chama-se `site_alphafest/` (não `site/`): `site` colide com o módulo
+  padrão do Python e `from site.foo import ...` falha.
+- Movidos 18 módulos sem referência em workflows: adsense, conteudo_util,
+  cutover, dicas_media_hf6524, entrega_rapida, favicon, galeria,
+  institucional_adsense, integrity, posts_ui, pwa, quote_import_service,
+  quote_intake, staging, texto_exibicao, whatsapp_context,
+  youtube_multicanal e youtube_oauth. Imports e listas de arquivos
+  (`update_hygiene.py`, `release_diagnostics.py`) ajustados.
+- Restam 31 módulos `site_*` na raiz, todos citados diretamente em
+  `.github/workflows/` (py_compile, paths, gate do ZIP). Mover esses exige
+  editar os workflows na mesma rodada — fazer via pacote aplicado pelo Jorge,
+  pois o GitHub App da Muse não tem permissão de workflows.

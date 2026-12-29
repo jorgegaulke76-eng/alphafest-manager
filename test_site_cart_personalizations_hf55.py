@@ -7,7 +7,7 @@ import subprocess
 import unittest
 
 from site_carrinho_orcamento_service import inject_cart
-from site_quote_import_service import analisar_mensagem, preparar_rascunho
+from site_alphafest.site_quote_import_service import analisar_mensagem, preparar_rascunho
 from site_vitrine_service import gerar_html_vitrine
 
 

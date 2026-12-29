@@ -8,7 +8,7 @@ from types import SimpleNamespace
 import unittest
 
 from document_runtime_service import cache_get_or_build
-from site_integrity_service import invalidate_changed_preview, remember_preview
+from site_alphafest.site_integrity_service import invalidate_changed_preview, remember_preview
 
 
 def _contains_literal(node, value):

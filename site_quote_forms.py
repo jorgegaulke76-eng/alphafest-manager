@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import json
 
-from site_quote_import_service import SITE_END
+from site_alphafest.site_quote_import_service import SITE_END
 
 
 def quote_form_script(telefone: str, pagina: str) -> str:

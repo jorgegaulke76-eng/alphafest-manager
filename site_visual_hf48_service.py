@@ -13,7 +13,7 @@ from pathlib import Path
 from typing import Any, Dict, Iterable, List
 
 from site_vitrine_service import ImagemResolver, resumir_vitrine
-from site_galeria_service import resumir_galeria_site
+from site_alphafest.site_galeria_service import resumir_galeria_site
 from site_home_content_service import normalize_home_content_config
 
 

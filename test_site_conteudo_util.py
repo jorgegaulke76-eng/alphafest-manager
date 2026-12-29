@@ -1,7 +1,7 @@
 """Testes isolados do guia de conteúdo útil do site AlphaFest."""
 import unittest
 
-from site_conteudo_util_service import PERGUNTAS, inject_conteudo_util
+from site_alphafest.site_conteudo_util_service import PERGUNTAS, inject_conteudo_util
 
 
 class GuiaConteudoUtilTests(unittest.TestCase):
