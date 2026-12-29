@@ -14,14 +14,14 @@ HTML = '<!doctype html><html lang="pt-BR"><head><title>AlphaFest</title></head><
 class PaginasHF170(unittest.TestCase):
     def test_geradores_executados_apenas_uma_vez(self):
         with (
-            patch("site_production_service.paginas_dicas",
+            patch("site_alphafest.site_production_service.paginas_dicas",
                   return_value={"dicas/exemplo/index.html": HTML}) as dicas,
-            patch("site_production_service.paginas_institucionais",
+            patch("site_alphafest.site_production_service.paginas_institucionais",
                   return_value={"privacidade/index.html": HTML,
                                 "como-encomendar/index.html": HTML}) as institucionais,
-            patch("site_production_service.archive_pages",
+            patch("site_alphafest.site_production_service.archive_pages",
                   return_value={"novidades/index.html": HTML}) as novidades,
-            patch("site_production_service.corporate_page",
+            patch("site_alphafest.site_production_service.corporate_page",
                   return_value=HTML) as empresas,
         ):
             pacote = gerar_pacote_producao(HTML)
@@ -50,7 +50,7 @@ class PaginasHF170(unittest.TestCase):
                 raise AssertionError("Geração de dicas repetida")
             return {"dicas/unica/index.html": HTML}
         unico.chamadas = 0
-        with patch("site_production_service.paginas_dicas", side_effect=unico):
+        with patch("site_alphafest.site_production_service.paginas_dicas", side_effect=unico):
             pacote = gerar_pacote_producao(HTML)
         self.assertEqual(unico.chamadas, 1)
         with zipfile.ZipFile(io.BytesIO(pacote)) as z:

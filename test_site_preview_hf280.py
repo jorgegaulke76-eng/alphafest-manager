@@ -31,7 +31,7 @@ class TestPreviewGraficaHF280(unittest.TestCase):
     def test_galeria_usa_cadastrados_e_resolvedor(self):
         produtos = [{"nome": "ADESIVO 4CM", "categoria": "GRÁFICA",
                      "imagem_principal": "https://example.invalid/adesivo.jpg"}]
-        with patch("site_grafica_hf278_service.selecionar_produtos_vitrine", return_value=produtos):
+        with patch("site_alphafest.site_grafica_hf278_service.selecionar_produtos_vitrine", return_value=produtos):
             pagina = gerar_preview_grafica_hf280(
                 self.shell, produtos, {"celular": "11972949533"},
                 imagem_resolver=lambda src: src,

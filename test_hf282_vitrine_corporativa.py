@@ -22,7 +22,7 @@ class GaleriaCorporativaHF282(unittest.TestCase):
             item("CHAVEIRO PERSONALIZADO EMPRESA", "Impressão 3D", "Chaveiros"),
             item("ADESIVO VINIL PARA COPO", "Gráfica", "Adesivos"),
         ]
-        with patch("site_vitrine_service.selecionar_produtos_vitrine", return_value=catalogo):
+        with patch("site_alphafest.site_vitrine_service.selecionar_produtos_vitrine", return_value=catalogo):
             html = _galeria_produtos_corporativos(catalogo)
         self.assertIn("CANECA PERSONALIZADA", html)
         self.assertIn("CHAVEIRO PERSONALIZADO EMPRESA", html)
@@ -35,7 +35,7 @@ class GaleriaCorporativaHF282(unittest.TestCase):
             item("CHAVEIRO SAFARI", "Impressão 3D", "Chaveiros"),
             item("CHAVEIRO PERSONALIZADO EMPRESA", "Impressão 3D", "Chaveiros"),
         ]
-        with patch("site_vitrine_service.selecionar_produtos_vitrine", return_value=catalogo):
+        with patch("site_alphafest.site_vitrine_service.selecionar_produtos_vitrine", return_value=catalogo):
             html = _galeria_produtos_corporativos(catalogo)
         self.assertIn("CHAVEIRO PERSONALIZADO EMPRESA", html)
         self.assertNotIn("CHAVEIRO SAFARI", html)
@@ -43,7 +43,7 @@ class GaleriaCorporativaHF282(unittest.TestCase):
 
     def test_sem_produto_corporativo_nao_inventa_imagens(self):
         catalogo = [item("TOPO DE BOLO", "Impressão 3D", "Decoração de festa")]
-        with patch("site_vitrine_service.selecionar_produtos_vitrine", return_value=catalogo):
+        with patch("site_alphafest.site_vitrine_service.selecionar_produtos_vitrine", return_value=catalogo):
             html = _galeria_produtos_corporativos(catalogo)
         self.assertEqual(html, "")
 
