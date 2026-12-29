@@ -9,9 +9,9 @@ on:
     branches:
       - main
     paths:
-      - 'site_alphafest/site_alphafest/site_metrics_dashboard_ui.py'
-      - 'site_alphafest/site_alphafest/site_metrics_service.py'
-      - 'site_alphafest/site_alphafest/site_carrinho_orcamento_service.py'
+      - 'site_alphafest/site_metrics_dashboard_ui.py'
+      - 'site_alphafest/site_metrics_service.py'
+      - 'site_alphafest/site_carrinho_orcamento_service.py'
       - 'tests/test_hf65_24_52_commercial_links.py'
       - 'tests/test_hf65_24_52_site_runtime.py'
       - 'tests/test_hf65_24_52_release_preflight.py'
@@ -38,7 +38,7 @@ jobs:
           python-version: '3.12'
       - name: Validar sintaxe Python
         run: |
-          python -m py_compile site_alphafest/site_alphafest/site_metrics_dashboard_ui.py site_alphafest/site_alphafest/site_metrics_service.py site_alphafest/site_alphafest/site_vitrine_service.py site_alphafest/site_alphafest/site_carrinho_orcamento_service.py
+          python -m py_compile site_alphafest/site_metrics_dashboard_ui.py site_alphafest/site_metrics_service.py site_alphafest/site_vitrine_service.py site_alphafest/site_carrinho_orcamento_service.py
       - name: Instalar pytest
         run: python -m pip install pytest requests
       - name: Executar regressao de links comerciais
