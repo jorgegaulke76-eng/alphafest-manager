@@ -14,7 +14,7 @@ from functools import lru_cache
 from itertools import combinations
 from typing import Any
 
-from catalogo_orcamento_service import normalizar_identidade_produto
+from catalogo.catalogo_orcamento_service import normalizar_identidade_produto
 
 
 def nome_flexivel(nome: Any) -> str:

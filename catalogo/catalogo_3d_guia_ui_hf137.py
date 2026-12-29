@@ -1,5 +1,5 @@
 """HF137: guia consultivo para abrir o editor existente, sem gravar produtos."""
-from catalogo_3d_guia_hf137 import pendencias_por_tipo_hf137
+from catalogo.catalogo_3d_guia_hf137 import pendencias_por_tipo_hf137
 
 
 def mostrar_guia_hf137(st, linhas, ids_validos):

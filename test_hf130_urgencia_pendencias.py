@@ -3,7 +3,7 @@ import ast
 import copy
 from pathlib import Path
 import unittest
-from catalogo_3d_central_pendencias_hf123 import (
+from catalogo.catalogo_3d_central_pendencias_hf123 import (
     ordenar_pendencias_por_urgencia_3d, urgencia_pendencia_3d
 )
 

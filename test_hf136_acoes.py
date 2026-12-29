@@ -1,7 +1,7 @@
 """HF136: instrucoes objetivas, imutaveis, baseadas em diagnosticos existentes."""
 import copy
 import unittest
-from catalogo_3d_acoes_hf136 import acoes_pendentes_3d, adicionar_acoes_pendentes_3d
+from catalogo.catalogo_3d_acoes_hf136 import acoes_pendentes_3d, adicionar_acoes_pendentes_3d
 
 
 class TestHF136(unittest.TestCase):

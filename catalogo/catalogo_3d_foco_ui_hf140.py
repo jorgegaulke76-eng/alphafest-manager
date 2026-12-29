@@ -1,5 +1,5 @@
 """HF140: acesso manual ao filtro da subcategoria prioritária."""
-from catalogo_3d_foco_hf140 import (
+from catalogo.catalogo_3d_foco_hf140 import (
     subcategorias_prioritarias_hf140, aplicar_foco_subcategoria_hf140,
 )
 

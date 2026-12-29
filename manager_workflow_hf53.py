@@ -8,7 +8,7 @@ from __future__ import annotations
 from copy import deepcopy
 from datetime import date
 from math import isfinite
-from catalogo_orcamento_service import ORCAMENTO_PRODUTO_LIVRE
+from catalogo.catalogo_orcamento_service import ORCAMENTO_PRODUTO_LIVRE
 
 
 PENDING_KEY = "_hf53_abertura_pendente"

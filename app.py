@@ -255,16 +255,16 @@ from thu_comercial_service import (
     montar_filas_comerciais as _thu_comercial_montar_filas,
     montar_agenda_executiva as _thu_comercial_montar_agenda,
 )
-from catalogo_midias_service import (
+from catalogo.catalogo_midias_service import (
     resolver_galeria_fotos as _catalogo_resolver_galeria_fotos,
     chave_estado_catalogo_pertence_ao_formulario as _catalogo_chave_estado_formulario,
 )
-from catalogo_diagnostics_service import (
+from catalogo.catalogo_diagnostics_service import (
     chave_duplicidade as _catalogo_diag_chave_duplicidade,
     nome_flexivel as _catalogo_diag_nome_flexivel,
     possiveis_duplicidades as _catalogo_diag_possiveis_duplicidades,
 )
-from catalogo_runtime_index_service import (
+from catalogo.catalogo_runtime_index_service import (
     build_catalog_view_index as _catalogo_build_view_index,
     filter_quick_indices as _catalogo_filter_quick_indices,
     filter_full_indices as _catalogo_filter_full_indices,
@@ -283,7 +283,7 @@ from crm_runtime_index_service import (
     build_crm_read_index as _crm_build_read_index,
     crm_relationship_stats as _crm_relationship_stats,
 )
-from catalogo_orcamento_service import (
+from catalogo.catalogo_orcamento_service import (
     ORCAMENTO_PRODUTO_LIVRE as _catalogo_orcamento_livre,
     normalizar_identidade_produto as _catalogo_normalizar_identidade,
     aliases_catalogo_atomicos as _catalogo_aliases_atomicos,
@@ -452,7 +452,7 @@ try:
         nome_sugerido as _b3d_nome_sugerido,
         Previa3DError as _b3d_previa_erro,
     )
-    from biblioteca_3d_service import (
+    from catalogo.biblioteca_3d_service import (
         arquivo_3d_valido as _b3d_arquivo_valido,
         imagem_valida as _b3d_imagem_valida,
         criar_registro as _b3d_criar_registro,
@@ -33696,7 +33696,7 @@ if pagina_atual == "biblioteca_3d":
 
         if biblioteca_b3d:
             # HF121: painel de metadados, sem uploads nem escrita no banco.
-            from catalogo_3d_diagnostico_hf121 import diagnosticar_catalogo_3d
+            from catalogo.catalogo_3d_diagnostico_hf121 import diagnosticar_catalogo_3d
             with st.expander("🔎 Conferência de sincronização 3D (HF121)", expanded=False):
                 st.caption("Situação registrada no Catálogo Oficial; não comprova publicação no site.")
                 linhas_hf121 = diagnosticar_catalogo_3d(biblioteca_b3d, carregar_catalogo())
@@ -33710,7 +33710,7 @@ if pagina_atual == "biblioteca_3d":
                 st.caption("Para corrigir pendências, utilize a sincronização existente e confira as imagens antes de publicar.")
 
             # HF122: leitura comercial das fichas, sem preencher ou modificar campos.
-            from catalogo_3d_conferencia_comercial_hf122 import diagnosticar_fichas_3d
+            from catalogo.catalogo_3d_conferencia_comercial_hf122 import diagnosticar_fichas_3d
             with st.expander("🧾 Conferência comercial 3D (HF122)", expanded=False):
                 st.caption("Identifica campos incompletos, sem criar preços ou alterar a política de preço sob consulta.")
                 linhas_hf122 = diagnosticar_fichas_3d(biblioteca_b3d)
@@ -33721,7 +33721,7 @@ if pagina_atual == "biblioteca_3d":
                 st.caption("A conferência não publica produtos e não modifica os valores registrados.")
 
             # HF123: visao unificada somente leitura, independente dos paineis HF121/122.
-            from catalogo_3d_central_pendencias_hf123 import (
+            from catalogo.catalogo_3d_central_pendencias_hf123 import (
                 central_pendencias_3d, filtrar_pendencias_3d
             )
             with st.expander("📋 Central de Pendências do Catálogo 3D (HF123)", expanded=bool(st.session_state.get("_biblioteca3d_retornar_central_hf133", False))):
@@ -33732,7 +33732,7 @@ if pagina_atual == "biblioteca_3d":
                     st.info(aviso_retorno_hf133)
                 linhas_hf123 = central_pendencias_3d(biblioteca_b3d, carregar_catalogo())
                 # HF128: indicadores HF127 da leitura atual; sem gravação no banco.
-                from catalogo_3d_central_pendencias_hf123 import indicadores_central_3d
+                from catalogo.catalogo_3d_central_pendencias_hf123 import indicadores_central_3d
                 indicadores_hf128 = indicadores_central_3d(linhas_hf123)
                 colunas_hf128 = st.columns(4)
                 for coluna_hf128, (rotulo_hf128, valor_hf128) in zip(
@@ -33741,10 +33741,10 @@ if pagina_atual == "biblioteca_3d":
                     coluna_hf128.metric(rotulo_hf128, valor_hf128)
                 st.caption("Fichas comerciais e sincronização são indicadores independentes. Preço sob consulta não é pendência obrigatória.")
                 # HF135: indicadores globais, sem alterar dados ou salvar.
-                from catalogo_3d_progresso_ui_hf135 import renderizar_progresso_revisao_3d
+                from catalogo.catalogo_3d_progresso_ui_hf135 import renderizar_progresso_revisao_3d
                 renderizar_progresso_revisao_3d(st, linhas_hf123)
                 # HF131: resumo por subcategoria dos produtos 3D na leitura atual.
-                from catalogo_3d_central_pendencias_hf123 import resumo_pendencias_por_subcategoria_3d
+                from catalogo.catalogo_3d_central_pendencias_hf123 import resumo_pendencias_por_subcategoria_3d
                 resumo_subcategorias_hf131 = resumo_pendencias_por_subcategoria_3d(linhas_hf123)
                 with st.expander("📊 Pendências por subcategoria 3D (HF131)", expanded=False):
                     st.caption("Mostra fichas incompletas e sincronizações pendentes separadamente. Não modifica cadastros.")
@@ -33753,10 +33753,10 @@ if pagina_atual == "biblioteca_3d":
                     else:
                         st.info("Nenhum produto 3D cadastrado para resumir.")
                 # HF139: priorizacao consultiva por subcategoria da leitura atual.
-                from catalogo_3d_prioridades_ui_hf139 import mostrar_prioridades_hf139
+                from catalogo.catalogo_3d_prioridades_ui_hf139 import mostrar_prioridades_hf139
                 mostrar_prioridades_hf139(st, resumo_subcategorias_hf131)
                 # HF140: atalho de filtro antes de instanciar os widgets HF132/HF123.
-                from catalogo_3d_foco_ui_hf140 import mostrar_atalho_subcategoria_hf140
+                from catalogo.catalogo_3d_foco_ui_hf140 import mostrar_atalho_subcategoria_hf140
                 mostrar_atalho_subcategoria_hf140(st, resumo_subcategorias_hf131)
                 # HF132: selecionar subcategoria e mostrar as pendencias na lista
                 # principal, que ja oferece abertura direta do editor HF124.
@@ -33775,14 +33775,14 @@ if pagina_atual == "biblioteca_3d":
                     ], key="hf123_filtro_pendencias"
                 )
                 busca_hf123 = st.text_input("Buscar produto ou ID", key="hf123_busca_pendencias")
-                from catalogo_3d_central_pendencias_hf123 import somente_fichas_incompletas_3d
+                from catalogo.catalogo_3d_central_pendencias_hf123 import somente_fichas_incompletas_3d
                 apenas_incompletas_hf129 = st.checkbox(
                     "Mostrar somente fichas comerciais incompletas",
                     key="hf129_apenas_fichas_incompletas",
                     help="Inclui fichas com sincronização pendente; não modifica os produtos.",
                 )
                 linhas_visiveis_hf123 = filtrar_pendencias_3d(linhas_hf123, filtro_hf123, busca_hf123)
-                from catalogo_3d_central_pendencias_hf123 import filtrar_subcategoria_pendente_3d
+                from catalogo.catalogo_3d_central_pendencias_hf123 import filtrar_subcategoria_pendente_3d
                 if filtro_subcategoria_hf132 != "Todas":
                     linhas_visiveis_hf123 = filtrar_subcategoria_pendente_3d(
                         linhas_visiveis_hf123, filtro_subcategoria_hf132,
@@ -33791,7 +33791,7 @@ if pagina_atual == "biblioteca_3d":
                 if apenas_incompletas_hf129:
                     linhas_visiveis_hf123 = somente_fichas_incompletas_3d(linhas_visiveis_hf123)
                 # HF130: a ordenacao e apenas visual e respeita os filtros.
-                from catalogo_3d_central_pendencias_hf123 import (
+                from catalogo.catalogo_3d_central_pendencias_hf123 import (
                     ordenar_pendencias_por_urgencia_3d, urgencia_pendencia_3d
                 )
                 ordenar_urgencia_hf130 = st.checkbox(
@@ -33808,7 +33808,7 @@ if pagina_atual == "biblioteca_3d":
                 ]
                 st.caption(f"Exibindo {len(linhas_visiveis_hf123)} produto(s). Preço sob consulta não é erro.")
                 st.dataframe(linhas_visiveis_hf123, hide_index=True, use_container_width=True)
-                from catalogo_3d_editor_hf124 import ids_editaveis
+                from catalogo.catalogo_3d_editor_hf124 import ids_editaveis
                 ids_validos_hf124 = ids_editaveis(biblioteca_b3d)
                 linhas_editaveis_hf124 = {
                     linha["ID"]: linha["Produto 3D"]
@@ -33816,12 +33816,12 @@ if pagina_atual == "biblioteca_3d":
                     if linha.get("ID") in ids_validos_hf124
                 }
                 # HF141: proximo pendente respeita a subcategoria ativa e a ordem da tela.
-                from catalogo_3d_proximo_subcategoria_ui_hf141 import mostrar_proximo_subcategoria_hf141
+                from catalogo.catalogo_3d_proximo_subcategoria_ui_hf141 import mostrar_proximo_subcategoria_hf141
                 mostrar_proximo_subcategoria_hf141(
                     st, linhas_visiveis_hf123, ids_validos_hf124, filtro_subcategoria_hf132
                 )
                 # HF134: atalho consultivo, nunca salva nem altera a ficha.
-                from catalogo_3d_proximo_pendente_hf134 import proximo_produto_pendente_3d
+                from catalogo.catalogo_3d_proximo_pendente_hf134 import proximo_produto_pendente_3d
                 proximo_id_hf134 = proximo_produto_pendente_3d(
                     linhas_visiveis_hf123,
                     ids_validos_hf124,
@@ -33837,7 +33837,7 @@ if pagina_atual == "biblioteca_3d":
                     st.session_state["_biblioteca3d_retornar_central_hf133"] = True
                     st.rerun()
                 # HF137: guia consultivo para abrir editor existente por tipo de pendencia.
-                from catalogo_3d_guia_ui_hf137 import mostrar_guia_hf137
+                from catalogo.catalogo_3d_guia_ui_hf137 import mostrar_guia_hf137
                 mostrar_guia_hf137(st, linhas_visiveis_hf123, ids_validos_hf124)
                 if linhas_editaveis_hf124:
                     escolha_hf124 = st.selectbox(
@@ -34387,7 +34387,7 @@ if pagina_atual == "biblioteca_3d":
             subcategoria=categoria_busca_b3d, publicacao=publicacao_busca_b3d,
         )
         # HF124: exibir o item selecionado mesmo se os filtros de busca o esconderem.
-        from catalogo_3d_editor_hf124 import priorizar_modelo_para_edicao
+        from catalogo.catalogo_3d_editor_hf124 import priorizar_modelo_para_edicao
         destaque_hf124 = st.session_state.get("_biblioteca3d_destacar_id_hf124")
         if destaque_hf124:
             modelos_b3d = priorizar_modelo_para_edicao(
@@ -34482,7 +34482,7 @@ if pagina_atual == "biblioteca_3d":
                     if st.session_state.get("_biblioteca3d_editar_id") == _id_b3d:
                         st.markdown("##### ✏️ Configurações do produto 3D")
                         # HF125: avisos consultivos sobre a ficha atualmente aberta.
-                        from catalogo_3d_editor_orientacoes_hf125 import orientacoes_editor_3d
+                        from catalogo.catalogo_3d_editor_orientacoes_hf125 import orientacoes_editor_3d
                         _orientacoes_hf125 = orientacoes_editor_3d(modelo_b3d)
                         if _orientacoes_hf125["avisos"]:
                             st.warning("Campos para conferir: " + " | ".join(_orientacoes_hf125["avisos"]))

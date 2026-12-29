@@ -1,7 +1,7 @@
 """HF135: visualizacao read-only do progresso de revisao."""
 import unittest
 from unittest.mock import MagicMock
-from catalogo_3d_progresso_ui_hf135 import renderizar_progresso_revisao_3d
+from catalogo.catalogo_3d_progresso_ui_hf135 import renderizar_progresso_revisao_3d
 
 
 class TestHF135UI(unittest.TestCase):

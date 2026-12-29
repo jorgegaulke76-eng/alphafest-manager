@@ -1,5 +1,5 @@
 """HF141: atalho manual para o proximo produto pendente da subcategoria."""
-from catalogo_3d_proximo_subcategoria_hf141 import proximo_pendente_subcategoria_hf141
+from catalogo.catalogo_3d_proximo_subcategoria_hf141 import proximo_pendente_subcategoria_hf141
 
 
 def mostrar_proximo_subcategoria_hf141(st, linhas, ids_validos, subcategoria):

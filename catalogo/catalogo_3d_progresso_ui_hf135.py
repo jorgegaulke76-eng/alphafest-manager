@@ -2,7 +2,7 @@
 
 Chamado pela Central depois de obter as linhas atuais; nao salva registros.
 """
-from catalogo_3d_progresso_hf135 import progresso_revisao_3d
+from catalogo.catalogo_3d_progresso_hf135 import progresso_revisao_3d
 
 
 def renderizar_progresso_revisao_3d(st, linhas):

@@ -2,7 +2,7 @@
 
 Reutiliza o diagnostico comercial existente e nao preenche nenhum campo.
 """
-from catalogo_3d_conferencia_comercial_hf122 import diagnosticar_fichas_3d
+from catalogo.catalogo_3d_conferencia_comercial_hf122 import diagnosticar_fichas_3d
 
 
 ORIENTACOES = {

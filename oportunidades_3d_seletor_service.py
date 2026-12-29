@@ -6,7 +6,7 @@ Ignora nomes duplicados, preservando o campo livre para casos ambiguos.
 from __future__ import annotations
 
 from collections import Counter
-from catalogo_orcamento_service import normalizar_identidade_produto
+from catalogo.catalogo_orcamento_service import normalizar_identidade_produto
 
 
 def opcoes_modelos_3d(catalogo) -> list[str]:

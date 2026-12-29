@@ -7,7 +7,7 @@ from types import SimpleNamespace
 import unittest
 
 import manager_workflow_hf53 as workflow
-from catalogo_orcamento_service import ORCAMENTO_PRODUTO_LIVRE
+from catalogo.catalogo_orcamento_service import ORCAMENTO_PRODUTO_LIVRE
 
 
 HOJE = date(2026, 11, 25)

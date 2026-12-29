@@ -1,6 +1,6 @@
 """HF140: preparar navegacao segura do painel de prioridades ao filtro existente."""
 
-from catalogo_3d_prioridades_hf139 import prioridades_subcategorias_hf139
+from catalogo.catalogo_3d_prioridades_hf139 import prioridades_subcategorias_hf139
 
 
 def subcategorias_prioritarias_hf140(resumo):

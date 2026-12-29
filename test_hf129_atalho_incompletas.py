@@ -3,7 +3,7 @@ import ast
 import copy
 from pathlib import Path
 import unittest
-from catalogo_3d_central_pendencias_hf123 import somente_fichas_incompletas_3d
+from catalogo.catalogo_3d_central_pendencias_hf123 import somente_fichas_incompletas_3d
 
 
 class TestHF129(unittest.TestCase):

@@ -5,8 +5,8 @@ Nao grava banco, nao baixa arquivos privados e nao publica produtos.
 """
 from __future__ import annotations
 
-from catalogo_3d_diagnostico_hf121 import diagnosticar_catalogo_3d
-from catalogo_3d_conferencia_comercial_hf122 import diagnosticar_fichas_3d
+from catalogo.catalogo_3d_diagnostico_hf121 import diagnosticar_catalogo_3d
+from catalogo.catalogo_3d_conferencia_comercial_hf122 import diagnosticar_fichas_3d
 
 
 def central_pendencias_3d(modelos, catalogo):
@@ -59,7 +59,7 @@ def central_pendencias_3d(modelos, catalogo):
             "Detalhes": ficha["Pendências"],
         })
     # HF136: adicionar orientacoes somente leitura, mostradas na tabela existente.
-    from catalogo_3d_acoes_hf136 import adicionar_acoes_pendentes_3d
+    from catalogo.catalogo_3d_acoes_hf136 import adicionar_acoes_pendentes_3d
     return adicionar_acoes_pendentes_3d(linhas)
 
 
@@ -186,7 +186,7 @@ def resumo_pendencias_por_subcategoria_3d(linhas):
         ),
     )
     # HF138: complementa o resumo existente com progresso sem contagem dupla.
-    from catalogo_3d_resumo_hf138 import detalhar_resumo_subcategorias_hf138
+    from catalogo.catalogo_3d_resumo_hf138 import detalhar_resumo_subcategorias_hf138
     return detalhar_resumo_subcategorias_hf138(linhas, resumo_ordenado)
 
 

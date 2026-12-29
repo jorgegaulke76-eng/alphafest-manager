@@ -2,8 +2,8 @@
 import copy
 import unittest
 from unittest.mock import MagicMock
-from catalogo_3d_guia_hf137 import pendencias_por_tipo_hf137
-from catalogo_3d_guia_ui_hf137 import mostrar_guia_hf137
+from catalogo.catalogo_3d_guia_hf137 import pendencias_por_tipo_hf137
+from catalogo.catalogo_3d_guia_ui_hf137 import mostrar_guia_hf137
 
 
 class TestHF137(unittest.TestCase):

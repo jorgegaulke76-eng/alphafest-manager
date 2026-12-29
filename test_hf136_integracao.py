@@ -1,7 +1,7 @@
 """HF136: coluna de orientacoes visivel no fluxo real da Central 3D."""
 import copy
 import unittest
-from catalogo_3d_central_pendencias_hf123 import (
+from catalogo.catalogo_3d_central_pendencias_hf123 import (
     central_pendencias_3d, filtrar_pendencias_3d, ordenar_pendencias_por_urgencia_3d,
 )
 

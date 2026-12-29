@@ -1,5 +1,5 @@
 """HF139: painel de prioridades dentro da Central de Pendencias 3D."""
-from catalogo_3d_prioridades_hf139 import prioridades_subcategorias_hf139
+from catalogo.catalogo_3d_prioridades_hf139 import prioridades_subcategorias_hf139
 
 
 def mostrar_prioridades_hf139(st, resumo):
