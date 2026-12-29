@@ -1,0 +1,35 @@
+{
+  // Worker de navegação do site alphafest.com.br (cabeçalho, menu e breadcrumb).
+  // Publicado automaticamente pelo workflow .github/workflows/deploy-navegacao.yml
+  // a cada merge na main que altere workers/site/** ou workers/estudio-3d/navegacao.mjs.
+  // O pacote do site (HTML/catálogo) continua sendo publicado pelo Manager
+  // no Worker alphafest-novo; este Worker só transforma o HTML público.
+  "$schema": "https://json.schemastore.org/wrangler.json",
+  "name": "alphafest-navegacao",
+  "main": "site.mjs",
+  "compatibility_date": "2026-11-26",
+
+  // Não apagar variáveis de ambiente já configuradas no painel da Cloudflare.
+  "keep_vars": true,
+
+  // Rota pública atual do Worker (mesma já configurada no painel).
+  "routes": [
+    {
+      "pattern": "alphafest.com.br/*",
+      "zone_name": "alphafest.com.br"
+    }
+  ],
+
+  // Binding de serviço para o Worker que serve os arquivos do site.
+  // O site.mjs usa env.MAIN_SITE.fetch(...) — não renomear.
+  "services": [
+    {
+      "binding": "MAIN_SITE",
+      "service": "alphafest-novo"
+    }
+  ],
+
+  "observability": {
+    "enabled": true
+  }
+}
