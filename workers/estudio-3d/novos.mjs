@@ -25,11 +25,12 @@ export const letterCutter={
 
 export const pixPlate={
  id:'placa-qr-pix',title:'Placa QR Code Pix',
- description:'Placa de balcão com QR Code Pix em relevo, gerado no navegador a partir da sua chave.',
+ description:'Placa vertical com logo e nome da empresa no topo, QR Code Pix em relevo no meio e símbolo do Pix com texto embaixo, gerada no navegador a partir da sua chave.',
  parts:[{id:'placa-qr',name:'Placa QR Code Pix'}],
- defaults:{text:'Pague com Pix',font:'Fredoka',letterStyle:'straight',intensity:60,letterSpacing:0,
+ defaults:{text:'Pague com Pix',company:'',logoPaths:'',logoName:'',logoSize:20,pixSymbol:true,
+  font:'Fredoka',letterStyle:'straight',intensity:60,letterSpacing:0,
   pixKey:'',receiver:'',city:'',amount:'',size:90,plate:3,relief:1,
-  plateColor:'#ffffff',reliefColor:'#111111',baseColor:'#ff9a24'}
+  plateColor:'#000000',reliefColor:'#ffffff',baseColor:'#ff9a24'}
 };
 
 export const lithophane={
@@ -205,6 +206,134 @@ export function qrMatrix(text){
   }
  }
  return {version,size,modules:Uint8Array.from(modules)};
+}
+
+// ---------- Placa Pix: layout, símbolo e logo (referência do modelo do Jorge) ----------
+// Placa vertical arredondada com moldura em relevo: logo/nome da empresa no
+// topo, QR Code no meio (com margem e zona de silêncio livres) e símbolo do
+// Pix ao lado do texto embaixo. Cores padrão do modelo: placa preta e relevo
+// branco; o cliente pode trocar na aba Cores.
+export function pixPlateLayout(s){
+ const width=s.size,qrSize=width-14;
+ const logo=!!String(s.logoPaths??'').trim(),company=!!String(s.company??'').trim();
+ const label=!!String(s.text??'').trim(),symbol=s.pixSymbol!==false;
+ const logoSize=Number.isFinite(s.logoSize)?Math.min(34,Math.max(12,s.logoSize)):20;
+ const header=(logo?logoSize+8:0)+(company?(logo?12:16):0);
+ const footer=(label||symbol)?19:0;
+ const totalH=header+qrSize+footer,top=totalH/2;
+ return {width,qrSize,header,footer,totalH,logoSize,
+  radius:Math.min(9,width*.09),borderInset:2.4,borderWidth:1.3,
+  qr:{size:qrSize,top:top-header,bottom:top-header-qrSize},
+  logo:logo?{cy:top-4-logoSize/2,h:logoSize,maxW:width-20}:null,
+  company:company?{cy:top-(logo?logoSize+8:0)-(logo?6:8),h:logo?8:10,maxW:width-20}:null,
+  label:label?{cy:-top+9.5,h:10,cx:symbol?8:0,maxW:width*.86-(symbol?16:0)}:null,
+  symbol:symbol?{cy:-top+9.5,size:14}:null};
+}
+// Símbolo do Pix desenhado por código: quatro pétalas (losangos de cantos
+// arredondados) separadas por uma cruz, no contorno de losango do símbolo
+// oficial. Coordenadas normalizadas em -0,5..0,5, sem imagem externa.
+export function pixSymbolPaths(){
+ const petal=(cx,cy)=>{
+  const r=.22,round=.09,verts=[[0,-r],[r,0],[0,r],[-r,0]],points=[];
+  for(let i=0;i<4;i++){
+   const [vx,vy]=verts[i],[px,py]=verts[(i+3)%4],[nx,ny]=verts[(i+1)%4];
+   const a=[vx+(px-vx)*round/r,vy+(py-vy)*round/r],b=[vx+(nx-vx)*round/r,vy+(ny-vy)*round/r];
+   for(let j=0;j<=4;j++){
+    const t=j/4,u=1-t;
+    points.push([cx+u*u*a[0]+2*u*t*vx+t*t*b[0],cy+u*u*a[1]+2*u*t*vy+t*t*b[1]]);
+   }
+  }
+  return points;
+ };
+ return [petal(0,-.28),petal(.28,0),petal(0,.28),petal(-.28,0)];
+}
+// Logo salva nos ajustes como JSON de contornos normalizados (traçado local).
+export function parseLogoPaths(text){
+ if(!String(text??'').trim())return null;
+ let paths;
+ try{paths=JSON.parse(text)}catch{throw Error('A logo salva ficou incompleta. Envie a imagem novamente.')}
+ const valid=Array.isArray(paths)&&paths.length>=1&&paths.length<=80&&
+  paths.every(line=>Array.isArray(line)&&line.length>=3&&line.length<=1200&&
+   line.every(point=>Array.isArray(point)&&point.length===2&&point.every(Number.isFinite)));
+ if(!valid)throw Error('A logo salva ficou incompleta. Envie a imagem novamente.');
+ return paths;
+}
+// Traçado local da logo no navegador (mesma ideia da aba Imagem do chaveiro
+// com logo): limiar por transparência ou luminância, contornos das bordas e
+// simplificação. A imagem nunca sai do dispositivo; só os contornos ficam
+// salvos nos ajustes. Coordenadas normalizadas pelo maior lado (0..1).
+export function traceLogo(data,width,height){
+ const total=width*height,fg=new Uint8Array(total);
+ const corners=[0,width-1,(height-1)*width,total-1];
+ const alphaBg=corners.some(i=>data[i*4+3]<35);
+ const lum=i=>.23*data[i*4]+.62*data[i*4+1]+.15*data[i*4+2];
+ const darkBg=corners.filter(i=>lum(i)<145).length>=3;
+ let count=0;
+ for(let i=0;i<total;i++){
+  const alpha=data[i*4+3];
+  fg[i]=alphaBg?(alpha>128?1:0):(alpha>=35&&(lum(i)<145)!==darkBg?1:0);
+  count+=fg[i];
+ }
+ if(!count||count>total*.92)
+  throw Error('Não encontrei o desenho da logo. Use uma imagem com fundo limpo e bom contraste.');
+ const edges=new Map();
+ const addEdge=(x1,y1,x2,y2)=>{
+  const key=x1+','+y1;
+  if(!edges.has(key))edges.set(key,[]);
+  edges.get(key).push([x2,y2]);
+ };
+ for(let y=0;y<height;y++)for(let x=0;x<width;x++){
+  if(!fg[y*width+x])continue;
+  if(y===0||!fg[(y-1)*width+x])addEdge(x,y,x+1,y);
+  if(x===width-1||!fg[y*width+x+1])addEdge(x+1,y,x+1,y+1);
+  if(y===height-1||!fg[(y+1)*width+x])addEdge(x+1,y+1,x,y+1);
+  if(x===0||!fg[y*width+x-1])addEdge(x,y+1,x,y);
+ }
+ const loops=[];
+ for(const [start,ends] of edges){
+  while(ends.length){
+   const first=start.split(',').map(Number),loop=[first];
+   let current=ends.pop();
+   while(current&&(current[0]!==first[0]||current[1]!==first[1])){
+    loop.push(current);
+    const next=edges.get(current[0]+','+current[1]);
+    current=next&&next.length?next.pop():null;
+   }
+   if(loop.length>=4)loops.push(loop);
+  }
+ }
+ const area=loop=>Math.abs(loop.reduce((n,[x,y],i)=>{
+  const [u,v]=loop[(i+1)%loop.length];return n+x*v-y*u},0))/2;
+ const simplify=(loop,epsilon)=>{
+  const clean=loop.filter((point,i)=>{
+   const prev=loop[(i+loop.length-1)%loop.length],next=loop[(i+1)%loop.length];
+   return (point[0]-prev[0])*(next[1]-point[1])!==(point[1]-prev[1])*(next[0]-point[0]);
+  });
+  if(clean.length<4)return clean;
+  const keep=new Uint8Array(clean.length);keep[0]=1;
+  const stack=[[0,clean.length-1]];
+  keep[clean.length-1]=1;
+  while(stack.length){
+   const [a,b]=stack.pop(),[ax,ay]=clean[a],[bx,by]=clean[b];
+   const length=Math.hypot(bx-ax,by-ay)||1;
+   let best=epsilon,index=-1;
+   for(let i=a+1;i<b;i++){
+    const distance=Math.abs((clean[i][0]-ax)*(by-ay)-(clean[i][1]-ay)*(bx-ax))/length;
+    if(distance>best){best=distance;index=i}
+   }
+   if(index>0){keep[index]=1;stack.push([a,index],[index,b])}
+  }
+  return clean.filter((_,i)=>keep[i]);
+ };
+ let paths=loops.filter(loop=>area(loop)>=4)
+  .sort((a,b)=>area(b)-area(a)).slice(0,80);
+ if(!paths.length)throw Error('A logo ficou pequena demais. Envie uma imagem maior.');
+ for(let epsilon=1;epsilon<=8;epsilon*=1.7){
+  const simplified=paths.map(loop=>simplify(loop,epsilon)).filter(loop=>loop.length>=3);
+  if(simplified.reduce((n,loop)=>n+loop.length,0)<=700||epsilon>4){paths=simplified;break}
+ }
+ const scale=Math.max(width,height),round=n=>Math.round(n/scale*100000)/100000;
+ return paths.map(loop=>loop.map(([x,y])=>[round(x),round(y)]));
 }
 
 // ---------- Litofania: grade de cinza e malha manual ----------
@@ -467,11 +596,18 @@ function buildPixPlate(lib,{settings:s,paths},part){
  try{
   g.range(s,[['size',55,150],['plate',2,5],['relief',.6,1.8]],'da placa QR Code Pix');
   const payload=pixPayload(s),qr=qrMatrix(payload);
-  const label=String(s.text??'').trim();
-  const labelH=label?13:0,totalH=s.size+labelH;
+  const layout=pixPlateLayout(s),logoPaths=parseLogoPaths(s.logoPaths);
+  const company=String(s.company??'').trim(),label=String(s.text??'').trim();
+  // Arte de texto: empresa na metade de cima, texto do rodapé na de baixo
+  // (afNovosArt compõe as duas faixas); com um texto só, todos os contornos
+  // são dele, como nas placas salvas antes desta melhoria.
+  const companyPaths=company?(label?paths.filter(line=>line[0][1]<.5):paths):[];
+  const labelPaths=label?(company?paths.filter(line=>line[0][1]>=.5):paths):[];
+  // QR Code na faixa do meio: margem lateral e zona de silêncio de 4 módulos
+  // livres de logo, textos, símbolo e moldura.
   const positions=[],indices=[];
-  boxInto(positions,indices,-s.size/2,-totalH/2,0,s.size,totalH,s.plate);
-  const module=s.size/(qr.size+8),origin=-s.size/2+4*module,topY=totalH/2-4*module;
+  const module=layout.qrSize/(qr.size+8),origin=-layout.qrSize/2+4*module;
+  const topY=layout.qr.top-4*module;
   for(let row=0;row<qr.size;row++){
    let runStart=-1;
    for(let col=0;col<=qr.size;col++){
@@ -484,13 +620,40 @@ function buildPixPlate(lib,{settings:s,paths},part){
     }
    }
   }
-  const pieces=[manualMesh('placa-qr','Placa QR Code Pix',positions,indices,s.plate)];
-  if(label&&paths?.length){
-   const text=g.fit(g.artSection(paths),s.size*.86,9);
-   const solid=g.extrude(g.move(text.sec,0,-totalH/2+labelH/2),s.plate-.02,s.relief+.02);
-   pieces.push(g.finish(solid,'Texto da placa','placa-qr',part,s.plate));
+  const qrMesh=manualMesh('placa-qr','Placa QR Code Pix',positions,indices,s.plate);
+  // Placa arredondada, moldura e relevos em um sólido só (vários corpos de
+  // relevo sobre a placa), como no modelo de referência.
+  const solids=[g.extrude(g.roundRect(layout.width,layout.totalH,layout.radius),0,s.plate)];
+  const inset=layout.borderInset,ring=layout.borderWidth;
+  const frame=g.own(g.roundRect(layout.width-2*inset,layout.totalH-2*inset,
+   Math.max(2,layout.radius-inset)).subtract(
+   g.roundRect(layout.width-2*(inset+ring),layout.totalH-2*(inset+ring),
+    Math.max(1.5,layout.radius-inset-ring))));
+  solids.push(g.extrude(frame,s.plate-.02,s.relief+.02));
+  const relief=(sec,cx,cy)=>solids.push(g.extrude(g.move(sec,cx,cy),s.plate-.02,s.relief+.02));
+  if(logoPaths&&layout.logo){
+   const logo=g.fit(g.artSection(logoPaths),layout.logo.maxW,layout.logo.h);
+   relief(logo.sec,0,layout.logo.cy);
   }
-  return {parts:pieces,warnings:['Confira a leitura do QR Code com o aplicativo do banco antes de imprimir em quantidade. Mantenha contraste forte entre a placa e os módulos.'],
+  if(companyPaths.length&&layout.company){
+   const text=g.fit(g.artSection(companyPaths),layout.company.maxW,layout.company.h);
+   relief(text.sec,0,layout.company.cy);
+  }
+  let labelWidth=0;
+  if(labelPaths.length&&layout.label){
+   const text=g.fit(g.artSection(labelPaths),layout.label.maxW,layout.label.h);
+   labelWidth=text.w;
+   relief(text.sec,layout.label.cx,layout.label.cy);
+  }
+  if(layout.symbol){
+   const size=layout.symbol.size;
+   const cx=label?layout.label.cx-labelWidth/2-size/2-3:0;
+   const rings=pixSymbolPaths().map(line=>line.map(([x,y])=>[x*size+cx,y*size+layout.symbol.cy]));
+   relief(g.section(rings),0,0);
+  }
+  const plateMesh=g.finish(g.union(solids),'Placa QR Code Pix','placa-qr',part,s.plate);
+  return {parts:[plateMesh,qrMesh],
+   warnings:['Confira a leitura do QR Code com o aplicativo do banco antes de imprimir em quantidade. Mantenha contraste forte entre a placa e os módulos; se o aplicativo não ler módulos claros sobre placa escura, troque as cores na aba Cores.'],
    info:{novos:true,version:qr.version}};
  }finally{g.dispose()}
 }
@@ -595,6 +758,8 @@ export function novosModelCode(){
   .replace(/\brsDivisor\b/g,'afRsDivisor').replace(/\brsRemainder\b/g,'afRsRemainder')
   .replace(/\bparseGrid\b/g,'afParseGrid').replace(/\bsampleGrid\b/g,'afSampleGrid')
   .replace(/\bencodeGrid\b/g,'afEncodeGrid').replace(/\bboxInto\b/g,'afBoxInto')
+  .replace(/\bpixPlateLayout\b/g,'afPixLayout').replace(/\bpixSymbolPaths\b/g,'afPixSymbol')
+  .replace(/\bparseLogoPaths\b/g,'afLogoPaths')
   .replace(/\bmanualMesh\b/g,'afManualMesh').replace(/\blithophaneMesh\b/g,'afLithophaneMesh');
  return 'const afGeo='+afGeo.toString()+',afPixNormalize='+rename(pixNormalize)+
   ',afEmv='+rename(emv)+',afPixPayload='+rename(pixPayload)+
@@ -608,6 +773,8 @@ export function novosModelCode(){
   ',afParseGrid='+rename(parseGrid)+',afSampleGrid='+rename(sampleGrid)+
   ',afEncodeGrid='+rename(encodeGrid)+
   ',afBoxInto='+rename(boxInto)+',afManualMesh='+rename(manualMesh)+
+  ',afPixLayout='+rename(pixPlateLayout)+',afPixSymbol='+rename(pixSymbolPaths)+
+  ',afLogoPaths='+rename(parseLogoPaths)+
   ',afLithophaneMesh='+rename(lithophaneMesh)+
   ',afBuildCakeTopper='+rename(buildCakeTopper)+',afBuildLetterCutter='+rename(buildLetterCutter)+
   ',afBuildPixPlate='+rename(buildPixPlate)+',afBuildLithophane='+rename(buildLithophane)+
@@ -650,8 +817,23 @@ function afNovosExample(){
 }
 function afNovosArt(s,id){
  if(id==='chaveiro-logo')return afNovosExample();
- if(id==='litofania'||id==='placa-qr-pix'&&!String(s.text??'').trim())
+ if(id==='litofania')
   return {name:'Exemplo',example:true,paths:[[[.1,.1],[.9,.1],[.9,.9],[.1,.9]]]};
+ if(id==='placa-qr-pix'){
+  const company=String(s.company??'').trim(),label=String(s.text??'').trim();
+  if(!company&&!label)
+   return {name:'Exemplo',example:true,paths:[[[.1,.1],[.9,.1],[.9,.9],[.1,.9]]]};
+  if(!company)return afNameArt(s);
+  const companyArt=afNameArt({...s,text:company});
+  if(companyArt.error)return {...companyArt,name:'Placa QR Code Pix'};
+  const composed=afFitPaths(companyArt.paths,.04,.04,.92,.42);
+  if(label){
+   const labelArt=afNameArt(s);
+   if(labelArt.error)return labelArt;
+   composed.push(...afFitPaths(labelArt.paths,.04,.54,.92,.42));
+  }
+  return {name:company,example:false,paths:composed};
+ }
  if(id==='topo-bolo'){
   const name=afNameArt(s);
   if(name.error)return name;
@@ -709,26 +891,57 @@ function afNovosFields(h,tab,s,b,change,Select,Toggle,id){
    hint('Cada letra vira um cortador separado na mesma mesa. Fontes mais grossas cortam melhor.')),
   panel('peca',grid(b('wall','Parede do cortador',1.2,3.2,.1),b('height','Altura do cortador',12,26,.5)),
    hint('A aba larga no topo serve de apoio para a mão. A ponta de corte fica para cima na impressão; vire para usar. Confira o contato com alimentos do material escolhido.')));
- if(id==='placa-qr-pix')return h('div',null,
+ if(id==='placa-qr-pix'){
+  const onLogo=async event=>{
+   const file=event.target.files?.[0];event.target.value='';
+   if(!file)return;
+   try{
+    const bitmap=await createImageBitmap(file);
+    const scale=Math.min(1,220/Math.max(bitmap.width,bitmap.height));
+    const w=Math.max(8,Math.round(bitmap.width*scale)),hh=Math.max(8,Math.round(bitmap.height*scale));
+    const canvas=document.createElement('canvas');canvas.width=w;canvas.height=hh;
+    const ctx=canvas.getContext('2d',{willReadFrequently:true});
+    ctx.drawImage(bitmap,0,0,w,hh);
+    const paths=afTraceLogo(ctx.getImageData(0,0,w,hh).data,w,hh);
+    change('logoPaths')(JSON.stringify(paths));
+    change('logoName')(file.name.slice(0,60));
+   }catch(error){window.alert(error?.message||'Não foi possível ler essa logo. Tente outra imagem.')}
+  };
+  return h('div',null,
   panel('medidas',
    h('button',{type:'button',className:'button outline',onClick:()=>{
      change('pixKey')('exemplo@exemplo.com.br');
      change('receiver')('AlphaFest Itatiba');
      change('city')('Itatiba');
      change('amount')('');
+     change('company')('AlphaFest');
+     change('logoPaths')(JSON.stringify(afNovosExample().paths));
+     change('logoName')('Logo de exemplo');
+     change('pixSymbol')(true);
      if(!String(s.text??'').trim())change('text')('Pague com Pix');
     }},'Usar exemplo'),
-   hint('O exemplo preenche os campos para você ver a placa pronta. Troque pela sua chave, recebedor e cidade antes de imprimir. Depois clique em Gerar modelos para ver a prévia.'),
+   hint('O exemplo preenche os campos para você ver a placa pronta, com logo, nome da empresa e símbolo do Pix. Troque pela sua chave, recebedor e cidade antes de imprimir. Depois clique em Gerar modelos para ver a prévia.'),
    textField('pixKey','Chave Pix ou código copia e cola',400,'E-mail, telefone, CPF/CNPJ, chave aleatória ou código completo'),
    grid(textField('receiver','Nome do recebedor',40,'Ex. AlphaFest Itatiba'),
     textField('city','Cidade',30,'Ex. Itatiba')),
    textField('amount','Valor (opcional)',12,'Ex. 49,90 — vazio para valor livre'),
    hint('O QR Code é gerado no seu navegador a partir desses dados. Nada é enviado para servidor. Se colar o código Pix copia e cola completo, os demais campos são ignorados.'),
+   textField('company','Nome da empresa no topo (opcional)',24,'Ex. AlphaFest'),
+   h('label',{className:'field'},h('span',null,'Logo da empresa no topo (opcional)'),
+    h('input',{type:'file',accept:'image/*',className:'af-pencil-text',onChange:onLogo})),
+   hint(s.logoPaths?'Logo atual: '+(s.logoName||'imagem enviada')+'. O traçado é feito no seu navegador e a imagem não sai do dispositivo.':
+    'Envie a logo com fundo limpo e traços grossos. O traçado é feito no seu navegador e a imagem não sai do dispositivo. Sem logo, o topo fica só com o nome da empresa.'),
+   !!s.logoPaths&&grid(b('logoSize','Altura da logo',12,34,1),
+    h('button',{type:'button',className:'button outline',onClick:()=>{
+     change('logoPaths')('');change('logoName')('');
+    }},'Remover logo')),
    textField('text','Texto abaixo do QR Code',24,'Ex. Pague com Pix'),
+   h(Toggle,{label:'Símbolo do Pix ao lado do texto',enabled:s.pixSymbol!==false,onChange:change('pixSymbol')}),
    h(afFontPicker,{value:s.font,change:change('font'),Select})),
-  panel('peca',grid(b('size','Tamanho da placa',55,150,1),b('plate','Espessura',2,5,.1)),
+  panel('peca',grid(b('size','Largura da placa',55,150,1),b('plate','Espessura',2,5,.1)),
    b('relief','Relevo dos módulos',.6,1.8,.1),
-   hint('Use placa clara e módulos escuros para o celular ler com facilidade. Teste a leitura com o aplicativo do banco antes de imprimir em quantidade.')));
+   hint('O padrão segue o modelo de placa preta com relevo branco e moldura. Mantenha contraste forte e teste a leitura com o aplicativo do banco antes de imprimir em quantidade; se ele não ler módulos claros sobre placa escura, troque as cores na aba Cores.')));
+ }
  if(id==='litofania'){
   const onPhoto=async event=>{
    const file=event.target.files?.[0];event.target.value='';
@@ -801,7 +1014,7 @@ function afNovosUpdate(model,update,fallback){
  const textTools=['topo-bolo','cortador-letras','suporte-celular','placa-qr-pix'];
  if(!textTools.includes(model.generator))return fallback(model,update);
  const settings=update(model.settings);
- if(['text','age','font','letterStyle','intensity','letterSpacing']
+ if(['text','age','company','font','letterStyle','intensity','letterSpacing']
    .every(k=>settings[k]===model.settings[k]))return {...model,settings};
  return {...model,settings,art:afNovosArt(settings,model.generator)};
 }
@@ -813,6 +1026,7 @@ export function novosClient(){
   ',afFitPaths='+afFitPaths.toString()+',afNovosExample='+afNovosExample.toString()+
   ',afNovosArt='+afNovosArt.toString()+',afNovosBadge='+afNovosBadge.toString()+
   ',afNovosInfo='+afNovosInfo.toString()+',afNovosFields='+afNovosFields.toString()+
+  ',afTraceLogo='+traceLogo.toString()+
   ',afNovosColor='+afNovosColor.toString()+',afNovosUpdate='+afNovosUpdate.toString()+';\n';
 }
 export const novosCSS=`

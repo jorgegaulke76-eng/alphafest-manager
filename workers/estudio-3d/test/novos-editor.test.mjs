@@ -113,3 +113,61 @@ test('código injetado só referencia identificadores conhecidos do editor',()=>
  for(const name of referenced)
   assert.ok(declared.has(name)||known.has(name),'identificador sem definição: '+name);
 });
+
+test('exemplo da placa Pix preenche logo, empresa e símbolo',()=>{
+ const {afNovosFields}=loadClient();
+ const h=(type,props,...children)=>({type,props,children});
+ const changes={};
+ const change=key=>value=>{changes[key]=value};
+ const b=()=>null,Select=()=>null,Toggle=()=>null;
+ const settings={...novosProducts[2].defaults};
+ const tree=afNovosFields(h,'medidas',settings,b,change,Select,Toggle,'placa-qr-pix');
+ const find=(node,predicate)=>{
+  if(!node||typeof node!=='object')return null;
+  if(predicate(node))return node;
+  for(const child of node.children||[]){const found=find(child,predicate);if(found)return found}
+  return null;
+ };
+ find(tree,node=>node.type==='button'&&node.children?.includes('Usar exemplo')).props.onClick();
+ assert.equal(changes.company,'AlphaFest');
+ assert.equal(changes.pixSymbol,true);
+ assert.ok(JSON.parse(changes.logoPaths).length>=2,'logo de exemplo em contornos');
+ // Campo de upload da logo presente nos campos da placa.
+ const upload=find(tree,node=>node.type==='input'&&node.props?.type==='file');
+ assert.ok(upload,'upload da logo presente');
+});
+
+test('arte da placa compõe empresa no topo e texto embaixo; empresa regenera',()=>{
+ const {afNovosArt,afNovosUpdate}=loadClient();
+ // afNameArt de mentira devolve um quadrado 0..1 para qualquer texto.
+ const art=afNovosArt({text:'Pague com Pix',company:'AlphaFest'},'placa-qr-pix');
+ assert.ok(art.paths.some(line=>line[0][1]<.5),'empresa na metade de cima');
+ assert.ok(art.paths.some(line=>line[0][1]>=.5),'texto na metade de baixo');
+ const onlyLabel=afNovosArt({text:'Pague com Pix',company:''},'placa-qr-pix');
+ assert.equal(onlyLabel.paths.length,1,'só texto mantém a arte antiga');
+ const fallback=(model,update)=>({...model,settings:update(model.settings)});
+ const model={generator:'placa-qr-pix',
+  settings:{text:'Pague com Pix',company:'',font:'Fredoka'},art:onlyLabel};
+ const changed=afNovosUpdate(model,s=>({...s,company:'AlphaFest'}),fallback);
+ assert.ok(changed.art.paths.length>1,'mudar a empresa regenera a arte');
+ const logoOnly=afNovosUpdate(model,s=>({...s,logoPaths:'[[[0,0],[1,0],[1,1]]]'}),fallback);
+ assert.equal(logoOnly.art,model.art,'logo não mexe na arte de texto');
+});
+
+test('colorização da placa Pix no padrão do modelo: placa preta, relevo branco',()=>{
+ const {afNovosColor}=loadClient();
+ const defaults=novosProducts[2].defaults;
+ assert.equal(defaults.plateColor,'#000000');
+ assert.equal(defaults.reliefColor,'#ffffff');
+ assert.equal(defaults.pixSymbol,true);
+ // Duas entradas da mesma peça (placa+moldura+relevos e módulos do QR),
+ // vários sólidos: todas colorizadas sem depender dos demais módulos.
+ const result={parts:[{id:'placa-qr',plateZ:3},{id:'placa-qr',plateZ:3}]};
+ const colored=afNovosColor(result,defaults);
+ for(const part of colored.parts){
+  assert.deepEqual(part.plateRGB,[0,0,0]);
+  assert.deepEqual(part.reliefRGB,[1,1,1]);
+  assert.deepEqual(part.accent,[255,255,255]);
+  assert.equal(part.inks.split,3);
+ }
+});
