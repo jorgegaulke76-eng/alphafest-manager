@@ -4,7 +4,7 @@ import copy
 from pathlib import Path
 import unittest
 
-from catalogo_3d_editor_orientacoes_hf125 import orientacoes_editor_3d
+from catalogo.catalogo_3d_editor_orientacoes_hf125 import orientacoes_editor_3d
 
 
 class TestHF125(unittest.TestCase):
@@ -32,7 +32,7 @@ class TestHF125(unittest.TestCase):
     def test_editor_reusa_formulario_existente_sem_gravacao_automatica(self):
         src = Path("app.py").read_text(encoding="utf-8")
         ast.parse(src)
-        a = src.index('from catalogo_3d_editor_orientacoes_hf125 import orientacoes_editor_3d')
+        a = src.index('from catalogo.catalogo_3d_editor_orientacoes_hf125 import orientacoes_editor_3d')
         b = src.index('with st.form(f"biblioteca3d_editar_form_{_id_b3d}"', a)
         bloco = src[a:b]
         self.assertIn("orientacoes_editor_3d(modelo_b3d)", bloco)

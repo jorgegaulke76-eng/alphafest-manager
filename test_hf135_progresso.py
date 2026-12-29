@@ -1,7 +1,7 @@
 """HF135: progresso de revisao nao deve confundir ficha e sincronizacao."""
 import copy
 import unittest
-from catalogo_3d_progresso_hf135 import progresso_revisao_3d
+from catalogo.catalogo_3d_progresso_hf135 import progresso_revisao_3d
 
 
 class TestHF135(unittest.TestCase):

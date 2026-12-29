@@ -3,7 +3,7 @@ import ast
 import copy
 from pathlib import Path
 import unittest
-from catalogo_3d_proximo_pendente_hf134 import proximo_produto_pendente_3d
+from catalogo.catalogo_3d_proximo_pendente_hf134 import proximo_produto_pendente_3d
 
 
 class TestHF134(unittest.TestCase):

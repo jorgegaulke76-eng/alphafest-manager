@@ -3,8 +3,8 @@ import copy
 import unittest
 from unittest.mock import MagicMock
 
-from catalogo_3d_prioridades_hf139 import prioridades_subcategorias_hf139
-from catalogo_3d_prioridades_ui_hf139 import mostrar_prioridades_hf139
+from catalogo.catalogo_3d_prioridades_hf139 import prioridades_subcategorias_hf139
+from catalogo.catalogo_3d_prioridades_ui_hf139 import mostrar_prioridades_hf139
 
 
 class TestHF139(unittest.TestCase):

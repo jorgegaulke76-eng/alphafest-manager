@@ -1,8 +1,8 @@
 """HF138: contagem unica de produtos pendentes por subcategoria."""
 import copy
 import unittest
-from catalogo_3d_resumo_hf138 import detalhar_resumo_subcategorias_hf138
-from catalogo_3d_central_pendencias_hf123 import resumo_pendencias_por_subcategoria_3d
+from catalogo.catalogo_3d_resumo_hf138 import detalhar_resumo_subcategorias_hf138
+from catalogo.catalogo_3d_central_pendencias_hf123 import resumo_pendencias_por_subcategoria_3d
 
 
 class TestHF138(unittest.TestCase):

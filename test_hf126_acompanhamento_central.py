@@ -1,7 +1,7 @@
 """HF126: monitorar pendencias na leitura atual da Central 3D."""
 import copy
 import unittest
-from catalogo_3d_central_pendencias_hf123 import central_pendencias_3d, filtrar_pendencias_3d
+from catalogo.catalogo_3d_central_pendencias_hf123 import central_pendencias_3d, filtrar_pendencias_3d
 
 
 class TestHF126(unittest.TestCase):

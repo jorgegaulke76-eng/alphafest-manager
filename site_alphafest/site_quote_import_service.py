@@ -13,7 +13,7 @@ import json
 import re
 from collections.abc import Mapping
 
-from catalogo_orcamento_service import aliases_catalogo_atomicos, normalizar_identidade_produto
+from catalogo.catalogo_orcamento_service import aliases_catalogo_atomicos, normalizar_identidade_produto
 from site_alphafest.site_quote_origin import ler_origem
 
 

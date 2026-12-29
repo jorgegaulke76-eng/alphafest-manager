@@ -4,7 +4,7 @@ import copy
 from pathlib import Path
 import unittest
 
-from catalogo_3d_editor_hf124 import ids_editaveis, priorizar_modelo_para_edicao
+from catalogo.catalogo_3d_editor_hf124 import ids_editaveis, priorizar_modelo_para_edicao
 
 
 class TestHF124(unittest.TestCase):

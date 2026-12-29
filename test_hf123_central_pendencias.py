@@ -4,7 +4,7 @@ import copy
 from pathlib import Path
 import unittest
 
-from catalogo_3d_central_pendencias_hf123 import central_pendencias_3d, filtrar_pendencias_3d
+from catalogo.catalogo_3d_central_pendencias_hf123 import central_pendencias_3d, filtrar_pendencias_3d
 
 
 class TestHF123(unittest.TestCase):

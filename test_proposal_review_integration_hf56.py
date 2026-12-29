@@ -16,7 +16,7 @@ from unittest.mock import Mock
 
 import manager_workflow_hf53 as workflow
 import proposal_review_ui_hf56 as review_ui
-from catalogo_orcamento_service import ORCAMENTO_PRODUTO_LIVRE
+from catalogo.catalogo_orcamento_service import ORCAMENTO_PRODUTO_LIVRE
 from proposal_persistence_service import atualizar_proposta_fresca
 from relacionamentos_service import localizar_cliente_orcamento
 

@@ -3,10 +3,10 @@ import copy
 import unittest
 from unittest.mock import MagicMock
 
-from catalogo_3d_foco_hf140 import (
+from catalogo.catalogo_3d_foco_hf140 import (
     aplicar_foco_subcategoria_hf140, subcategorias_prioritarias_hf140,
 )
-from catalogo_3d_foco_ui_hf140 import mostrar_atalho_subcategoria_hf140
+from catalogo.catalogo_3d_foco_ui_hf140 import mostrar_atalho_subcategoria_hf140
 
 
 class TestHF140(unittest.TestCase):

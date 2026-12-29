@@ -27,7 +27,7 @@ import copy
 from datetime import date, datetime
 import streamlit as st
 import manager_workflow_hf53 as _workflow_hf53
-from catalogo_orcamento_service import (
+from catalogo.catalogo_orcamento_service import (
     resolver_produto_orcamento as _catalogo_resolver_orcamento,
     produto_catalogo_da_meta as _catalogo_produto_da_meta,
     snapshot_item_catalogo as _catalogo_snapshot_item,

@@ -52,7 +52,7 @@ from relacionamentos_service import (
     localizar_cliente_comercial as _rel_localizar_cliente_comercial,
     localizar_cliente_orcamento as _rel_localizar_cliente_orcamento,
 )
-from catalogo_orcamento_service import (
+from catalogo.catalogo_orcamento_service import (
     ORCAMENTO_PRODUTO_LIVRE, normalizar_identidade_produto,
     aliases_catalogo_atomicos as _aliases_catalogo_atomicos,
     opcoes_produto_orcamento as _catalogo_opcoes_orcamento,

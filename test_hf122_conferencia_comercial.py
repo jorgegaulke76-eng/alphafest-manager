@@ -4,7 +4,7 @@ import copy
 from pathlib import Path
 import unittest
 
-from catalogo_3d_conferencia_comercial_hf122 import diagnosticar_fichas_3d
+from catalogo.catalogo_3d_conferencia_comercial_hf122 import diagnosticar_fichas_3d
 
 
 class TestHF122(unittest.TestCase):

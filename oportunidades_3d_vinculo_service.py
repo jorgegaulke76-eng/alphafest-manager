@@ -5,7 +5,7 @@ EXATA por nome oficial ou alias, rejeitando nomes ambiguos.
 """
 from __future__ import annotations
 
-from catalogo_orcamento_service import aliases_catalogo_atomicos, normalizar_identidade_produto
+from catalogo.catalogo_orcamento_service import aliases_catalogo_atomicos, normalizar_identidade_produto
 
 
 def encontrar_produto_3d_exato(interesse: str, catalogo) -> dict | None:

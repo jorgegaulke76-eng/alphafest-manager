@@ -53,3 +53,27 @@ e só no fim os testes. Cada rodada em PR próprio, checks verdes antes do merge
   `.github/workflows/` (py_compile, paths, gate do ZIP). Mover esses exige
   editar os workflows na mesma rodada — fazer via pacote aplicado pelo Jorge,
   pois o GitHub App da Muse não tem permissão de workflows.
+
+## Progresso — rodada catalogo (2026-12-29)
+
+- Rodada site concluída depois do inventário: os 31 módulos `site_*`
+  restantes foram movidos para `site_alphafest/` via pacote aplicado pelo
+  Jorge (HF329), com correções de prefixo duplicado (HF331) e de
+  `patch()` nos testes (PR #327). CI verde.
+- Lote 1 do catálogo: movidos 23 módulos sem referência em workflows para
+  `catalogo/` (biblioteca_3d_service, catalogo_3d_* hf121–hf141,
+  catalogo_diagnostics_service, catalogo_midias_service,
+  catalogo_orcamento_service, catalogo_runtime_index_service). Imports e
+  listas de caminhos (`update_hygiene.py`, `release_diagnostics.py`)
+  ajustados; sem `patch()` nem assets via `Path(__file__)` neste lote.
+- Restam 11 módulos na raiz citados na lista py_compile de
+  `.github/workflows/ci-testes-python.yml`: biblioteca_3d_custos_service,
+  biblioteca_3d_descricao_service, biblioteca_3d_ficha_reset_service,
+  biblioteca_3d_ficha_service, biblioteca_3d_filtros_service,
+  biblioteca_3d_metadados_service, biblioteca_3d_previa_service,
+  biblioteca_3d_prontidao_service, biblioteca_3d_selo_service,
+  biblioteca_3d_simulador_ui e catalogo_modalidade_preco_service.
+  Mover esses exige editar o workflow na mesma rodada — pacote aplicado
+  pelo Jorge. Atenção: `biblioteca_3d_selo_service` acessa
+  `assets/mascotes/logo_novo_alphafest.png` via `Path(__file__).parent`;
+  ao mover, ajustar para `parent.parent`.

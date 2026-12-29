@@ -2,8 +2,8 @@
 import copy
 import unittest
 from unittest.mock import MagicMock
-from catalogo_3d_proximo_subcategoria_hf141 import proximo_pendente_subcategoria_hf141
-from catalogo_3d_proximo_subcategoria_ui_hf141 import mostrar_proximo_subcategoria_hf141
+from catalogo.catalogo_3d_proximo_subcategoria_hf141 import proximo_pendente_subcategoria_hf141
+from catalogo.catalogo_3d_proximo_subcategoria_ui_hf141 import mostrar_proximo_subcategoria_hf141
 
 class TestHF141(unittest.TestCase):
     def setUp(self):

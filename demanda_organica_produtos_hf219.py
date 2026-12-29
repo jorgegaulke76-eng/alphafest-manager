@@ -9,7 +9,7 @@ from __future__ import annotations
 from collections import Counter, defaultdict
 from collections.abc import Mapping
 
-from catalogo_orcamento_service import (
+from catalogo.catalogo_orcamento_service import (
     aliases_catalogo_atomicos, normalizar_identidade_produto,
 )
 

@@ -1,4 +1,4 @@
-from catalogo_orcamento_service import produto_existente_ou_alias, sugestoes_produtos_parecidos
+from catalogo.catalogo_orcamento_service import produto_existente_ou_alias, sugestoes_produtos_parecidos
 
 def test_nome_existente():
     produtos=[{'Nome':'Caneca personalizada','Aliases':['canecas; mug personalizada']},{'Nome':'Chaveiro 3D','Aliases':['Impressão Chaveiro']}]

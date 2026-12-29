@@ -3,7 +3,7 @@ import ast
 from pathlib import Path
 import unittest
 
-from catalogo_3d_diagnostico_hf121 import diagnosticar_catalogo_3d
+from catalogo.catalogo_3d_diagnostico_hf121 import diagnosticar_catalogo_3d
 
 
 class TestHF121(unittest.TestCase):
