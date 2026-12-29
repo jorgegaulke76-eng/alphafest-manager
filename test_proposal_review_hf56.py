@@ -417,7 +417,7 @@ class SignatureAndPreservationTest(unittest.TestCase):
 
 class ExistingFlowsTest(unittest.TestCase):
     def test_importacao_real_hf54_preserva_personalizacoes_e_metadata(self):
-        import site_quote_import_service as importer
+        import site_alphafest.site_quote_import_service as importer
         source = "1. Caneca\nQuantidade: 2\nPersonalização/observações: Nome: Ana\n\n2. Caneca\nQuantidade: 1\nPersonalização/observações: Nome: Bia"
         analysis = importer.analisar_mensagem(source, [{"Nome": "Caneca", "CatalogoId": "CAT-1", "Preco": 18.5}])
         draft = importer.preparar_rascunho(analysis, deepcopy(analysis["itens"]))
@@ -433,7 +433,7 @@ class ExistingFlowsTest(unittest.TestCase):
         self.assertEqual([row["produto_catalogo_id"] for row in data["itens"]], ["CAT-1", "CAT-1"])
 
     def test_preco_zero_confirmado_no_importador_exige_nova_conferencia_ao_salvar(self):
-        import site_quote_import_service as importer
+        import site_alphafest.site_quote_import_service as importer
         analysis = importer.analisar_mensagem("1. Produto livre\nQuantidade: 1", [])
         draft = importer.preparar_rascunho(analysis, analysis["itens"], confirmar_sem_preco=True)
         result = review(proposal(itens=draft["itens"], subtotal=0, desconto=0, valor_total=8))

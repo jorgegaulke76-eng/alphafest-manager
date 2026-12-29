@@ -66,19 +66,19 @@ from site_completo_service import gerar_html_site_completo as _site_gerar_html_c
 from site_campaign_service import DEFAULT_CAMPAIGN_CONFIG as _site_campaign_default, normalize_campaign_config as _site_campaign_normalize
 from site_home_content_service import DEFAULT_HOME_CONTENT_CONFIG as _site_home_default, normalize_home_content_config as _site_home_normalize
 from site_metrics_service import dashboard_summary_cached as _site_metrics_summary, clear_dashboard_summary_cache as _site_metrics_clear_cache, tracking_available as _site_metrics_tracking_available, server_config as _site_metrics_server_config, _page_friendly_name as _site_metrics_friendly_name
-from site_galeria_service import resumir_galeria_site as _site_resumir_galeria
-from site_staging_service import gerar_pacote_staging as _site_gerar_pacote_staging, resumo_staging as _site_resumo_staging
-from site_cutover_service import gerar_kit_pre_virada as _site_gerar_kit_pre_virada, resumo_pre_virada as _site_resumo_pre_virada
+from site_alphafest.site_galeria_service import resumir_galeria_site as _site_resumir_galeria
+from site_alphafest.site_staging_service import gerar_pacote_staging as _site_gerar_pacote_staging, resumo_staging as _site_resumo_staging
+from site_alphafest.site_cutover_service import gerar_kit_pre_virada as _site_gerar_kit_pre_virada, resumo_pre_virada as _site_resumo_pre_virada
 from site_production_service import gerar_pacote_producao as _site_gerar_pacote_producao, resumo_producao as _site_resumo_producao
 from site_preview_hf280_service import gerar_preview_grafica_hf280 as _site_preview_grafica_hf280, gerar_preview_especialidade_hf283 as _site_preview_especialidade_hf283
 from site_preview_hf280_service import gerar_preview_criae_hf288 as _site_preview_criae_hf288
 from site_criae_publish_gate_hf288 import validar_pacote_criae_hf288 as _site_validar_pacote_criae_hf288
-from site_adsense_service import DEFAULT_ADSENSE_CONFIG as _site_adsense_default, normalize_adsense_config as _site_adsense_normalize, normalizar_publisher_id as _site_adsense_normalizar_id
+from site_alphafest.site_adsense_service import DEFAULT_ADSENSE_CONFIG as _site_adsense_default, normalize_adsense_config as _site_adsense_normalize, normalizar_publisher_id as _site_adsense_normalizar_id
 from site_dicas_multicanal_service import DEFAULT_DICAS as _site_dicas_default, normalize_dicas as _site_dicas_normalize, youtube_export_text as _site_youtube_export_text
 from site_posts_service import normalize as _site_posts_normalize
-from site_posts_ui import render as _site_posts_render
-from site_youtube_multicanal_service import exportar_pacote_youtube as _site_youtube_gerar_pacote, gerar_short_mp4 as _site_youtube_gerar_mp4, publicar_video_privado_youtube as _site_youtube_publicar_privado
-from site_youtube_oauth_service import (
+from site_alphafest.site_posts_ui import render as _site_posts_render
+from site_alphafest.site_youtube_multicanal_service import exportar_pacote_youtube as _site_youtube_gerar_pacote, gerar_short_mp4 as _site_youtube_gerar_mp4, publicar_video_privado_youtube as _site_youtube_publicar_privado
+from site_alphafest.site_youtube_oauth_service import (
     config_oauth as _yt23_config, configurado as _yt23_configurado,
     url_autorizacao as _yt23_url_autorizacao, trocar_codigo_e_validar as _yt23_validar_callback,
     credenciais_upload as _yt23_credenciais_upload, ErroYoutubeOAuth as _yt23_erro,
@@ -329,7 +329,7 @@ from agenda_anna_prazos_hf238_239 import (
     conferir_snapshot_anna_hf239 as _anna_conferir_snapshot_hf239,
 )
 from anna_pdf_sob_demanda_hf240 import pdf_sob_demanda_hf240 as _anna_pdf_sob_demanda_hf240
-from site_integrity_service import (
+from site_alphafest.site_integrity_service import (
     EDITORIAL_DOCUMENT_KEYS as _site_editorial_keys_hf53,
     invalidate_changed_preview as _site_invalidate_preview_hf53,
     remember_preview as _site_remember_preview_hf53,
@@ -376,7 +376,7 @@ from atendimento_descarte_hf62 import (
 from executive_center import renderizar_centro_executivo
 from pedido_resumo import resumo_produtos_pedido
 import manager_workflow_hf53 as _workflow_hf53
-from site_quote_import_service import SOURCE_PREFIX as _SITE_QUOTE_SOURCE_PREFIX
+from site_alphafest.site_quote_import_service import SOURCE_PREFIX as _SITE_QUOTE_SOURCE_PREFIX
 from site_quote_import_ui import renderizar_importacao as _hf54_renderizar_importacao
 from site_quote_origin import (
     PILOTOS as _PAGINAS_ORCAMENTO_SITE,
@@ -30448,7 +30448,7 @@ if pagina_atual == "site":
                 _imagem_final_hf6524 = '' if _remover_arte_hf6524 else _item_hf6522.get('image_data_uri','')
                 if _arte_hf6524 is not None:
                     try:
-                        from site_dicas_media_hf6524 import preparar_arte
+                        from site_alphafest.site_dicas_media_hf6524 import preparar_arte
                         _imagem_final_hf6524 = preparar_arte(_arte_hf6524.getvalue())
                     except Exception as _arte_erro_hf6524:
                         st.error('Arte não aceita: '+str(_arte_erro_hf6524)[:200])
@@ -30481,7 +30481,7 @@ if pagina_atual == "site":
             _video_pronto_hf6524 = st.file_uploader('Selecionar vídeo MP4 pronto (até 80 MB)',type=['mp4'],key='hf6524_video_'+_sel_slug_hf6522)
             if _video_pronto_hf6524 is not None:
                 try:
-                    from site_dicas_media_hf6524 import validar_video
+                    from site_alphafest.site_dicas_media_hf6524 import validar_video
                     _bytes_video_hf6524 = _video_pronto_hf6524.getvalue()
                     validar_video(_bytes_video_hf6524)
                     st.session_state['hf6522_mp4_'+_sel_slug_hf6522] = _bytes_video_hf6524

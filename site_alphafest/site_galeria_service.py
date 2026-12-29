@@ -13,7 +13,7 @@ import unicodedata
 from typing import Any, Callable, Dict, Iterable, List, Optional
 from urllib.parse import quote
 
-from site_texto_exibicao import nome_exibicao
+from site_alphafest.site_texto_exibicao import nome_exibicao
 
 
 ImagemResolver = Optional[Callable[[str], str]]

@@ -16,7 +16,7 @@ from urllib.parse import quote
 
 from site_manager_service import avaliar_produto_site
 from catalogo_orcamento_service import aliases_catalogo_atomicos
-from site_texto_exibicao import nome_exibicao
+from site_alphafest.site_texto_exibicao import nome_exibicao
 
 
 ImagemResolver = Optional[Callable[[str], str]]

@@ -5,7 +5,7 @@ e pela configuração oficial do Manager. Não publica, não altera DNS e não c
 """
 from __future__ import annotations
 
-from site_favicon_service import favicon_assets, with_favicon
+from site_alphafest.site_favicon_service import favicon_assets, with_favicon
 
 import io
 import json

@@ -2,8 +2,8 @@
 import unittest
 from unittest.mock import patch, Mock
 from cryptography.fernet import Fernet
-import site_youtube_oauth_service as oauth
-import site_youtube_multicanal_service as videos
+import site_alphafest.site_youtube_oauth_service as oauth
+import site_alphafest.site_youtube_multicanal_service as videos
 
 
 class TestYoutubeOAuth(unittest.TestCase):

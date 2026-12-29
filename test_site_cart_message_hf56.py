@@ -8,7 +8,7 @@ import json
 import unittest
 from urllib.parse import parse_qs, urlsplit
 
-from site_quote_import_service import analisar_mensagem, preparar_rascunho
+from site_alphafest.site_quote_import_service import analisar_mensagem, preparar_rascunho
 import test_site_cart_personalizations_hf55 as cart_dom
 
 

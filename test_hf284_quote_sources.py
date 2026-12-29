@@ -9,7 +9,7 @@ from unittest.mock import patch
 from zipfile import ZipFile
 
 from site_quote_origin import PILOTOS, CANAIS, ler_origem, resumo_propostas_site
-from site_quote_import_service import SITE_END, analisar_mensagem, preparar_rascunho
+from site_alphafest.site_quote_import_service import SITE_END, analisar_mensagem, preparar_rascunho
 from site_production_service import gerar_pacote_producao
 from site_cloudflare_publish_service import extrair_pacote_publico
 import site_metrics_service as metrics

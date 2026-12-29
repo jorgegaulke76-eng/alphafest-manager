@@ -6,8 +6,8 @@ Slugs e dados de origem não são alterados.
 """
 import unittest
 
-from site_galeria_service import gerar_fragmento_galeria, selecionar_trabalhos_site
-from site_texto_exibicao import nome_exibicao
+from site_alphafest.site_galeria_service import gerar_fragmento_galeria, selecionar_trabalhos_site
+from site_alphafest.site_texto_exibicao import nome_exibicao
 from site_vitrine_service import gerar_html_vitrine, selecionar_produtos_vitrine
 
 

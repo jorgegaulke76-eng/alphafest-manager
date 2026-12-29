@@ -13,7 +13,7 @@ from unittest.mock import Mock, patch
 import requests
 import cloud_db
 
-import site_integrity_service as integrity
+import site_alphafest.site_integrity_service as integrity
 
 
 def payload():

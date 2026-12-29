@@ -13,7 +13,7 @@ import zipfile
 from datetime import datetime, timezone
 from typing import Any, Dict
 
-from site_adsense_service import inserir_meta_adsense, gerar_ads_txt, normalizar_publisher_id
+from site_alphafest.site_adsense_service import inserir_meta_adsense, gerar_ads_txt, normalizar_publisher_id
 from site_dicas_multicanal_service import paginas_dicas
 from site_posts_service import archive_pages
 from site_corporativo_service import balloons_page, corporate_page
@@ -21,11 +21,11 @@ from site_grafica_hf278_service import grafica_page
 from site_especialidades_hf283_service import ESPECIALIDADES_HF283, especialidade_page
 from site_criae_hf285_service import criae_page
 from site_quote_origin import inject_quote_origin
-from site_quote_intake import inject_quote_intake
-from site_favicon_service import favicon_assets, with_favicon
-from site_pwa_service import inject_pwa, pwa_assets
-from site_whatsapp_context_service import inject_whatsapp_context
-from site_institucional_adsense_service import paginas_institucionais
+from site_alphafest.site_quote_intake import inject_quote_intake
+from site_alphafest.site_favicon_service import favicon_assets, with_favicon
+from site_alphafest.site_pwa_service import inject_pwa, pwa_assets
+from site_alphafest.site_whatsapp_context_service import inject_whatsapp_context
+from site_alphafest.site_institucional_adsense_service import paginas_institucionais
 from site_imagens_hf76 import extrair_imagens_inline_hf76
 from site_banner_hf78 import otimizar_banner_inicial_hf78
 from site_imagens_remotas_hf79 import otimizar_imagens_remotas_hf79

@@ -150,7 +150,7 @@ def publicar_video_privado_youtube(
     if not video_mp4: raise ValueError("Nenhum video foi enviado.")
     token=_youtube_access_token(credentials)
     if expected_channel_id:
-        from site_youtube_oauth_service import conferir_canal_no_token
+        from site_alphafest.site_youtube_oauth_service import conferir_canal_no_token
         if not conferir_canal_no_token(token, expected_channel_id):
             raise RuntimeError("O token atual não pertence ao canal AlphaFest confirmado. Upload bloqueado.")
     data=youtube_export_text(artigo)

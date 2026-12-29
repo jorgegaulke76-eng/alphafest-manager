@@ -1,7 +1,7 @@
 """Regressao: galeria publica nao deve exibir itens sem classificacao."""
 import unittest
 
-from site_galeria_service import selecionar_trabalhos_site
+from site_alphafest.site_galeria_service import selecionar_trabalhos_site
 
 
 class TestGaleriaClassificacao(unittest.TestCase):

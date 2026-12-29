@@ -1,7 +1,7 @@
 """Ícones oficiais AlphaFest para o site estático (HF65.24.10)."""
 from pathlib import Path
 
-ASSETS = Path(__file__).resolve().parent / 'assets' / 'site' / 'favicon'
+ASSETS = Path(__file__).resolve().parent.parent / 'assets' / 'site' / 'favicon'
 FILES = {
     'favicon.ico': 'favicon.ico',
     'favicon.png': 'favicon-48.png',

@@ -18,15 +18,15 @@ from typing import Any, Callable, Dict, Iterable, Optional
 from urllib.parse import quote
 
 from site_dicas_multicanal_service import inserir_chamada_dicas, dicas_publicadas
-from site_conteudo_util_service import inject_conteudo_util
-from site_institucional_adsense_service import inserir_links_institucionais
+from site_alphafest.site_conteudo_util_service import inject_conteudo_util
+from site_alphafest.site_institucional_adsense_service import inserir_links_institucionais
 from site_posts_service import inject_home as inject_posts_home
 from site_carrinho_orcamento_service import inject_cart
 from site_vitrine_service import gerar_html_vitrine
 from site_corporativo_service import inject_corporate_home
 from site_criae_hf285_service import inject_criae_home
-from site_entrega_rapida_service import inject_fast_delivery
-from site_galeria_service import gerar_fragmento_galeria, selecionar_trabalhos_site
+from site_alphafest.site_entrega_rapida_service import inject_fast_delivery
+from site_alphafest.site_galeria_service import gerar_fragmento_galeria, selecionar_trabalhos_site
 from site_visual_hf48_service import aplicar_visual_hf48
 from site_metrics_service import inject_tracking
 from site_campaign_service import inject_campaign
