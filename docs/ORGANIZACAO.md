@@ -95,3 +95,24 @@ e só no fim os testes. Cada rodada em PR próprio, checks verdes antes do merge
   raiz do repo (assets).
 - Restam do plano: `operacao/` (~17), `backup/` (~12) e `testes/` (230,
   por último), além dos 2 módulos acima via pacote.
+
+## Progresso — rodadas operacao/backup (2026-12-29)
+
+- Lote 2 propostas/marketing aplicado pelo Jorge (HF333, 4d4afe9):
+  `proposal_status` → `propostas/`, `thu_comercial_service` →
+  `marketing/`. Checks 12/12 verdes. Rodadas site, catalogo,
+  propostas e marketing concluídas.
+- `operacao/` lote 1: movidos 8 módulos sem referência em workflows
+  (anna_snapshot_runtime_service, central_entregas_engine,
+  central_operational_runtime, central_producao_engine,
+  central_producao_painel_hf41, planejamento_compras_engine,
+  planejamento_diario_hf49, planejamento_semanal_hf48). Imports e
+  listas de caminhos ajustados.
+- Restam 12 módulos de operação e 15 de backup na raiz, todos citados
+  em workflows (ci-testes-python, hf61-resumo-diario,
+  hf59-manager-update-gate) — mover exige pacote aplicado pelo Jorge.
+  Atenção: `build_update_package` usa `Path(__file__).parent` como raiz
+  padrão (ajustar para `parent.parent`); testes leem
+  `Path("central_oportunidades.py")`/`Path("anna_fechamento_service.py")`
+  e usam `patch("anna_agenda_service...")`/`patch("stream_cifrado_hf157...")`.
+- Resta do plano: lote 2 acima (pacote) e `testes/` (230, por último).

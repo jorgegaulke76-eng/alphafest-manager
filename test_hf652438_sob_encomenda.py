@@ -1,6 +1,6 @@
 """HF65.24.38: regression checks for made-to-order commercial workflow."""
 from datetime import date
-from central_operational_runtime import montar_snapshot_operacional
+from operacao.central_operational_runtime import montar_snapshot_operacional
 
 
 def _proposta(numero, *, aprovado=True, pronto=False, entregue=False, prazo='20/11/2026'):
