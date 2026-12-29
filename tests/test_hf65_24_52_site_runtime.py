@@ -30,7 +30,7 @@ def _run_node(js: str, source: str) -> None:
 
 
 def _vitrine_script() -> str:
-    tree = ast.parse((ROOT / "site_alphafest/site_alphafest/site_vitrine_service.py").read_text(encoding="utf-8"))
+    tree = ast.parse((ROOT / "site_alphafest/site_vitrine_service.py").read_text(encoding="utf-8"))
     for node in ast.walk(tree):
         if isinstance(node, ast.Assign) and any(
             isinstance(t, ast.Name) and t.id == "product_detail_script" for t in node.targets
