@@ -455,9 +455,11 @@ function afNameProduct(id){return id===afPencil.id||id===afKeychain.id||id===afG
 
 function afPencilUpdate(model,update){
  const settings=update(model.settings);
- if(!afNameProduct(model.generator)||['text','font','letterStyle','intensity','letterSpacing'].every(k=>settings[k]===model.settings[k]))
+ const novosText=['topo-bolo','cortador-letras','suporte-celular','placa-qr-pix'].includes(model.generator);
+ if((!afNameProduct(model.generator)&&!novosText)||['text','age','font','letterStyle','intensity','letterSpacing'].every(k=>settings[k]===model.settings[k]))
   return {...model,settings};
- return {...model,settings,art:model.generator===afGlass.id?afGlassArt(settings,afNameArt):afNameArt(settings)};
+ return {...model,settings,art:model.generator===afGlass.id?afGlassArt(settings,afNameArt):
+  novosText?afNovosArt(settings,model.generator):afNameArt(settings)};
 }
 
 function afPencilBadge(h,s,art,ring){
