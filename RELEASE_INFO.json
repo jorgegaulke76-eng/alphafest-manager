@@ -1,7 +1,7 @@
 {
-  "version": "20.4.9-I8.13.5-HF53.3-HF8-HF65.24.61-HF331",
-  "created_at": "2026-12-29T20:34:49Z",
+  "version": "20.4.9-I8.13.5-HF53.3-HF8-HF65.24.61-HF332",
+  "created_at": "2026-12-29T20:52:02Z",
   "timezone": "America/Sao_Paulo",
-  "description": "HF331: sincronização automática após merge no GitHub.",
-  "source_commit": "d8ffb49bcd226b881eb787c0e45b67565fd18747"
+  "description": "HF332: sincronização automática após merge no GitHub.",
+  "source_commit": "9b010656b49aea12e27f5cd6aea94f3260499357"
 }
