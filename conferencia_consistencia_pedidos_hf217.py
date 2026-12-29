@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from collections import defaultdict
 from collections.abc import Mapping
-from proposal_status import resumo_status, status_bool, valor_bool
+from propostas.proposal_status import resumo_status, status_bool, valor_bool
 
 _ALIASES = (
     ("aprovado", "Aprovado"),

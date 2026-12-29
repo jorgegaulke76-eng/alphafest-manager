@@ -10,7 +10,7 @@ from site_alphafest.site_cloudflare_publish_service import criar_manifesto, extr
 from site_alphafest.site_production_service import gerar_pacote_producao
 from site_alphafest.site_quote_import_service import SITE_END, analisar_mensagem, preparar_rascunho
 from site_alphafest.site_quote_origin import SolicitacaoJaSalva, inserir_proposta_site, ler_origem, resumo_propostas_site
-from thu_comercial_service import aplicar_registro_envio
+from marketing.thu_comercial_service import aplicar_registro_envio
 
 
 REFERENCIA = "Código do site: AF-A1B2C3D4E5F60708 | empresas | google-perfil | af-empresas"

@@ -16,7 +16,7 @@ from __future__ import annotations
 
 from typing import Any, Callable
 
-from proposal_status import resumo_status
+from propostas.proposal_status import resumo_status
 
 TIPOS_SAIDA_VALIDOS = (
     "Retirada na AlphaFest",

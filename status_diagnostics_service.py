@@ -7,7 +7,7 @@ from __future__ import annotations
 
 from typing import Any, Iterable
 
-from proposal_status import (
+from propostas.proposal_status import (
     proposta_concluida,
     proposta_faturamento_mensal,
     resumo_status,

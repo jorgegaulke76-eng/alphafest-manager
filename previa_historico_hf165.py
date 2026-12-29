@@ -5,7 +5,7 @@ Números repetidos são ambiguos e nunca escolhem uma ficha arbitrariamente.
 """
 from __future__ import annotations
 
-from proposal_status import resumo_status
+from propostas.proposal_status import resumo_status
 from exportacao_consulta_hf163 import NUMERO
 
 

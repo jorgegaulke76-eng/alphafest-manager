@@ -7,7 +7,7 @@ from __future__ import annotations
 
 from typing import Any, Callable
 
-from proposal_status import resumo_status, proposta_concluida, proposta_faturamento_mensal, status_bool, valor_bool
+from propostas.proposal_status import resumo_status, proposta_concluida, proposta_faturamento_mensal, status_bool, valor_bool
 
 STATUS_FIELDS = ("aprovado", "pago", "pronto", "entregue")
 STATUS_DATE_FIELDS = {

@@ -17,7 +17,7 @@ from datetime import date, datetime, timedelta
 import re
 from typing import Any, Iterable
 
-from proposal_status import resumo_status
+from propostas.proposal_status import resumo_status
 
 
 _BLOQUEIOS = {"aguardando_liberacao", "aguardando_material", "compra_em_andamento"}

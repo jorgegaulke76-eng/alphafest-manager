@@ -5,7 +5,7 @@ nao altera pedido nem confunde consulta sem retorno com venda.
 """
 from copy import deepcopy
 
-from proposal_status import resumo_status
+from propostas.proposal_status import resumo_status
 
 STATUS_PROTEGIDOS = frozenset({
     "Pedido aprovado", "Comprovante recebido", "Arte aprovada",

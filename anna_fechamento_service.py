@@ -12,7 +12,7 @@ from collections.abc import Mapping
 from typing import Any, Iterable
 
 from anna_agenda_service import montar_agenda_anna
-from proposal_status import proposta_encerrada, resumo_status
+from propostas.proposal_status import proposta_encerrada, resumo_status
 
 
 SNAPSHOT_VERSION = 1

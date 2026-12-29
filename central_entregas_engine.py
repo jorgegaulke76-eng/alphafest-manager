@@ -15,7 +15,7 @@ from __future__ import annotations
 from datetime import date, datetime
 from typing import Any, Iterable
 
-from proposal_status import resumo_status
+from propostas.proposal_status import resumo_status
 
 
 def _bool(value: Any) -> bool:

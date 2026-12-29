@@ -3,7 +3,7 @@ from __future__ import annotations
 from datetime import date, datetime
 from typing import Any, Iterable
 
-from proposal_status import (
+from propostas.proposal_status import (
     proposta_concluida as _status_concluida,
     proposta_encerrada as _status_encerrada,
     proposta_faturamento_mensal as _status_mensal,

@@ -10,7 +10,7 @@ from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
 import re
 from typing import Any
 
-from proposal_status import proposta_encerrada, status_bool
+from propostas.proposal_status import proposta_encerrada, status_bool
 
 ZERO = Decimal("0")
 CENTAVOS = Decimal("0.01")

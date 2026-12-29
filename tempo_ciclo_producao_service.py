@@ -18,7 +18,7 @@ from datetime import datetime
 from statistics import median
 from typing import Any, Iterable
 
-from proposal_status import resumo_status
+from propostas.proposal_status import resumo_status
 
 _STATUS_EM_PRODUCAO = "Em produção"
 _STATUS_FINAIS = {"Pronto", "Entregue"}

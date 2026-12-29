@@ -247,7 +247,7 @@ from entregas_logistica_service import (
     mensagem_pedido_pronto as _entregas_mensagem_pronto,
     validar_conclusao_saida as _entregas_validar_conclusao_saida,
 )
-from thu_comercial_service import (
+from marketing.thu_comercial_service import (
     aplicar_registro_envio as _thu_comercial_aplicar_registro_envio,
     montar_retornos_comerciais as _thu_comercial_montar_retornos,
     aplicar_registro_cobranca as _thu_comercial_aplicar_registro_cobranca,
@@ -349,7 +349,7 @@ from compras_runtime_index_service import (
     latest_purchase_for_group as _compras_latest_purchase_for_group,
     last_cost_for_material as _compras_last_cost_for_material,
 )
-from proposal_status import (
+from propostas.proposal_status import (
     proposta_faturamento_mensal as _status_proposta_mensal,
     proposta_pronta as _status_proposta_pronta,
     proposta_encerrada as _status_proposta_encerrada,

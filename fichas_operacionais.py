@@ -3,7 +3,7 @@
 from decimal import Decimal, ROUND_HALF_UP
 
 from qualidade_comercial_hf270 import _decimal
-from proposal_status import resumo_status
+from propostas.proposal_status import resumo_status
 
 
 PILOTOS = {

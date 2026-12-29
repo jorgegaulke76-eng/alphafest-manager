@@ -21,8 +21,8 @@ from analytics_vendas_produtos_hf66 import consolidar_vendas_e_produtos
 from retorno_registrado_hf65 import link_whatsapp_retorno
 from encerramento_sem_retorno_hf64 import elegibilidade_encerramento
 from retornos_sem_envio_hf63 import listar_sem_registro_envio
-from thu_comercial_service import montar_retornos_comerciais
-from proposal_status import status_bool, proposta_encerrada
+from marketing.thu_comercial_service import montar_retornos_comerciais
+from propostas.proposal_status import status_bool, proposta_encerrada
 from typing import Any, Callable, Dict, List
 
 import pandas as pd

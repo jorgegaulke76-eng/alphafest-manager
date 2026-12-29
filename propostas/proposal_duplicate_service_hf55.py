@@ -25,7 +25,7 @@ import re
 import unicodedata
 from typing import Any
 
-from proposal_status import resumo_status
+from propostas.proposal_status import resumo_status
 
 
 SOURCE_PREFIX = "Mensagem recebida do site:\n"

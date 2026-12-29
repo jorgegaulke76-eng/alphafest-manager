@@ -15,7 +15,7 @@ import copy
 from typing import Any, Iterable
 
 from constants import STATUS_FLUXO
-from proposal_status import proposta_ativa_operacional, resumo_status
+from propostas.proposal_status import proposta_ativa_operacional, resumo_status
 from central_producao_engine import (
     reconciliar_etapa_status_oficial,
     reconciliar_etapa_aprovacao_oficial,

@@ -17,7 +17,7 @@ from __future__ import annotations
 import re
 from typing import Any, Iterable
 
-from proposal_status import resumo_status
+from propostas.proposal_status import resumo_status
 
 
 def normalizar_texto_cliente(valor: Any) -> str:

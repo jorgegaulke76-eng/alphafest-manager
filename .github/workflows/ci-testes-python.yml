@@ -49,8 +49,8 @@ jobs:
           test -s app.py
           test -s requirements.txt
           test -s central_oportunidades.py
-          test -s thu_comercial_service.py
-          test -s proposal_status.py
+          test -s marketing/thu_comercial_service.py
+          test -s propostas/proposal_status.py
           test -s analytics_vendas_produtos_hf66.py
       - name: Benchmark zip HF176
         run: python benchmark_zip_hf176.py

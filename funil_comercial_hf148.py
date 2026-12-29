@@ -5,7 +5,7 @@ Aprovacao nao equivale a pagamento e envio nao equivale a contato comprovado.
 """
 from __future__ import annotations
 from typing import Any
-from proposal_status import resumo_status, valor_bool
+from propostas.proposal_status import resumo_status, valor_bool
 
 
 def diagnostico_funil_hf148(historico: list[dict[str, Any]] | None) -> dict[str, int]:

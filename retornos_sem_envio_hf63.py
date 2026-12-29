@@ -8,7 +8,7 @@ from __future__ import annotations
 from datetime import date, datetime
 from typing import Any
 
-from proposal_status import resumo_status, valor_bool
+from propostas.proposal_status import resumo_status, valor_bool
 from historico_unico_hf185 import filtrar_propostas_unicas_hf185
 
 

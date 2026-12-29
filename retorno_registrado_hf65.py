@@ -8,8 +8,8 @@ from __future__ import annotations
 import re
 from urllib.parse import quote
 
-from proposal_status import resumo_status, valor_bool
-from thu_comercial_service import aplicar_registro_envio
+from propostas.proposal_status import resumo_status, valor_bool
+from marketing.thu_comercial_service import aplicar_registro_envio
 
 
 STATUS_OPERACIONAIS = frozenset({

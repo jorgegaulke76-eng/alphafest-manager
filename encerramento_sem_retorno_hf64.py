@@ -10,7 +10,7 @@ from datetime import date, datetime
 from zoneinfo import ZoneInfo
 from typing import Any
 
-from proposal_status import resumo_status, valor_bool
+from propostas.proposal_status import resumo_status, valor_bool
 
 MIN_DIAS_PARA_ENCERRAR = 3
 _FUSO_BRASILIA = ZoneInfo("America/Sao_Paulo")

@@ -12,7 +12,7 @@ from __future__ import annotations
 from datetime import date, datetime
 from typing import Any, Iterable
 
-from proposal_status import resumo_status
+from propostas.proposal_status import resumo_status
 
 
 _MATERIAL_BLOQUEADO = {"aguardando_liberacao", "aguardando_material", "compra_em_andamento"}

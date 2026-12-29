@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from typing import Any, Iterable
 
-from proposal_status import resumo_status, status_bool
+from propostas.proposal_status import resumo_status, status_bool
 
 
 def _numero(reg: dict[str, Any] | None) -> str:

@@ -6,7 +6,7 @@ Nao considera entregue sem pagamento prova de divida (pode haver acerto externo)
 from collections import Counter
 from collections.abc import Mapping
 
-from proposal_status import resumo_status
+from propostas.proposal_status import resumo_status
 
 
 def conferencia_pedidos_hf189(historico):

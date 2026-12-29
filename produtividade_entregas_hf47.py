@@ -6,7 +6,7 @@ quando o registro de entrega não possui carimbo confiável.
 from __future__ import annotations
 from datetime import date, datetime, timedelta
 from statistics import median
-from proposal_status import status_bool
+from propostas.proposal_status import status_bool
 
 
 def _data(v):
