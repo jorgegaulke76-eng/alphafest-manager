@@ -14,7 +14,7 @@ import logging
 from pathlib import Path
 import unittest
 
-from proposal_draft_service_hf57 import capturar_rascunho, exportar_rascunho, importar_rascunho
+from propostas.proposal_draft_service_hf57 import capturar_rascunho, exportar_rascunho, importar_rascunho
 
 logging.disable(logging.CRITICAL)
 try:
@@ -55,8 +55,8 @@ BASE = '''
 from copy import deepcopy
 import datetime
 import streamlit as st
-from proposal_draft_service_hf57 import capturar_rascunho
-from proposal_draft_ui_hf57 import renderizar_exportacao, renderizar_retomada, renderizar_referencias
+from propostas.proposal_draft_service_hf57 import capturar_rascunho
+from propostas.proposal_draft_ui_hf57 import renderizar_exportacao, renderizar_retomada, renderizar_referencias
 
 if "formulario" not in st.session_state:
     st.session_state["formulario"] = __ESTADO__
@@ -531,7 +531,7 @@ class RascunhoPortatilUITest(unittest.TestCase):
 
 class RerunModalTest(unittest.TestCase):
     def test_exportar_e_dispensar_nao_executam_rerun_global(self):
-        tree = ast.parse(Path(__file__).with_name("proposal_draft_ui_hf57.py").read_text(encoding="utf-8"))
+        tree = ast.parse((Path(__file__).parent / "propostas" / "proposal_draft_ui_hf57.py").read_text(encoding="utf-8"))
         calls = [(node.name, sub.func.attr) for node in tree.body if isinstance(node, ast.FunctionDef)
                  for sub in ast.walk(node) if isinstance(sub, ast.Call) and isinstance(sub.func, ast.Attribute)
                  and sub.func.attr == "rerun"]

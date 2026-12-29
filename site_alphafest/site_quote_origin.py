@@ -7,7 +7,7 @@ from copy import deepcopy
 import json
 import re
 
-from proposal_status_service import snapshot_status
+from propostas.proposal_status_service import snapshot_status
 
 
 PILOTOS = {

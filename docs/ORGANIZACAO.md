@@ -77,3 +77,21 @@ e só no fim os testes. Cada rodada em PR próprio, checks verdes antes do merge
   pelo Jorge. Atenção: `biblioteca_3d_selo_service` acessa
   `assets/mascotes/logo_novo_alphafest.png` via `Path(__file__).parent`;
   ao mover, ajustar para `parent.parent`.
+
+## Progresso — rodadas propostas/marketing (2026-12-29)
+
+- Lote 2 do catálogo aplicado pelo Jorge (ea0a276): os 11 módulos restantes
+  foram para `catalogo/`. Correção: caminho duplicado
+  `catalogo/catalogo/biblioteca_3d_simulador_ui.py` em
+  `test_hf107_simulador_ui.py`/`test_hf108_integracao_simulador.py`
+  (partes 5/6 e 6/6 do CI).
+- `propostas/`: movidos 9 módulos `proposal_*`. Resta `proposal_status.py`
+  na raiz, citado em `.github/workflows/ci-testes-python.yml`
+  (arquivos essenciais) — mover exige pacote aplicado pelo Jorge.
+- `marketing/`: movidos 19 módulos (`marketing_*`, `alpha_*`, `thu_*`).
+  Resta `thu_comercial_service.py` na raiz, citado no mesmo workflow —
+  idem pacote. `alpha_live` manteve o JSON de presença na raiz
+  (`parent.parent`) e `marketing_template_engine` manteve `BASE_DIR` na
+  raiz do repo (assets).
+- Restam do plano: `operacao/` (~17), `backup/` (~12) e `testes/` (230,
+  por último), além dos 2 módulos acima via pacote.

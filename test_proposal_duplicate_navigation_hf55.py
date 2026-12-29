@@ -46,7 +46,7 @@ from datetime import date
 from types import SimpleNamespace
 import streamlit as st
 import manager_workflow_hf53 as workflow
-import proposal_duplicate_ui_hf55 as _duplicidades_hf55
+from propostas import proposal_duplicate_ui_hf55 as _duplicidades_hf55
 from relacionamentos_service import (
     normalizar_texto_cliente, chave_cliente,
     localizar_cliente_comercial as _rel_localizar_cliente_comercial,

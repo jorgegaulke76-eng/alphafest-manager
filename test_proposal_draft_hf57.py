@@ -7,7 +7,7 @@ import unittest
 from unittest.mock import patch
 
 import manager_workflow_hf53 as workflow
-import proposal_draft_service_hf57 as service
+from propostas import proposal_draft_service_hf57 as service
 
 
 NOW = datetime(2026, 11, 25, 14, 30, 15, 123456, tzinfo=timezone(timedelta(hours=-3)))

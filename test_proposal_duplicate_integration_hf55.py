@@ -234,7 +234,7 @@ class DuplicateIntegrationTest(unittest.TestCase):
         self.assertNotEqual(result["_contexto_formulario"], self.draft(anna=True)["_contexto_formulario"])
 
     def test_cadastro_selecionado_renomeado_sem_contato_e_identificado_pelo_vinculo(self):
-        from proposal_duplicate_service_hf55 import analisar_duplicidades
+        from propostas.proposal_duplicate_service_hf55 import analisar_duplicidades
         selected = {"id": "REL-1", "nome": "Maria Atual", "documento": "", "whatsapp": ""}
         draft = self.draft(nome="Maria Atual", documento="", whatsapp="", cliente_selecionado=selected)
         self.assertEqual(draft["relacionamento_id"], "REL-1")
@@ -253,7 +253,7 @@ class DuplicateIntegrationTest(unittest.TestCase):
                 self.assertEqual(result["relacionamento_id"], "")
 
     def test_aprovacao_abrange_preco_quantidade_condicoes_origem_e_contexto(self):
-        from proposal_duplicate_service_hf55 import assinatura_proposta
+        from propostas.proposal_duplicate_service_hf55 import assinatura_proposta
         original = self.draft()
         fingerprint = assinatura_proposta(original)
         changes = {

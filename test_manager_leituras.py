@@ -9,7 +9,7 @@ from unittest.mock import Mock, patch
 
 import requests
 
-import alpha_live
+from marketing import alpha_live
 import cloud_db
 
 

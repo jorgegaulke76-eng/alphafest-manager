@@ -25,7 +25,7 @@ class NovoOrcamentoAnnaTest(unittest.TestCase):
     def test_anna_consegue_abrir_e_retomar_campos(self):
         import requests
         from streamlit.testing.v1 import AppTest
-        import alpha_live
+        from marketing import alpha_live
         import cloud_db
 
         with tempfile.TemporaryDirectory() as root, \

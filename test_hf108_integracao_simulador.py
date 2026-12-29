@@ -19,7 +19,7 @@ class TestHF108(unittest.TestCase):
         self.assertIn('on_change=_b3d_ao_trocar_modelo', src[expander:form])
 
     def test_componente_independente_sem_salvamento(self):
-        src = (Path(__file__).parent / "catalogo" / "catalogo/biblioteca_3d_simulador_ui.py").read_text(encoding="utf-8")
+        src = (Path(__file__).parent / "catalogo" / "biblioteca_3d_simulador_ui.py").read_text(encoding="utf-8")
         self.assertIn('st.form("hf107_simulador_custo_3d")', src)
         self.assertNotIn('save_document(', src)
         self.assertNotIn('upload_private', src)

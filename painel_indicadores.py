@@ -10,7 +10,7 @@ from proposal_status import (
     proposta_pronta as _status_pronta,
     status_bool as _status_bool,
 )
-from alpha_core import listar_atrasados_operacionais
+from marketing.alpha_core import listar_atrasados_operacionais
 
 
 def _bool(value: Any) -> bool:
