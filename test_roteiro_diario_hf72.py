@@ -1,7 +1,7 @@
 """HF72: testes inteiramente ficticios, sem banco ou mensagens."""
 import copy
 import unittest
-from roteiro_diario_hf72 import roteiro_diario_hf72, texto_roteiro_hf72
+from operacao.roteiro_diario_hf72 import roteiro_diario_hf72, texto_roteiro_hf72
 
 
 class RoteiroHF72(unittest.TestCase):

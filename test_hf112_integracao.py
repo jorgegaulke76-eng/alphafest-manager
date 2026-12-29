@@ -6,7 +6,7 @@ import unittest
 class TestHF112Integracao(unittest.TestCase):
     def test_central_e_catalogo(self):
         app=Path("app.py").read_text(encoding="utf-8")
-        central=Path("central_oportunidades.py").read_text(encoding="utf-8")
+        central=Path("operacao/central_oportunidades.py").read_text(encoding="utf-8")
         ast.parse(app); ast.parse(central)
         self.assertIn("catalogo_produtos=carregar_catalogo()", app)
         self.assertIn("catalogo_produtos: List[Dict[str, Any]] | None = None", central)

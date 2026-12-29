@@ -1,6 +1,6 @@
 """HF153 — testes com apenas contagens artificiais, sem rede."""
 import unittest
-from cobertura_recuperacao_hf153 import avaliar_cobertura_hf153
+from backup.cobertura_recuperacao_hf153 import avaliar_cobertura_hf153
 
 INVENTARIO = {
     "documentos_app_data": 45,

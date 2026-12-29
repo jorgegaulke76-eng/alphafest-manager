@@ -110,7 +110,7 @@ class ConsistenciaPedidosHF217(unittest.TestCase):
         self.assertEqual(conferencia_consistencia_hf217(None)["registros_avaliados"], 0)
 
     def test_integracao_no_expander_ja_existente(self):
-        texto = Path("central_oportunidades.py").read_text(encoding="utf-8")
+        texto = Path("operacao/central_oportunidades.py").read_text(encoding="utf-8")
         ast.parse(texto)
         self.assertIn("conferencia_consistencia_hf217(historico)", texto)
         self.assertIn("Conferência de pedidos, pagamentos e entregas", texto)

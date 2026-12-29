@@ -1,5 +1,5 @@
 """HF142: sinalizacao sem falsas garantias na tela de Protecao de Dados."""
-from backup_status_hf142 import situacao_protecao_hf142
+from backup.backup_status_hf142 import situacao_protecao_hf142
 
 
 def mostrar_situacao_protecao_hf142(st, config, indice, *, agora):

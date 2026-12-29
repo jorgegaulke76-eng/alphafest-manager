@@ -4,7 +4,7 @@ from datetime import date
 from pathlib import Path
 import unittest
 from unittest.mock import patch
-from operacao_avancada_hf226_230 import (
+from operacao.operacao_avancada_hf226_230 import (
     desempenho_hf226, layout_executivo_hf227, qualidade_comercial_hf228,
     resumo_producao_hf229, confiabilidade_hf230,
 )

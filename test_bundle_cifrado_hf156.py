@@ -5,7 +5,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from bundle_cifrado_hf156 import (
+from backup.bundle_cifrado_hf156 import (
     PacoteErro, criar_pacote_local, conferir_pacote_local, chave_de_ambiente
 )
 

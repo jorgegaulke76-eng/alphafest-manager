@@ -10,7 +10,7 @@ from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
 
-from anna_prioridades_hf241_244 import (
+from operacao.anna_prioridades_hf241_244 import (
     numeros_unicos_hf241, fila_prazos_hf241, resumo_prioridades_hf242,
     retornos_seguros_hf244,
 )

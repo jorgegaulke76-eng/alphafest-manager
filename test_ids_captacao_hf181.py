@@ -32,7 +32,7 @@ class IDsCaptacaoHF181(unittest.TestCase):
         self.assertEqual(estado_id_captacao_hf181({"id": "P"}, {}), "invalido")
 
     def test_interface_bloqueia_antes_das_acoes(self):
-        source = Path("central_oportunidades.py").read_text(encoding="utf-8")
+        source = Path("operacao/central_oportunidades.py").read_text(encoding="utf-8")
         ast.parse(source)
         self.assertIn("validar_ids_captacao_hf181(itens)", source)
         start = source.index('for item in paginacao_hf177["registros"]:')

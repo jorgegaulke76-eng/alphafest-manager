@@ -5,7 +5,7 @@ import unittest
 
 class TestHF113Integracao(unittest.TestCase):
     def test_selecao_opcional_e_persistencia_explicita(self):
-        s=Path("central_oportunidades.py").read_text(encoding="utf-8")
+        s=Path("operacao/central_oportunidades.py").read_text(encoding="utf-8")
         ast.parse(s)
         start=s.index("# HF113: seletor opcional")
         end=s.index('url = st.text_input("Link do conteúdo"',start)

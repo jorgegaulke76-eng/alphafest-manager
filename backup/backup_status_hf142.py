@@ -6,7 +6,7 @@ nao e prova de restaurabilidade nem de existencia de copia externa.
 from __future__ import annotations
 
 from datetime import datetime
-from backup_continuidade_hf85 import diagnosticar_backups
+from backup.backup_continuidade_hf85 import diagnosticar_backups
 
 
 def situacao_protecao_hf142(config, indice, *, agora):

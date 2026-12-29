@@ -35,7 +35,7 @@ class HistoricoUnicoHF185(unittest.TestCase):
         self.assertEqual(len(filtrar_propostas_unicas_hf185(dados)["propostas"]), 2)
 
     def test_interface_filtra_antes_de_montar_retornos(self):
-        source = Path("central_oportunidades.py").read_text(encoding="utf-8")
+        source = Path("operacao/central_oportunidades.py").read_text(encoding="utf-8")
         ast.parse(source)
         self.assertIn('historico_seguro_hf185 = filtro_hf185["propostas"]', source)
         self.assertIn('montar_retornos_comerciais(historico_seguro_hf185, hoje, limite=200)', source)

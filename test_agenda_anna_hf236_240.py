@@ -4,14 +4,14 @@ import unittest
 from pathlib import Path
 from datetime import date, datetime, timezone, timedelta
 from unittest.mock import patch
-from anna_agenda_service import resumo_agenda_anna, montar_agenda_anna
+from operacao.anna_agenda_service import resumo_agenda_anna, montar_agenda_anna
 from agenda_anna_prazos_hf238_239 import resumo_prazos_anna_hf238, conferir_snapshot_anna_hf239
-from anna_pdf_sob_demanda_hf240 import pdf_sob_demanda_hf240
+from operacao.anna_pdf_sob_demanda_hf240 import pdf_sob_demanda_hf240
 
 class AgendaAnna(unittest.TestCase):
     def test_hf236_reutiliza_status(self):
         estado = {"ativa": True, "aprovado": True, "pronto": False, "mensalista": False, "pago": True}
-        with patch("anna_agenda_service.resumo_status", return_value=estado) as fn, patch("anna_agenda_service.resumo_produtos_pedido",return_value="Item"):
+        with patch("operacao.anna_agenda_service.resumo_status", return_value=estado) as fn, patch("operacao.anna_agenda_service.resumo_produtos_pedido",return_value="Item"):
             r=montar_agenda_anna([{"numero_proposta":"1","data_entrega":"03/12/2026"}],date(2026,12,3))
         self.assertEqual(fn.call_count,1)
         self.assertEqual(len(r),1)

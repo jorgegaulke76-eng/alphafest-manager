@@ -9,7 +9,7 @@ from manager_operational_planning_hf53 import montar_planejamentos, renderizar_p
 from pedido_resumo import resumo_produtos_pedido
 from operacao.planejamento_diario_hf49 import plano_diario
 from operacao.planejamento_semanal_hf48 import planejar
-from roteiro_producao_hf51 import roteiro_diario, agenda_semanal_csv
+from operacao.roteiro_producao_hf51 import roteiro_diario, agenda_semanal_csv
 
 
 class FakeUI:

@@ -3,8 +3,8 @@ import copy
 import unittest
 from datetime import datetime, timezone, timedelta
 from unittest.mock import MagicMock
-from backup_status_hf142 import situacao_protecao_hf142
-from backup_status_ui_hf142 import mostrar_situacao_protecao_hf142
+from backup.backup_status_hf142 import situacao_protecao_hf142
+from backup.backup_status_ui_hf142 import mostrar_situacao_protecao_hf142
 
 AGORA = datetime(2026, 12, 1, 12, 0, tzinfo=timezone.utc)
 ANTIGO = "2026-09-09T01:21:47+00:00"

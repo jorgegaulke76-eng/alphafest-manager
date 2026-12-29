@@ -5,7 +5,7 @@ from copy import deepcopy
 from pathlib import Path
 import unittest
 from unittest.mock import patch
-from operacao_foco_hf246_250 import (
+from operacao.operacao_foco_hf246_250 import (
     separar_urgencias_hf246, abrir_prioridade_segura_hf247,
     preparar_prioridades_visiveis_hf247,
     resumo_comercial_hf248, pagina_lista_hf249, conferencias_etapas_hf250,

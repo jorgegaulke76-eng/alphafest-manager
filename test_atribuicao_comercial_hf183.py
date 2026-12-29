@@ -44,7 +44,7 @@ class AtribuicaoComercialHF183(unittest.TestCase):
         self.assertEqual(mapa_atribuicao_hf183([], [])["total_pendentes"], 0)
 
     def test_integra_fila_e_funil_sem_escrita(self):
-        src = Path("central_oportunidades.py").read_text(encoding="utf-8")
+        src = Path("operacao/central_oportunidades.py").read_text(encoding="utf-8")
         ast.parse(src)
         self.assertIn("mapa_atribuicao_hf183(itens, historico)", src)
         self.assertIn('propostas_map = atribuicao_hf183["mapa"]', src)

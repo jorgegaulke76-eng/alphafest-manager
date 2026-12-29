@@ -4,7 +4,7 @@ from zoneinfo import ZoneInfo
 from pathlib import Path
 import unittest
 
-from backup_schedule_service import backup_due, reservation_is_active, slot_id
+from backup.backup_schedule_service import backup_due, reservation_is_active, slot_id
 
 TZ = ZoneInfo("America/Sao_Paulo")
 

@@ -3,7 +3,7 @@ import copy
 from datetime import date
 import unittest
 
-from resumo_diario_hf71 import resumo_diario_hf71
+from operacao.resumo_diario_hf71 import resumo_diario_hf71
 from prioridades_comerciais_hf70 import quadro_prioridades_hf70
 
 

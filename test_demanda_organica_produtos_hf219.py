@@ -210,7 +210,7 @@ class DemandaOrganicaHF219(unittest.TestCase):
         self.assertFalse(out["publicacao_automatica"])
 
     def test_integracao_na_aba_resultados_sem_criar_campanhas(self):
-        body = Path("central_oportunidades.py").read_text(encoding="utf-8")
+        body = Path("operacao/central_oportunidades.py").read_text(encoding="utf-8")
         ast.parse(body)
         self.assertIn("sinais_demanda_organica_hf219(", body)
         self.assertIn("##### 🔎 Produtos procurados e pedidos aprovados — HF219", body)

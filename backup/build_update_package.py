@@ -210,7 +210,7 @@ def build_validated_update(root: str | Path, output: str | Path, *, release_note
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--output", required=True)
-    parser.add_argument("--root", default=str(Path(__file__).resolve().parent))
+    parser.add_argument("--root", default=str(Path(__file__).resolve().parent.parent))
     parser.add_argument("--release-note", default="")
     args = parser.parse_args()
     try:

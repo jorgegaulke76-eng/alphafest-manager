@@ -19,7 +19,7 @@ import tarfile
 from cryptography.exceptions import InvalidTag
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 
-from verificador_backup_hf155 import verificar_conjunto_hf155
+from backup.verificador_backup_hf155 import verificar_conjunto_hf155
 
 MAX_BYTES = 32 * 1024 * 1024
 MAGIC = b"ALPHAFEST-HF156" + bytes([0, 1])

@@ -5,7 +5,7 @@ from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
 
-import build_update_package as builder
+import backup.build_update_package as builder
 
 
 class TestCriticalGate(unittest.TestCase):

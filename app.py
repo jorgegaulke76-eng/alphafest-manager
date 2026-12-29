@@ -41,8 +41,8 @@ from config import APP_VERSION, DATA_VERSION, DEFAULT_TIMEZONE, DOCUMENT_CACHE_T
 from config import _read_app_version as _release_read_version_live, _read_release_display as _release_read_display_live
 APP_VERSION = _release_read_version_live()
 APP_RELEASE_DISPLAY = _release_read_display_live()
-from resumo_operacional_hf61_service import montar_resumo_anna as _resumo_diario_hf61
-from operacao_foco_hf246_250 import (
+from operacao.resumo_operacional_hf61_service import montar_resumo_anna as _resumo_diario_hf61
+from operacao.operacao_foco_hf246_250 import (
     separar_urgencias_hf246 as _hf246_separar_urgencias,
     abrir_prioridade_segura_hf247 as _hf247_abrir_prioridade_segura,
     preparar_prioridades_visiveis_hf247 as _hf247_preparar_prioridades_visiveis,
@@ -50,7 +50,7 @@ from operacao_foco_hf246_250 import (
     pagina_lista_hf249 as _hf249_pagina_lista,
     conferencias_etapas_hf250 as _hf250_conferencias_etapas,
 )
-from anna_prioridades_hf241_244 import (
+from operacao.anna_prioridades_hf241_244 import (
     numeros_unicos_hf241 as _anna_numeros_unicos_hf241,
     fila_prazos_hf241 as _anna_fila_prazos_hf241,
     resumo_prioridades_hf242 as _anna_resumo_prioridades_hf242,
@@ -109,7 +109,7 @@ from audit_ui import render_audit_tab as _render_audit_tab
 from das_mei_ui import render as render_das_mei
 import contas_pagar_ui
 from das_mei_service import normalize as _das_mei_normalize, status_of as _das_mei_status, due_alerts as _das_mei_due_alerts
-from backup_schedule_service import backup_due as _backup_due, slot_id as _backup_slot_id, reservation_is_active as _backup_reservation_active
+from backup.backup_schedule_service import backup_due as _backup_due, slot_id as _backup_slot_id, reservation_is_active as _backup_reservation_active
 
 # HF33 — Marketing/Design Intelligence ficam sob demanda. O valor do template
 # padrão é estável e preserva campanhas existentes sem importar a engine no boot.
@@ -328,7 +328,7 @@ from agenda_anna_prazos_hf238_239 import (
     resumo_prazos_anna_hf238 as _anna_resumo_prazos_hf238,
     conferir_snapshot_anna_hf239 as _anna_conferir_snapshot_hf239,
 )
-from anna_pdf_sob_demanda_hf240 import pdf_sob_demanda_hf240 as _anna_pdf_sob_demanda_hf240
+from operacao.anna_pdf_sob_demanda_hf240 import pdf_sob_demanda_hf240 as _anna_pdf_sob_demanda_hf240
 from site_alphafest.site_integrity_service import (
     EDITORIAL_DOCUMENT_KEYS as _site_editorial_keys_hf53,
     invalidate_changed_preview as _site_invalidate_preview_hf53,
@@ -396,7 +396,7 @@ from manager_operational_planning_hf53 import (
     renderizar_planejamentos as _hf53_renderizar_planejamentos,
 )
 try:
-    from anna_agenda_service import (
+    from operacao.anna_agenda_service import (
         montar_agenda_anna as _anna_montar_agenda,
         resumo_agenda_anna as _anna_resumo_agenda,
         gerar_pdf_agenda_anna as _anna_gerar_pdf_agenda,
@@ -406,7 +406,7 @@ except Exception as _anna_agenda_import_exc:
     _anna_montar_agenda = _anna_resumo_agenda = _anna_gerar_pdf_agenda = None
     ANNA_AGENDA_IMPORT_ERROR = str(_anna_agenda_import_exc)
 try:
-    from anna_fechamento_service import (
+    from operacao.anna_fechamento_service import (
         criar_snapshot_inicio as _anna_criar_snapshot_inicio,
         snapshot_valido as _anna_snapshot_valido,
         comparar_fechamento as _anna_comparar_fechamento,
@@ -519,7 +519,7 @@ def _obter_render_central_oportunidades():
     _CENTRAL_OPORTUNIDADES_IMPORT_ATTEMPTED = True
     inicio = time.perf_counter()
     try:
-        from central_oportunidades import render_central_oportunidades as _renderer
+        from operacao.central_oportunidades import render_central_oportunidades as _renderer
         _CENTRAL_OPORTUNIDADES_RENDERER = _renderer
         registrar_boot("Central de oportunidades", "ok", duracao=time.perf_counter() - inicio) if "registrar_boot" in globals() else None
     except Exception as exc:
@@ -28439,7 +28439,7 @@ if pagina_atual == "central":
             st.caption(f"{len(semanal_hf48['sem_data'])} pedido(s) sem data prevista não entram na distribuição semanal. Revise os prazos na Central.")
         st.caption("Capacidade diária é apenas o número de entregas previstas, não horas de trabalho nem tempo de produção. A Agenda da Anna continua sendo a agenda oficial.")
         # HF65.24.51: exportação da mesma agenda já calculada, sem consultar banco.
-        from roteiro_producao_hf51 import agenda_semanal_csv as _hf51_csv_semana
+        from operacao.roteiro_producao_hf51 import agenda_semanal_csv as _hf51_csv_semana
         st.download_button(
             "📥 Baixar agenda da semana (.csv)",
             data=_hf51_csv_semana(semanal_hf48),
@@ -28478,7 +28478,7 @@ if pagina_atual == "central":
                 st.rerun()
         st.caption("Atenção: contagens representam pedidos com datas previstas, não capacidade ou horas de trabalho; verifique o prazo com o cliente antes de mudar o pedido.")
         # HF65.24.51: roteiro local de execução, sem novas consultas, ações ou mensagens.
-        from roteiro_producao_hf51 import roteiro_diario as _hf51_roteiro
+        from operacao.roteiro_producao_hf51 import roteiro_diario as _hf51_roteiro
         if usuario_eh_jorge_i8112hf1:
             incluir_comercial_hf51 = st.checkbox(
                 "Incluir retornos comerciais registrados no roteiro (somente Jorge)",
@@ -38209,7 +38209,7 @@ if pagina_atual == "executivo":
     tempos_hf231 = tempos_painel_hf231(_duracoes_hf231)
 
     # HF225 — quadro executivo agregado, alinhado aos indicadores oficiais.
-    from operacao_integrada_hf221_225 import resumo_executivo_hf225
+    from operacao.operacao_integrada_hf221_225 import resumo_executivo_hf225
     resumo_hf225 = resumo_executivo_hf225(indicadores_exec)
     with st.expander("HF225 — Visao executiva consolidada", expanded=False):
         st.caption(resumo_hf225["fonte"] + ". Somente leitura; sem dados pessoais.")
@@ -38257,7 +38257,7 @@ if pagina_atual == "executivo":
         )
         if st.button("Executar conferência somente leitura", key="hf226_hf230_executar", width="stretch"):
             from time import perf_counter as _relogio_hf226
-            from operacao_avancada_hf226_230 import (
+            from operacao.operacao_avancada_hf226_230 import (
                 desempenho_hf226, qualidade_comercial_hf228,
                 resumo_producao_hf229, confiabilidade_hf230,
             )
@@ -43155,7 +43155,7 @@ if pagina_atual == "configuracoes":
                 st.success("Rotina de backup salva.")
 
         # HF142: registros de backups nao comprovam recuperacao ou integridade.
-        from backup_status_ui_hf142 import mostrar_situacao_protecao_hf142
+        from backup.backup_status_ui_hf142 import mostrar_situacao_protecao_hf142
         mostrar_situacao_protecao_hf142(
             st, cfg_backup, carregar_indice_backups(), agora=agora_local()
         )

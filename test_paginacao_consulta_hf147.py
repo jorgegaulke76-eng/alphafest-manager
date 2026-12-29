@@ -24,7 +24,7 @@ class PaginacaoHF147(unittest.TestCase):
         self.assertEqual(ajustar_pagina_consulta("invalida", "x", "x", "invalido"), 1)
 
     def test_integracao_antes_de_criar_widget(self):
-        source = Path("central_oportunidades.py").read_text(encoding="utf-8")
+        source = Path("operacao/central_oportunidades.py").read_text(encoding="utf-8")
         ast.parse(source)
         start = source.index("contexto_hf147 = ")
         adjustment = source.index('st.session_state["hf145_pagina_consulta"] = ajustar_pagina_consulta', start)

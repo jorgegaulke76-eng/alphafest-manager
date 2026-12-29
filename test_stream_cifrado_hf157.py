@@ -4,7 +4,7 @@ import tempfile
 import unittest
 from pathlib import Path
 from unittest.mock import patch
-from stream_cifrado_hf157 import (
+from backup.stream_cifrado_hf157 import (
     BLOCK, StreamError, cifrar_arquivo_local, conferir_arquivo_cifrado
 )
 
@@ -102,7 +102,7 @@ class StreamingHF157(unittest.TestCase):
     def test_erro_de_leitura_limpa_saida_parcial(self):
         self.origem.write_bytes(b"ficticio")
         # Simula erro de leitura local usando interrupcao em writer mais simples:
-        with patch("stream_cifrado_hf157.AESGCM.encrypt", side_effect=OSError("falha")):
+        with patch("backup.stream_cifrado_hf157.AESGCM.encrypt", side_effect=OSError("falha")):
             with self.assertRaises(StreamError):
                 cifrar_arquivo_local(self.origem, self.destino, CHAVE, autorizado=True)
         self.assertFalse(self.destino.exists())

@@ -18,7 +18,7 @@ jobs:
       - name: Integrar app sem iniciar Manager ou conectar ao banco
         run: |
           python scripts/aplicar_hf61_resumo.py
-          python -m py_compile app.py resumo_operacional_hf61_service.py
+          python -m py_compile app.py operacao/resumo_operacional_hf61_service.py
           python -m unittest -v test_hf61_resumo_diario
       - name: Salvar somente app.py na branch de preparo
         run: |

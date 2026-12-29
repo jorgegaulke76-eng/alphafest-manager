@@ -2,7 +2,7 @@
 import unittest
 from datetime import datetime, timedelta, timezone
 
-from backup_continuidade_hf85 import diagnosticar_backups, metadados_backup_registro
+from backup.backup_continuidade_hf85 import diagnosticar_backups, metadados_backup_registro
 
 UTC = timezone.utc
 NOW = datetime(2026, 11, 28, 18, 0, tzinfo=UTC)

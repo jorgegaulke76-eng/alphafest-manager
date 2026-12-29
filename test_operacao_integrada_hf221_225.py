@@ -4,7 +4,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 import unittest
 from unittest.mock import patch
-from operacao_integrada_hf221_225 import (
+from operacao.operacao_integrada_hf221_225 import (
     alertas_hf221, registrar_amostra_hf221, desempenho_hf222,
     visualizacao_mobile_hf223, integracoes_hf224, resumo_executivo_hf225,
 )

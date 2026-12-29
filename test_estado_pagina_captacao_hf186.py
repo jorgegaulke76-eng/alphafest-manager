@@ -30,7 +30,7 @@ class EstadoPaginaCaptacaoHF186(unittest.TestCase):
             ajustar_pagina_filtros_hf186(1, ctx, ctx, 0)
 
     def test_ui_ajusta_estado_antes_do_widget(self):
-        fonte = Path("central_oportunidades.py").read_text(encoding="utf-8")
+        fonte = Path("operacao/central_oportunidades.py").read_text(encoding="utf-8")
         ast.parse(fonte)
         trecho = fonte[fonte.index("with tab_fila:"):fonte.index("with tab_funil:")]
         self.assertIn('contexto_filtros_hf186 = (busca, canal, etapa_f)', trecho)

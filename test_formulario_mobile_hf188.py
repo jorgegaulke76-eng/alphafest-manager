@@ -7,7 +7,7 @@ import unittest
 class FormularioMobileHF188(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.source = Path("central_oportunidades.py").read_text(encoding="utf-8")
+        cls.source = Path("operacao/central_oportunidades.py").read_text(encoding="utf-8")
         ast.parse(cls.source)
         cls.formulario = cls.source[
             cls.source.index('                # HF188: campos da ficha'):

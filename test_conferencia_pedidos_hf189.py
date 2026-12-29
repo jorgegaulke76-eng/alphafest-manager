@@ -54,7 +54,7 @@ class ConferenciaPedidosHF189(unittest.TestCase):
         self.assertEqual(r["prontos_aguardando_entrega"], 0)
 
     def test_integracao_apenas_leitura_na_aba_resultados(self):
-        src = Path("central_oportunidades.py").read_text(encoding="utf-8")
+        src = Path("operacao/central_oportunidades.py").read_text(encoding="utf-8")
         ast.parse(src)
         self.assertIn("conferencia_pedidos_hf189(historico)", src)
         self.assertIn("Conferência de pedidos, pagamentos e entregas", src)

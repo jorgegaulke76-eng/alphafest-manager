@@ -32,7 +32,7 @@ class SemEnvioHF178(unittest.TestCase):
         self.assertEqual(len(resultado["registros"]), 2)
 
     def test_interface_reutiliza_paginacao_e_preserva_confirmacao(self):
-        code = Path("central_oportunidades.py").read_text(encoding="utf-8")
+        code = Path("operacao/central_oportunidades.py").read_text(encoding="utf-8")
         self.assertIn('previa_sem_envio_hf178 = pagina_fila_hf177(filtradas_sem_envio, tamanho=30)', code)
         self.assertIn('for proposta_sem in paginacao_sem_envio_hf178["registros"]:', code)
         self.assertIn('st.session_state[chave_pagina_hf178] = 1', code)

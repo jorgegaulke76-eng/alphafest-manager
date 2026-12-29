@@ -36,7 +36,7 @@ class IndicesComerciaisHF187(unittest.TestCase):
                          {"venda_por_id": {}, "valor_por_id": {}})
 
     def test_integracao_faz_agregacao_antes_das_abas(self):
-        source = Path("central_oportunidades.py").read_text(encoding="utf-8")
+        source = Path("operacao/central_oportunidades.py").read_text(encoding="utf-8")
         ast.parse(source)
         self.assertIn("agrupar_por_origem_hf187(captacoes, _origem)", source)
         self.assertIn("resumir_aprovacoes_hf187(", source)

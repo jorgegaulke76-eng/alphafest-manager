@@ -45,7 +45,7 @@ jobs:
           python -m unittest -v test_manager_ui_hf53 test_ficha_producao_hf58 test_site_depoimentos_hf59
       - name: Executar gate oficial do Manager e montar pacote temporario
         run: |
-          python build_update_package.py --output /tmp/ALPHAFEST_HF65_24_59_ATUALIZACAO_CONTROLADA.zip
+          python backup/build_update_package.py --output /tmp/ALPHAFEST_HF65_24_59_ATUALIZACAO_CONTROLADA.zip
       - name: Auditar pacote temporario antes da liberacao controlada
         run: |
           python - <<'PY'

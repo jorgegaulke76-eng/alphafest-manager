@@ -1,6 +1,6 @@
 """HF152: preflight puro, sem credenciais nem dados de producao."""
 import unittest
-from backup_readiness_hf152 import avaliar_prontidao_hf152
+from backup.backup_readiness_hf152 import avaliar_prontidao_hf152
 
 
 class ProntidaoHF152(unittest.TestCase):

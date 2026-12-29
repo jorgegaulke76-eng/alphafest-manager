@@ -7,7 +7,7 @@ import unittest
 class InterfaceHF74(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.fonte = Path("central_oportunidades.py").read_text(encoding="utf-8")
+        cls.fonte = Path("operacao/central_oportunidades.py").read_text(encoding="utf-8")
         cls.arvore = ast.parse(cls.fonte)
 
     def test_painel_e_abas_aparecem_na_ordem_correta(self):
@@ -35,7 +35,7 @@ class InterfaceHF74(unittest.TestCase):
             self.assertIn(texto, fonte)
 
     def test_nao_adiciona_escrita_automatica_nos_modulos_de_consulta(self):
-        for modulo in ("resumo_diario_hf71.py", "roteiro_diario_hf72.py",
+        for modulo in ("operacao/resumo_diario_hf71.py", "operacao/roteiro_diario_hf72.py",
                        "consulta_roteiro_hf73.py"):
             ast.parse(Path(modulo).read_text(encoding="utf-8"))
 

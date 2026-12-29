@@ -9,7 +9,7 @@ import tempfile
 import unittest
 from zipfile import ZipFile
 
-from build_update_package import run_critical_tests
+from backup.build_update_package import run_critical_tests
 from release_diagnostics import CRITICAL_PYTHON_FILES
 from update_hygiene import REQUIRED_RUNTIME_FILES, build_clean_update_zip
 

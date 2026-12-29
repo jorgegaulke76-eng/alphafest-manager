@@ -7,7 +7,7 @@ import unittest
 class AcoesMobileHF179(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.fonte = Path("central_oportunidades.py").read_text(encoding="utf-8")
+        cls.fonte = Path("operacao/central_oportunidades.py").read_text(encoding="utf-8")
         cls.arvore = ast.parse(cls.fonte)
 
     def test_pares_em_vez_de_quatro_colunas(self):

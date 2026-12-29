@@ -3,7 +3,7 @@ import io
 import unittest
 import zipfile
 
-from peso_publicavel_hf174 import avaliar_peso_publicavel_hf174
+from backup.peso_publicavel_hf174 import avaliar_peso_publicavel_hf174
 from site_alphafest.site_production_service import gerar_pacote_producao
 from site_alphafest.site_cloudflare_publish_service import CloudflarePublishError
 

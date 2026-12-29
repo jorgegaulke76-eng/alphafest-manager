@@ -1,6 +1,6 @@
 """HF176: comparacao controlada sem rede ou dados privados."""
 import unittest
-from benchmark_zip_hf176 import comparar_zip_hf176, entradas_sinteticas_hf176
+from backup.benchmark_zip_hf176 import comparar_zip_hf176, entradas_sinteticas_hf176
 
 
 class BenchmarkHF176(unittest.TestCase):

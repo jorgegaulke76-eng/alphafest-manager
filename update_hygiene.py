@@ -23,7 +23,7 @@ REQUIRED_RUNTIME_FILES = {
     "VERSAO",
     "VERSAO.txt",
     "cloud_db.py",
-    "backup_schedule_service.py",
+    "backup/backup_schedule_service.py",
     "release_diagnostics.py",
     "update_safe_ui.py",
     "system_health_ui.py",

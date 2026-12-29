@@ -6,7 +6,7 @@ from datetime import date
 from pathlib import Path
 from unittest.mock import patch
 
-from anna_fechamento_service import comparar_fechamento
+from operacao.anna_fechamento_service import comparar_fechamento
 
 
 def linha(numero, status="Aprovado", **kwargs):
@@ -87,7 +87,7 @@ class TestesHF251(unittest.TestCase):
 
     def test_pdf_e_interface_sinalizam_conferencia_sem_dados_pessoais(self):
         app = Path("app.py").read_text(encoding="utf-8")
-        service = Path("anna_fechamento_service.py").read_text(encoding="utf-8")
+        service = Path("operacao/anna_fechamento_service.py").read_text(encoding="utf-8")
         ast.parse(app)
         ast.parse(service)
         self.assertIn("Conferência manual das identificações — HF251", app)

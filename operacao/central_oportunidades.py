@@ -13,8 +13,8 @@ from datetime import datetime
 from conferencia_vinculos_hf68 import fila_conferencia_vinculos
 from filtros_conferencia_hf69 import filtrar_fila_vinculos
 from prioridades_comerciais_hf70 import quadro_prioridades_hf70
-from resumo_diario_hf71 import resumo_diario_hf71
-from roteiro_diario_hf72 import roteiro_diario_hf72, texto_roteiro_hf72
+from operacao.resumo_diario_hf71 import resumo_diario_hf71
+from operacao.roteiro_diario_hf72 import roteiro_diario_hf72, texto_roteiro_hf72
 from consulta_roteiro_hf73 import CATEGORIAS, consultar_categoria_hf73
 from insights_organicos_hf67 import sugerir_acoes_organicas
 from analytics_vendas_produtos_hf66 import consolidar_vendas_e_produtos

@@ -4,7 +4,7 @@ import json
 import tempfile
 from pathlib import Path
 import unittest
-from verificador_backup_hf155 import verificar_conjunto_hf155, verificar_manifesto_json_hf155
+from backup.verificador_backup_hf155 import verificar_conjunto_hf155, verificar_manifesto_json_hf155
 
 
 class VerificadorHF155(unittest.TestCase):

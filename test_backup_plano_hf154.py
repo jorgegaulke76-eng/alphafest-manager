@@ -1,6 +1,6 @@
 """HF154: cobertura do plano nao equivale a recuperacao real."""
 import unittest
-from backup_plano_hf154 import avaliar_plano_backup_hf154
+from backup.backup_plano_hf154 import avaliar_plano_backup_hf154
 
 
 class PlanoBackupHF154(unittest.TestCase):

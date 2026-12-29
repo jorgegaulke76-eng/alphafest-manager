@@ -7,7 +7,7 @@ import unittest
 class FiltrosMobileHF180(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.source = Path("central_oportunidades.py").read_text(encoding="utf-8")
+        cls.source = Path("operacao/central_oportunidades.py").read_text(encoding="utf-8")
         cls.tree = ast.parse(cls.source)
 
     def test_busca_em_largura_total_e_filtros_em_duas_colunas(self):

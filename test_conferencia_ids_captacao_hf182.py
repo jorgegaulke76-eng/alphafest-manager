@@ -24,7 +24,7 @@ class ConferenciaIDsHF182(unittest.TestCase):
         self.assertEqual(resumo_ids_captacao_hf182([{"id": "x"}, {"id": "y"}])["seguros"], 2)
 
     def test_aviso_e_contexto_precedem_widgets_de_edicao(self):
-        fonte = Path("central_oportunidades.py").read_text(encoding="utf-8")
+        fonte = Path("operacao/central_oportunidades.py").read_text(encoding="utf-8")
         ast.parse(fonte)
         self.assertIn("resumo_ids_captacao_hf182(itens, diagnostico_ids_hf181)", fonte)
         # HF217: a HF188 trocou colunas por containers. Conferir o

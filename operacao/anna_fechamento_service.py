@@ -11,7 +11,7 @@ from collections import Counter
 from collections.abc import Mapping
 from typing import Any, Iterable
 
-from anna_agenda_service import montar_agenda_anna
+from operacao.anna_agenda_service import montar_agenda_anna
 from propostas.proposal_status import proposta_encerrada, resumo_status
 
 

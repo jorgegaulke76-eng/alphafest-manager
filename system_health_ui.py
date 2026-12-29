@@ -11,7 +11,7 @@ from datetime import datetime, timezone
 from time import perf_counter
 from hf245_release_local_service import conferir_release_local_hf245
 from pathlib import Path
-from operacao_integrada_hf221_225 import (
+from operacao.operacao_integrada_hf221_225 import (
     alertas_hf221, registrar_amostra_hf221, desempenho_hf222,
     integracoes_hf224,
 )
@@ -46,7 +46,7 @@ def render_system_health_tab(*, diagnostico_sistema: Callable[[], dict[str, Any]
     d1.metric("Supabase", saude_hf216["supabase_rotulo"])
     d2.metric("Integridade", saude_hf216["integridade_rotulo"])
     # HF167: registro interno recente não comprova restauração integral.
-    from estado_backup_saude_hf167 import estado_backup_saude_hf167
+    from backup.estado_backup_saude_hf167 import estado_backup_saude_hf167
     backup_hf167 = estado_backup_saude_hf167(diag)
     d3.metric("Backup interno", backup_hf167["rotulo"])
     st.caption(backup_hf167["descricao"])

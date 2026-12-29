@@ -1,7 +1,7 @@
 """HF158: testes de politica sintetica de destino, sem rede."""
 import copy
 import unittest
-from destino_backup_hf158 import avaliar_destino_hf158, REQUIRED
+from backup.destino_backup_hf158 import avaliar_destino_hf158, REQUIRED
 
 
 class DestinoBackupHF158(unittest.TestCase):

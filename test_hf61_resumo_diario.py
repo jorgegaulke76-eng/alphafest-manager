@@ -1,7 +1,7 @@
 import unittest
 from datetime import date
 from pathlib import Path
-from resumo_operacional_hf61_service import montar_resumo_anna
+from operacao.resumo_operacional_hf61_service import montar_resumo_anna
 
 class ResumoHF61(unittest.TestCase):
     def test_gera_totais_e_prioridades(self):
