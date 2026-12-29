@@ -690,7 +690,7 @@ export function buildDouble({Manifold:M,Mesh,CrossSection:C,triangulate},s,tools
 }
 
 function afThermoUpdate(model,update){
- if(model.generator!=='termomoldagem')return afPencilUpdate(model,update);
+ if(model.generator!=='termomoldagem')return afNovosUpdate(model,update,afPencilUpdate);
  let settings=update(model.settings);
  const old=model.settings;
  if(old.autoDepth&&!settings.autoDepth){

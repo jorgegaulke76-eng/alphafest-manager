@@ -569,6 +569,21 @@ function buildPhoneStand(lib,{settings:s,paths},part){
  }finally{g.dispose()}
 }
 
+// Extração de malha das ferramentas novas. Diferente do wt() do editor, aceita
+// vários sólidos na mesma parte (cada letra do cortador, letras do nome em
+// relevo e do texto da placa Pix são corpos separados de propósito).
+function afNovosPartMesh(manifold,label,id,own){
+ if(manifold.isEmpty()||manifold.status()!=='NoError')
+  throw Error('A geometria de '+label.toLowerCase()+' não pôde ser fechada.');
+ const mesh=manifold.getMesh();
+ const positions=new Float32Array(mesh.vertProperties.length/mesh.numProp*3);
+ for(let i=0;i<positions.length/3;i++)
+  positions.set(mesh.vertProperties.subarray(i*mesh.numProp,i*mesh.numProp+3),i*3);
+ const {min,max}=manifold.boundingBox();
+ return {id,label,positions,indices:new Uint32Array(mesh.triVerts),
+  width:max[0]-min[0],depth:max[1]-min[1],height:max[2]-min[2]};
+}
+
 export function novosModelCode(){
  // Nomes com prefixo af para não colidir com identificadores do bundle do editor.
  const rename=fn=>fn.toString()
@@ -596,7 +611,8 @@ export function novosModelCode(){
   ',afLithophaneMesh='+rename(lithophaneMesh)+
   ',afBuildCakeTopper='+rename(buildCakeTopper)+',afBuildLetterCutter='+rename(buildLetterCutter)+
   ',afBuildPixPlate='+rename(buildPixPlate)+',afBuildLithophane='+rename(buildLithophane)+
-  ',afBuildLogoKeychain='+rename(buildLogoKeychain)+',afBuildPhoneStand='+rename(buildPhoneStand)+';\n';
+  ',afBuildLogoKeychain='+rename(buildLogoKeychain)+',afBuildPhoneStand='+rename(buildPhoneStand)+
+  ',afNovosPartMesh='+afNovosPartMesh.toString()+';\n';
 }
 
 // ---------- Editor (campos, arte inicial e informações) ----------
@@ -695,6 +711,14 @@ function afNovosFields(h,tab,s,b,change,Select,Toggle,id){
    hint('A aba larga no topo serve de apoio para a mão. A ponta de corte fica para cima na impressão; vire para usar. Confira o contato com alimentos do material escolhido.')));
  if(id==='placa-qr-pix')return h('div',null,
   panel('medidas',
+   h('button',{type:'button',className:'button outline',onClick:()=>{
+     change('pixKey')('exemplo@exemplo.com.br');
+     change('receiver')('AlphaFest Itatiba');
+     change('city')('Itatiba');
+     change('amount')('');
+     if(!String(s.text??'').trim())change('text')('Pague com Pix');
+    }},'Usar exemplo'),
+   hint('O exemplo preenche os campos para você ver a placa pronta. Troque pela sua chave, recebedor e cidade antes de imprimir. Depois clique em Gerar modelos para ver a prévia.'),
    textField('pixKey','Chave Pix ou código copia e cola',400,'E-mail, telefone, CPF/CNPJ, chave aleatória ou código completo'),
    grid(textField('receiver','Nome do recebedor',40,'Ex. AlphaFest Itatiba'),
     textField('city','Cidade',30,'Ex. Itatiba')),
@@ -757,13 +781,39 @@ function afNovosFields(h,tab,s,b,change,Select,Toggle,id){
    hint('Meça a espessura do celular com a capa e deixe 1 a 2 mm de folga. A abertura central na trava passa o cabo de carga. Imprima deitado sobre a base, sem suportes.')));
 }
 
+// Colorização das peças novas para a prévia 3D. Não depende do afColorMini
+// dos demais módulos: sem plateRGB/reliefRGB/accent, a pintura da prévia
+// (afPaintMini) lança exceção e o editor inteiro desmonta.
+function afNovosColor(result,s){
+ if(!afNovosPart(result?.parts?.[0]?.id))return result;
+ const hex=(key,fallback)=>typeof s?.[key]==='string'&&/^#[0-9a-f]{6}$/i.test(s[key])?s[key].toLowerCase():fallback;
+ const plate=hex('plateColor','#1556b8'),relief=hex('reliefColor','#ffdf61'),base=hex('baseColor','#ff9a24');
+ const bytes=c=>[1,3,5].map(i=>parseInt(c.slice(i,i+2),16));
+ const linear=c=>bytes(c).map(n=>n<=10?n/3294.6:((n/255+.055)/1.055)**2.4);
+ const parts=result.parts.map(p=>({...p,tint:parseInt(plate.slice(1),16),
+  plateRGB:linear(plate),reliefRGB:linear(relief),accent:bytes(relief),
+  inks:{plate,relief,base:result.parts.length===2?base:undefined,split:p.plateZ}}));
+ return {...result,parts};
+}
+// Atualização de ajustes das ferramentas de texto: regenera a arte quando o
+// texto/fonte muda, sem depender do afPencilUpdate dos demais módulos.
+function afNovosUpdate(model,update,fallback){
+ const textTools=['topo-bolo','cortador-letras','suporte-celular','placa-qr-pix'];
+ if(!textTools.includes(model.generator))return fallback(model,update);
+ const settings=update(model.settings);
+ if(['text','age','font','letterStyle','intensity','letterSpacing']
+   .every(k=>settings[k]===model.settings[k]))return {...model,settings};
+ return {...model,settings,art:afNovosArt(settings,model.generator)};
+}
+
 export function novosClient(){
  return 'const afNovosDefs='+JSON.stringify(Object.fromEntries(novosProducts.map(p=>[p.id,p])))+
   ',afEncodeGrid='+encodeGrid.toString()+',afNovosProduct='+afNovosProduct.toString()+
   ',afNovosNoImage='+afNovosNoImage.toString()+',afNovosPart='+afNovosPart.toString()+',afNovosTabLabel='+afNovosTabLabel.toString()+
   ',afFitPaths='+afFitPaths.toString()+',afNovosExample='+afNovosExample.toString()+
   ',afNovosArt='+afNovosArt.toString()+',afNovosBadge='+afNovosBadge.toString()+
-  ',afNovosInfo='+afNovosInfo.toString()+',afNovosFields='+afNovosFields.toString()+';\n';
+  ',afNovosInfo='+afNovosInfo.toString()+',afNovosFields='+afNovosFields.toString()+
+  ',afNovosColor='+afNovosColor.toString()+',afNovosUpdate='+afNovosUpdate.toString()+';\n';
 }
 export const novosCSS=`
 .af-products{flex-wrap:wrap}
