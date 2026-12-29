@@ -1,7 +1,7 @@
 {
-  "version": "20.4.9-I8.13.5-HF53.3-HF8-HF65.24.61-HF319",
-  "created_at": "2026-12-29T12:45:53Z",
+  "version": "20.4.9-I8.13.5-HF53.3-HF8-HF65.24.61-HF320",
+  "created_at": "2026-12-29T13:48:59Z",
   "timezone": "America/Sao_Paulo",
-  "description": "HF319: atualização da versão do rodapé após as correções do site e do CI.",
-  "source_commit": "16b0fad8fac697ee71395280a4d031259f16bfee"
+  "description": "HF320: sincronização automática após merge no GitHub.",
+  "source_commit": "905fb9978fa0542f37eab9a58a0e52cfb44c2dad"
 }
