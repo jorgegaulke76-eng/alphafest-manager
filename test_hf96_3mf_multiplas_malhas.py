@@ -3,7 +3,7 @@ from io import BytesIO
 from zipfile import ZipFile, ZIP_DEFLATED
 import unittest
 
-from biblioteca_3d_previa_service import gerar_previa_arquivo_3d, Previa3DError
+from catalogo.biblioteca_3d_previa_service import gerar_previa_arquivo_3d, Previa3DError
 
 
 def _mesh_xml():

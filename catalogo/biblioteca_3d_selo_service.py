@@ -9,7 +9,7 @@ from io import BytesIO
 from pathlib import Path
 
 
-_LOGO = Path(__file__).resolve().parent / "assets" / "mascotes" / "logo_novo_alphafest.png"
+_LOGO = Path(__file__).resolve().parent.parent / "assets" / "mascotes" / "logo_novo_alphafest.png"
 
 
 def origem_automatica_3d(nome_imagem: str) -> bool:

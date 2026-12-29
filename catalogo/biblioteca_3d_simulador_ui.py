@@ -6,7 +6,7 @@ na secao de catalogo 3D. Nenhum preco e salvo automaticamente.
 from __future__ import annotations
 
 from decimal import Decimal
-from biblioteca_3d_custos_service import Calculo3DError, simular_custo_3d
+from catalogo.biblioteca_3d_custos_service import Calculo3DError, simular_custo_3d
 
 
 def _moeda(valor: Decimal) -> str:

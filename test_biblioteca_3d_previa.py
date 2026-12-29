@@ -4,7 +4,7 @@ import struct
 import unittest
 from zipfile import ZipFile, ZIP_DEFLATED
 
-from biblioteca_3d_previa_service import gerar_previa_arquivo_3d, nome_sugerido, Previa3DError
+from catalogo.biblioteca_3d_previa_service import gerar_previa_arquivo_3d, nome_sugerido, Previa3DError
 
 
 def stl_binario():
@@ -53,7 +53,7 @@ class Previa3DTests(unittest.TestCase):
                 self.assertTrue(png.startswith(b"\x89PNG\r\n\x1a\n"))
 
     def test_adaptador_privado_e_integracao_da_tela(self):
-        from biblioteca_3d_previa_service import criar_upload_previa_3d
+        from catalogo.biblioteca_3d_previa_service import criar_upload_previa_3d
         up = criar_upload_previa_3d("peça_especial.stl", stl_binario())
         self.assertTrue(bytes(up.getbuffer()).startswith(b"\x89PNG"))
         self.assertEqual(up.type, "image/png")
@@ -73,7 +73,7 @@ class Previa3DTests(unittest.TestCase):
             gerar_previa_arquivo_3d("modelo.3mf", data.getvalue())
 
     def test_nao_utiliza_upload_publico(self):
-        import biblioteca_3d_previa_service as previa
+        import catalogo.biblioteca_3d_previa_service as previa
         self.assertFalse(hasattr(previa, "salvar_previa_automatica"))
         from pathlib import Path
         codigo = Path(__file__).with_name("app.py").read_text(encoding="utf-8")
@@ -82,7 +82,7 @@ class Previa3DTests(unittest.TestCase):
     def test_3mf_maior_que_limite_de_malha_utiliza_thumbnail(self):
         # Simula limite pequeno para validar o desvio sem criar arquivo gigante.
         from unittest.mock import patch
-        import biblioteca_3d_previa_service as previa
+        import catalogo.biblioteca_3d_previa_service as previa
         arquivo = arquivo_3mf(thumbnail=True)
         self.assertGreater(len(arquivo), 100)
         with patch.object(previa, "MAX_FILE_BYTES", 100):
@@ -91,7 +91,7 @@ class Previa3DTests(unittest.TestCase):
 
     def test_3mf_grande_sem_thumbnail_pede_imagem_manual(self):
         from unittest.mock import patch
-        import biblioteca_3d_previa_service as previa
+        import catalogo.biblioteca_3d_previa_service as previa
         arquivo = arquivo_3mf(thumbnail=False)
         with patch.object(previa, "MAX_FILE_BYTES", 100):
             with self.assertRaisesRegex(Previa3DError, "sem miniatura interna"):
@@ -99,7 +99,7 @@ class Previa3DTests(unittest.TestCase):
 
     def test_stl_grande_continua_limitado(self):
         from unittest.mock import patch
-        import biblioteca_3d_previa_service as previa
+        import catalogo.biblioteca_3d_previa_service as previa
         with patch.object(previa, "MAX_FILE_BYTES", 100):
             with self.assertRaisesRegex(Previa3DError, "STL acima do limite"):
                 previa.gerar_previa_arquivo_3d("grande.stl", stl_binario())

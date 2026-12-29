@@ -4,11 +4,11 @@ from io import BytesIO
 from pathlib import Path
 import unittest
 from PIL import Image
-from biblioteca_3d_selo_service import aplicar_selo_alphafest
+from catalogo.biblioteca_3d_selo_service import aplicar_selo_alphafest
 
 class TestHF114(unittest.TestCase):
     def test_logo_oficial_sem_wordmark_separado(self):
-        fonte=Path("biblioteca_3d_selo_service.py").read_text(encoding="utf-8")
+        fonte=Path("catalogo/biblioteca_3d_selo_service.py").read_text(encoding="utf-8")
         self.assertIn('logo_novo_alphafest.png', fonte)
         self.assertNotIn('logo_wordmark_transparent.png',fonte)
         self.assertIn('base.width * 0.40', fonte)

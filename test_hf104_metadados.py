@@ -2,7 +2,7 @@
 import io
 import unittest
 from zipfile import ZipFile
-from biblioteca_3d_metadados_service import analisar_geometria_3d
+from catalogo.biblioteca_3d_metadados_service import analisar_geometria_3d
 
 
 def arquivo_3mf(unit="millimeter"):

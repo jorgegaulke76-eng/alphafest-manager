@@ -11,7 +11,7 @@ import math
 import xml.etree.ElementTree as ET
 from zipfile import ZipFile, BadZipFile
 
-from biblioteca_3d_previa_service import (
+from catalogo.biblioteca_3d_previa_service import (
     MAX_FILE_BYTES, MAX_TRIANGLES, MAX_3MF_THUMB_SOURCE_BYTES,
     Previa3DError, _triangulos_stl, _triangulos_3mf,
 )

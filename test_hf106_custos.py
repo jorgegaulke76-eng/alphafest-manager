@@ -1,7 +1,7 @@
 """HF106: simulador sem gravar ou inventar valores de producao."""
 import unittest
 from decimal import Decimal
-from biblioteca_3d_custos_service import simular_custo_3d, Calculo3DError
+from catalogo.biblioteca_3d_custos_service import simular_custo_3d, Calculo3DError
 
 
 class TestHF106(unittest.TestCase):

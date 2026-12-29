@@ -9,7 +9,7 @@ from __future__ import annotations
 from typing import Any, Dict, Iterable, List
 import re
 
-from catalogo_modalidade_preco_service import modalidade_atual
+from catalogo.catalogo_modalidade_preco_service import modalidade_atual
 
 
 def _texto(produto: Dict[str, Any], *chaves: str) -> str:

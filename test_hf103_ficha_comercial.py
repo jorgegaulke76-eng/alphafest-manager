@@ -1,6 +1,6 @@
 """HF103: cobertura de nomes comerciais e seguranca da automacao."""
 import unittest
-from biblioteca_3d_ficha_service import ficha_sugerida, nome_comercial_sugerido, aplicar_sugestoes
+from catalogo.biblioteca_3d_ficha_service import ficha_sugerida, nome_comercial_sugerido, aplicar_sugestoes
 
 
 class TestHF103(unittest.TestCase):

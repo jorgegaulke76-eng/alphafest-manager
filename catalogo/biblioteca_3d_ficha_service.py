@@ -3,7 +3,7 @@
 Nunca deduz preco, material, tamanho, licenca ou tempo de producao.
 """
 import re
-from biblioteca_3d_descricao_service import nome_do_modelo, sugerir_descricao_curta
+from catalogo.biblioteca_3d_descricao_service import nome_do_modelo, sugerir_descricao_curta
 
 _PALAVRAS_TECNICAS = {"stl", "3mf", "obj", "gcode", "bgcode", "arquivo", "files", "file", "modelo", "model"}
 _PREFIXOS_AUTORIA = (

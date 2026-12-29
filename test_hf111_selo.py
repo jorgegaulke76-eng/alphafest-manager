@@ -3,7 +3,7 @@ from io import BytesIO
 from pathlib import Path
 import unittest
 from PIL import Image
-from biblioteca_3d_selo_service import aplicar_selo_alphafest, origem_automatica_3d
+from catalogo.biblioteca_3d_selo_service import aplicar_selo_alphafest, origem_automatica_3d
 
 class TestHF111(unittest.TestCase):
     def test_selo_na_copia(self):

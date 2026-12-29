@@ -3,11 +3,11 @@ import ast
 from io import BytesIO
 from pathlib import Path
 import unittest
-from biblioteca_3d_ficha_reset_service import (
+from catalogo.biblioteca_3d_ficha_reset_service import (
     FICHA_3D_WIDGET_KEYS, IMAGEM_GERACAO_KEY, ULTIMO_MODELO_SELECIONADO_KEY,
     assinatura_arquivo_3d, iniciar_ficha_ao_trocar_arquivo,
 )
-from biblioteca_3d_ficha_service import ficha_sugerida, aplicar_sugestoes
+from catalogo.biblioteca_3d_ficha_service import ficha_sugerida, aplicar_sugestoes
 
 
 class _Upload:

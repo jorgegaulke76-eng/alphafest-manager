@@ -2,7 +2,7 @@
 import ast
 from pathlib import Path
 import unittest
-from biblioteca_3d_ficha_service import ficha_sugerida, aplicar_sugestoes
+from catalogo.biblioteca_3d_ficha_service import ficha_sugerida, aplicar_sugestoes
 
 
 class TestHF98Ficha(unittest.TestCase):

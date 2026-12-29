@@ -3,7 +3,7 @@ import ast
 from pathlib import Path
 import unittest
 
-from biblioteca_3d_previa_service import criar_upload_previa_3d
+from catalogo.biblioteca_3d_previa_service import criar_upload_previa_3d
 from test_biblioteca_3d_previa import stl_binario, arquivo_3mf
 
 APP = Path(__file__).with_name("app.py")

@@ -2,7 +2,7 @@ import streamlit as st
 import streamlit.components.v1 as components
 import pandas as pd
 import json
-from catalogo_modalidade_preco_service import MODALIDADES as PRECO_MODALIDADES_HF60, modalidade_atual as preco_modalidade_atual_hf60
+from catalogo.catalogo_modalidade_preco_service import MODALIDADES as PRECO_MODALIDADES_HF60, modalidade_atual as preco_modalidade_atual_hf60
 import os
 import html
 import re
@@ -447,7 +447,7 @@ except Exception as _tempo_ciclo_import_exc:
     _tempo_ciclo_aplicar_transicao = _tempo_ciclo_resumir = None
     TEMPO_CICLO_IMPORT_ERROR = str(_tempo_ciclo_import_exc)
 try:
-    from biblioteca_3d_previa_service import (
+    from catalogo.biblioteca_3d_previa_service import (
         criar_upload_previa_3d as _b3d_criar_upload_previa,
         nome_sugerido as _b3d_nome_sugerido,
         Previa3DError as _b3d_previa_erro,
@@ -33447,7 +33447,7 @@ def _biblioteca3d_comercial(modelo):
 
 def _biblioteca3d_imagem_publica(modelo, produto_existente=None):
     """HF118: atualiza sob demanda selo reposicionado das imagens 3D privadas."""
-    from biblioteca_3d_selo_service import aplicar_selo_alphafest
+    from catalogo.biblioteca_3d_selo_service import aplicar_selo_alphafest
     modelo = dict(modelo or {})
     existente = dict(produto_existente or {})
     comercial = _biblioteca3d_comercial(modelo)
@@ -34010,7 +34010,7 @@ if pagina_atual == "biblioteca_3d":
                 elif html_pronto_c3d:
                     st.info("A seleção ou o título mudou. Clique em **Preparar prévia e catálogo 3D** para atualizar o arquivo.")
 
-        from biblioteca_3d_ficha_reset_service import (
+        from catalogo.biblioteca_3d_ficha_reset_service import (
             aplicar_reset_pendente as _b3d_aplicar_reset,
             solicitar_nova_ficha as _b3d_solicitar_reset,
             iniciar_ficha_ao_trocar_arquivo as _b3d_iniciar_novo_modelo,
@@ -34030,7 +34030,7 @@ if pagina_atual == "biblioteca_3d":
             )
         # HF108: simulador independente do formulario de cadastro.
         # Nao persiste precos, nao interfere nos uploaders e nao altera registros.
-        from biblioteca_3d_simulador_ui import renderizar_simulador_3d as _b3d_renderizar_simulador
+        from catalogo.biblioteca_3d_simulador_ui import renderizar_simulador_3d as _b3d_renderizar_simulador
         _b3d_renderizar_simulador(st)
 
         with st.expander("➕ Salvar novo modelo 3D", expanded=not bool(biblioteca_b3d)):
@@ -34082,8 +34082,8 @@ if pagina_atual == "biblioteca_3d":
 
             # HF98: pre-preenchimento antes de renderizar os widgets Streamlit.
             # Os campos tecnicos e financeiros permanecem manuais.
-            from biblioteca_3d_ficha_service import ficha_sugerida as _b3d_ficha_sugerida, aplicar_sugestoes as _b3d_aplicar_sugestoes
-            from biblioteca_3d_descricao_service import sugerir_descricao_curta as _b3d_sugerir_descricao
+            from catalogo.biblioteca_3d_ficha_service import ficha_sugerida as _b3d_ficha_sugerida, aplicar_sugestoes as _b3d_aplicar_sugestoes
+            from catalogo.biblioteca_3d_descricao_service import sugerir_descricao_curta as _b3d_sugerir_descricao
             _desc_key_b3d = "biblioteca3d_descricao_curta_hf97"
             _auto_key_b3d = "biblioteca3d_desc_ultima_sugestao_hf97"
             _b3d_campos_auto = {
@@ -34342,7 +34342,7 @@ if pagina_atual == "biblioteca_3d":
                                 )
 
         # HF110: conferencia comercial somente leitura, sem criar clientes ou oportunidades.
-        from biblioteca_3d_prontidao_service import resumir_prontidao_3d as _b3d_resumir_prontidao
+        from catalogo.biblioteca_3d_prontidao_service import resumir_prontidao_3d as _b3d_resumir_prontidao
         with st.expander("📋 Conferência comercial dos modelos 3D", expanded=False):
             _b3d_prontidao = _b3d_resumir_prontidao(biblioteca_b3d)
             _bp1, _bp2, _bp3 = st.columns(3)
@@ -34364,7 +34364,7 @@ if pagina_atual == "biblioteca_3d":
             key="biblioteca3d_busca",
         )
         # HF109: filtros de leitura no acervo; nao alteram a lista persistida.
-        from biblioteca_3d_filtros_service import (
+        from catalogo.biblioteca_3d_filtros_service import (
             filtrar_acervo_3d as _b3d_filtrar_avancado,
             opcoes_formatos as _b3d_opcoes_formatos,
             opcoes_subcategorias as _b3d_opcoes_subcategorias,
@@ -34407,7 +34407,7 @@ if pagina_atual == "biblioteca_3d":
                     imagem_bytes_b3d = _biblioteca3d_bytes_cache(str(modelo_b3d.get("imagem_path") or ""))
                     if imagem_bytes_b3d:
                         try:
-                            from biblioteca_3d_selo_service import aplicar_selo_alphafest
+                            from catalogo.biblioteca_3d_selo_service import aplicar_selo_alphafest
                             try:
                                 imagem_exibicao_b3d = aplicar_selo_alphafest(imagem_bytes_b3d)
                             except (OSError, ValueError):

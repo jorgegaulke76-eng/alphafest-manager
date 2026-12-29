@@ -1,6 +1,6 @@
 """HF109: filtros preservam acervo e privacidade."""
 import unittest
-from biblioteca_3d_filtros_service import filtrar_acervo_3d, opcoes_subcategorias, opcoes_formatos
+from catalogo.biblioteca_3d_filtros_service import filtrar_acervo_3d, opcoes_subcategorias, opcoes_formatos
 
 
 class TestHF109(unittest.TestCase):

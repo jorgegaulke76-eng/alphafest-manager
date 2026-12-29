@@ -3,7 +3,7 @@ import io
 import unittest
 from zipfile import ZipFile
 from PIL import Image
-from biblioteca_3d_previa_service import gerar_previa_arquivo_3d
+from catalogo.biblioteca_3d_previa_service import gerar_previa_arquivo_3d
 
 
 def png(color, size=(80, 80)):

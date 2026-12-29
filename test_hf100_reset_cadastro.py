@@ -3,7 +3,7 @@ import ast
 from pathlib import Path
 import unittest
 
-from biblioteca_3d_ficha_reset_service import (
+from catalogo.biblioteca_3d_ficha_reset_service import (
     FICHA_3D_WIDGET_KEYS,
     FICHA_3D_AUTOMACAO_KEYS,
     RESET_PENDENTE_KEY,
@@ -11,7 +11,7 @@ from biblioteca_3d_ficha_reset_service import (
     aplicar_reset_pendente,
     solicitar_nova_ficha,
 )
-from biblioteca_3d_ficha_service import ficha_sugerida, aplicar_sugestoes
+from catalogo.biblioteca_3d_ficha_service import ficha_sugerida, aplicar_sugestoes
 
 
 class TestHF100NovoCadastro(unittest.TestCase):
@@ -60,7 +60,7 @@ class TestHF100NovoCadastro(unittest.TestCase):
         self.assertIn('key=_b3d_upload_key', block)
         self.assertIn('on_change=_b3d_ao_trocar_modelo', block)
         self.assertIn('f"biblioteca3d_imagem_upload_hf100_{_b3d_upload_geracao}_{st.session_state.get(_b3d_imagem_geracao_key, 0)}"', block)
-        prefix = src[src.index('from biblioteca_3d_ficha_reset_service import'):start]
+        prefix = src[src.index('from catalogo.biblioteca_3d_ficha_reset_service import'):start]
         self.assertIn('_b3d_aplicar_reset(st.session_state)', prefix)
         for key in FICHA_3D_WIDGET_KEYS:
             if key.startswith("biblioteca3d_"):

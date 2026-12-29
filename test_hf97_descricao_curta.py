@@ -2,7 +2,7 @@
 from pathlib import Path
 import ast
 import unittest
-from biblioteca_3d_descricao_service import nome_do_modelo, sugerir_descricao_curta
+from catalogo.biblioteca_3d_descricao_service import nome_do_modelo, sugerir_descricao_curta
 
 
 class TestHF97Descricao(unittest.TestCase):

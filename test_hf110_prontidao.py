@@ -1,7 +1,7 @@
 """HF110: inspecao de prontidao sem inferir vendas reais."""
 import copy
 import unittest
-from biblioteca_3d_prontidao_service import avaliar_modelo_3d, resumir_prontidao_3d
+from catalogo.biblioteca_3d_prontidao_service import avaliar_modelo_3d, resumir_prontidao_3d
 
 class TestHF110(unittest.TestCase):
     def test_campos_sem_preco_nao_se_tornam_venda(self):
