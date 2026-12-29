@@ -1,5 +1,5 @@
 from datetime import date
-from central_producao_painel_hf41 import preparar_fila, resumo_fila, filtrar_fila
+from operacao.central_producao_painel_hf41 import preparar_fila, resumo_fila, filtrar_fila
 
 HOJE=date(2026,11,20)
 DADOS=[

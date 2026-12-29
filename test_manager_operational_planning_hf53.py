@@ -3,12 +3,12 @@ import copy
 from datetime import date
 import unittest
 
-from central_operational_runtime import montar_snapshot_operacional
-from central_producao_painel_hf41 import preparar_fila
+from operacao.central_operational_runtime import montar_snapshot_operacional
+from operacao.central_producao_painel_hf41 import preparar_fila
 from manager_operational_planning_hf53 import montar_planejamentos, renderizar_planejamentos, OPERATIONAL_FIELDS
 from pedido_resumo import resumo_produtos_pedido
-from planejamento_diario_hf49 import plano_diario
-from planejamento_semanal_hf48 import planejar
+from operacao.planejamento_diario_hf49 import plano_diario
+from operacao.planejamento_semanal_hf48 import planejar
 from roteiro_producao_hf51 import roteiro_diario, agenda_semanal_csv
 
 

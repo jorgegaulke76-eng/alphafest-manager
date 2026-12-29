@@ -194,12 +194,12 @@ from consumo_estoque_engine import (
     reservado_ativo_material as _i8132_engine_reservado_material,
 )
 from necessidades_compras_engine import agregar_necessidades_compra as _i8125_engine_agregar
-from planejamento_compras_engine import aplicar_planejamento_necessidades as _i8126_engine_aplicar, quantidade_aberta as _i8126_engine_aberta, status_plano as _i8126_engine_status, agregar_aberto_por_material as _i8126_engine_agregar_aberto
+from operacao.planejamento_compras_engine import aplicar_planejamento_necessidades as _i8126_engine_aplicar, quantidade_aberta as _i8126_engine_aberta, status_plano as _i8126_engine_status, agregar_aberto_por_material as _i8126_engine_agregar_aberto
 from risco_producao_engine import montar_previsao_producao as _i8127_engine_previsao
-from central_producao_engine import montar_central_producao as _i8128_engine_central, resumo_central as _i8128_engine_resumo, reconciliar_etapa_status_oficial as _i8128_reconciliar_etapa_status, reconciliar_etapa_aprovacao_oficial as _i8134_reconciliar_etapa_aprovacao
-from central_entregas_engine import montar_fila as _i813_engine_fila, resumo_fila as _i813_engine_resumo, dias_aguardando as _i813_engine_dias_aguardando, ordenar_historico_entregues as _i813_engine_ordenar_entregues
+from operacao.central_producao_engine import montar_central_producao as _i8128_engine_central, resumo_central as _i8128_engine_resumo, reconciliar_etapa_status_oficial as _i8128_reconciliar_etapa_status, reconciliar_etapa_aprovacao_oficial as _i8134_reconciliar_etapa_aprovacao
+from operacao.central_entregas_engine import montar_fila as _i813_engine_fila, resumo_fila as _i813_engine_resumo, dias_aguardando as _i813_engine_dias_aguardando, ordenar_historico_entregues as _i813_engine_ordenar_entregues
 from prioridade_operacional_engine import montar_prioridades_operacionais as _i8131_engine_prioridades, resumo_prioridades as _i8131_engine_resumo, indexar_prioridades as _i8131_engine_indexar
-from central_operational_runtime import montar_snapshot_operacional as _central_runtime_snapshot
+from operacao.central_operational_runtime import montar_snapshot_operacional as _central_runtime_snapshot
 from consistencia_operacional_engine import (
     auditar_consistencia_operacional as _i8134_engine_consistencia,
     planejar_saneamento_status_historicos as _i8134_planejar_saneamento_status,
@@ -340,7 +340,7 @@ from site_alphafest.site_integrity_service import (
     editorial_saved as _site_editorial_saved_hf53,
     refresh_editorial_bases as _site_refresh_editors_hf53,
 )
-from anna_snapshot_runtime_service import prepare_daily_snapshot as _anna_prepare_daily_snapshot
+from operacao.anna_snapshot_runtime_service import prepare_daily_snapshot as _anna_prepare_daily_snapshot
 from marketing.marketing_results_runtime_service import build_marketing_product_resolver as _marketing_build_product_resolver
 from reports_runtime_index_service import build_reports_product_resolver as _reports_build_product_resolver
 from compras_runtime_index_service import (
@@ -28325,7 +28325,7 @@ if pagina_atual == "central":
                 } for x in hf47['recentes']]), hide_index=True, width="stretch")
 
     # HF65.24.41 — painel enxuto de produção sob encomenda, sem travas de materiais.
-    from central_producao_painel_hf41 import FASES as _hf41_fases, preparar_fila as _hf41_preparar, resumo_fila as _hf41_resumo, filtrar_fila as _hf41_filtrar
+    from operacao.central_producao_painel_hf41 import FASES as _hf41_fases, preparar_fila as _hf41_preparar, resumo_fila as _hf41_resumo, filtrar_fila as _hf41_filtrar
     fila_producao_hf41 = _hf41_preparar(central_prod_central_i8128, hoje=hoje_local())
     resumo_producao_hf41 = _hf41_resumo(fila_producao_hf41)
     st.markdown("#### 🏭 Produção e entregas · Central unificada")
@@ -28395,7 +28395,7 @@ if pagina_atual == "central":
             st.warning("Há linhas com fase não classificável; conferir o Fluxo oficial.")
     # HF65.24.48 — planejamento da semana com a mesma fila operacional.
     # Só leitura: não duplica a agenda nem cria outra fonte de pedidos.
-    from planejamento_semanal_hf48 import planejar as _hf48_planejar
+    from operacao.planejamento_semanal_hf48 import planejar as _hf48_planejar
     semanal_hf48 = _hf48_planejar(fila_producao_hf41, hoje=hoje_local())
     with st.expander("📅 Planejamento semanal · próximas 7 datas", expanded=False):
         st.caption("Entregas previstas com data cadastrada. Não altera pedidos, agenda ou pagamentos.")
@@ -28450,7 +28450,7 @@ if pagina_atual == "central":
         )
 
     # HF65.24.49 — triagem diária, somente leitura da fila já carregada.
-    from planejamento_diario_hf49 import plano_diario as _hf49_plano, filtrar as _hf49_filtrar
+    from operacao.planejamento_diario_hf49 import plano_diario as _hf49_plano, filtrar as _hf49_filtrar
     diario_hf49 = _hf49_plano(fila_producao_hf41, hoje=hoje_local())
     with st.expander("☀️ Planejamento diário · o que precisa de atenção", expanded=False):
         st.caption("Resumo para organização da Anna; os status e a agenda oficial continuam nos pedidos. Nenhum registro é atualizado aqui.")

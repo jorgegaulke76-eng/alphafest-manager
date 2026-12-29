@@ -3,8 +3,8 @@ import csv
 import io
 import unittest
 
-from planejamento_diario_hf49 import plano_diario
-from planejamento_semanal_hf48 import planejar
+from operacao.planejamento_diario_hf49 import plano_diario
+from operacao.planejamento_semanal_hf48 import planejar
 from roteiro_producao_hf51 import roteiro_diario, agenda_semanal_csv
 
 

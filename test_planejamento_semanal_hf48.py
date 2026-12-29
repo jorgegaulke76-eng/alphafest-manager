@@ -1,5 +1,5 @@
 from datetime import date, timedelta
-from planejamento_semanal_hf48 import planejar
+from operacao.planejamento_semanal_hf48 import planejar
 
 
 def test_planejamento_semana():

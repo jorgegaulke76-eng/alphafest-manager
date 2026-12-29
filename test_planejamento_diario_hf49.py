@@ -1,5 +1,5 @@
 from datetime import date, timedelta
-from planejamento_diario_hf49 import plano_diario, filtrar
+from operacao.planejamento_diario_hf49 import plano_diario, filtrar
 
 HOJE = date(2026, 11, 20)
 

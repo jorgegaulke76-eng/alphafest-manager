@@ -13,8 +13,8 @@ from datetime import date
 from typing import Any, Callable, Iterable
 
 from risco_producao_engine import montar_previsao_producao
-from central_producao_engine import montar_central_producao, resumo_central
-from central_entregas_engine import montar_fila, resumo_fila
+from operacao.central_producao_engine import montar_central_producao, resumo_central
+from operacao.central_entregas_engine import montar_fila, resumo_fila
 from propostas.proposal_status import resumo_status
 from prioridade_operacional_engine import (
     montar_prioridades_operacionais,

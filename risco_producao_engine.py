@@ -15,7 +15,7 @@ from datetime import date, datetime
 from typing import Any, Iterable
 
 from consumo_estoque_engine import resumos_consumos
-from planejamento_compras_engine import quantidade_aberta
+from operacao.planejamento_compras_engine import quantidade_aberta
 from propostas.proposal_status import resumo_status as resumo_status_proposta
 from pedido_resumo import resumo_produtos_pedido
 
