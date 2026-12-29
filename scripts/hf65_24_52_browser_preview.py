@@ -29,7 +29,7 @@ PRODUCT_NAME = "Bubble Personalizado com Confetes e Balões Metalizado"
 
 
 def product_script_from_branch() -> str:
-    tree = ast.parse((ROOT / "site_alphafest/site_alphafest/site_vitrine_service.py").read_text(encoding="utf-8"))
+    tree = ast.parse((ROOT / "site_alphafest/site_vitrine_service.py").read_text(encoding="utf-8"))
     for node in ast.walk(tree):
         if isinstance(node, ast.Assign) and any(
             isinstance(t, ast.Name) and t.id == "product_detail_script"
@@ -99,7 +99,7 @@ def build_public_preview() -> Path:
         )
     # O HTML público tem o CSS da versão 51; aplicar somente o trecho responsivo
     # da própria branch 52, nunca um CSS de teste divergente.
-    vitrine_source = (ROOT / "site_alphafest/site_alphafest/site_vitrine_service.py").read_text(encoding="utf-8")
+    vitrine_source = (ROOT / "site_alphafest/site_vitrine_service.py").read_text(encoding="utf-8")
     css_start = vitrine_source.index(".product-detail-modal{{padding:8px;align-items:flex-end")
     css_end = vitrine_source.index(".product-detail-copy{{padding:0 2px}}", css_start)
     mobile_css = vitrine_source[css_start:css_end].replace("{{", "{").replace("}}", "}")

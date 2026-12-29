@@ -104,7 +104,7 @@ class QuoteSourcesHF284(unittest.TestCase):
         self.assertEqual(len(pilot), 5)
 
     def test_links_de_campanha_permitidos_no_manager(self):
-        ui = (Path(__file__).resolve().parent / "site_alphafest/site_alphafest/site_metrics_dashboard_ui.py").read_text(encoding="utf-8")
+        ui = (Path(__file__).resolve().parent / "site_alphafest/site_metrics_dashboard_ui.py").read_text(encoding="utf-8")
         for slug, label in SITES.items():
             self.assertIn("'" + label + "':'https://alphafest.com.br/" + slug + "/'", ui)
         self.assertIn("'Gráfica rápida':'https://alphafest.com.br/grafica-rapida/'", ui)
