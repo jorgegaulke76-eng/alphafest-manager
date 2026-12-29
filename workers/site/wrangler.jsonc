@@ -9,6 +9,10 @@
   "main": "site.mjs",
   "compatibility_date": "2026-11-26",
 
+  // ID público da conta Cloudflare (não é segredo; o token continua no
+  // secret CLOUDFLARE_API_TOKEN do GitHub).
+  "account_id": "8370522ee6f40b6b869ea33e09b85502",
+
   // Não apagar variáveis de ambiente já configuradas no painel da Cloudflare.
   "keep_vars": true,
 
