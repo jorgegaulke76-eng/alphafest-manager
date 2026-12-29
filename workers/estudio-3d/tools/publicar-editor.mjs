@@ -4,9 +4,10 @@
 // O bundle do editor vive nos assets do Worker (binding ASSETS) e NÃO está
 // no repositório. Por isso este script NÃO usa wrangler deploy: ele baixa
 // os módulos atuais pela API da Cloudflare, preserva todos eles, troca só
-// main.js (fonte: editor.mjs do repo) e ejetor.mjs, adiciona novos.mjs, e
-// faz PUT de volta com os metadados montados a partir das configurações
-// atuais do Worker.
+// main.js (fonte: editor.mjs do repo), ejetor.mjs e termo.mjs (correção
+// da cadeia de transformações, PR #320), adiciona novos.mjs, e faz PUT de
+// volta com os metadados montados a partir das configurações atuais do
+// Worker.
 //
 // Correção HF326: o GET /workers/scripts/{nome} devolve SÓ os módulos
 // (multipart sem parte "metadata") — a primeira versão deste script
@@ -58,6 +59,7 @@ function lerDoRepo(nome) {
 
 const editorNovo = lerDoRepo('editor.mjs');
 const ejetorNovo = lerDoRepo('ejetor.mjs');
+const termoNovo = lerDoRepo('termo.mjs');
 const novosNovo = lerDoRepo('novos.mjs');
 
 if (!editorNovo.includes(MARCADOR)) {
@@ -67,6 +69,11 @@ if (!editorNovo.includes(MARCADOR)) {
 }
 if (!ejetorNovo.includes("from './novos.mjs'")) {
   console.error("ERRO: ejetor.mjs não importa './novos.mjs'. Nada foi publicado.");
+  process.exit(1);
+}
+if (!termoNovo.includes('afNovosNoImage')) {
+  console.error("ERRO: termo.mjs não contém 'afNovosNoImage' (correção da cadeia " +
+    'do PR #320). A main pode estar desatualizada. Nada foi publicado.');
   process.exit(1);
 }
 
@@ -121,7 +128,7 @@ const modulosAtuais = new Map(
   partes.filter(p => p.nome !== 'metadata').map(p => [p.nome, p])
 );
 
-for (const esperado of ['main.js', 'ejetor.mjs']) {
+for (const esperado of ['main.js', 'ejetor.mjs', 'termo.mjs']) {
   if (!modulosAtuais.has(esperado)) {
     console.error(`ERRO: módulo esperado '${esperado}' não existe na versão ativa ` +
       `(módulos: ${[...modulosAtuais.keys()].join(', ')}). Nada foi publicado.`);
@@ -258,6 +265,7 @@ const trocar = (nome, conteudo) => modulosNovos.set(nome, {
 });
 trocar('main.js', editorNovo);
 trocar('ejetor.mjs', ejetorNovo);
+trocar('termo.mjs', termoNovo);
 trocar('novos.mjs', novosNovo);
 
 console.log(`Módulos depois (${modulosNovos.size}): ${[...modulosNovos.keys()].join(', ')}`);
