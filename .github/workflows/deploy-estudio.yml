@@ -1,0 +1,37 @@
+name: Deploy - Editor do Estúdio 3D (alphafest-estudio-3d)
+
+# Publicação MANUAL e controlada do editor do Estúdio 3D.
+# Não dispara em push: só quando o Jorge clicar em "Run workflow".
+# O script preserva módulos, bindings e os assets (bundle do editor)
+# da versão ativa, trocando só main.js/ejetor.mjs e adicionando novos.mjs.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-alphafest-estudio-3d
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Publicar editor do Estúdio 3D
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Sintaxe dos módulos do editor
+        run: |
+          node --check workers/estudio-3d/editor.mjs
+          node --check workers/estudio-3d/ejetor.mjs
+          node --check workers/estudio-3d/novos.mjs
+          node --check workers/estudio-3d/tools/publicar-editor.mjs
+
+      - name: Publicar na Cloudflare (preservando bindings e assets)
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: node workers/estudio-3d/tools/publicar-editor.mjs
