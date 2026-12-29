@@ -21,7 +21,7 @@ def post(i, category="Balões"):
 class TestSEOArquivoNovidades(unittest.TestCase):
     def test_titulos_descriptions_e_layout_preservados(self):
         lista = [post(i, "Balões" if i < 24 else "Brindes para empresas") for i in range(50)]
-        with patch("site_posts_service._commercial_today", return_value=date(2026, 11, 27)):
+        with patch("site_alphafest.site_posts_service._commercial_today", return_value=date(2026, 11, 27)):
             paginas = archive_pages(lista, "11972949533")
         self.assertEqual(len(paginas), 3)
         metas = []

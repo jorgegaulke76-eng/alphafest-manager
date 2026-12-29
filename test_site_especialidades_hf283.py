@@ -43,7 +43,7 @@ class TestEspecialidadesHF283(unittest.TestCase):
             {"nome":"GRAVACAO LASER COPO TERMICO", "categoria":"GRAVACAO LASER", "imagem_principal":"https://example.invalid/laser.jpg"},
             {"nome":"TOPO DE BOLO SEM FOTO", "categoria":"PAPELARIA", "imagem_principal":""},
         ]
-        with patch("site_especialidades_hf283_service.selecionar_produtos_vitrine", return_value=aprovados):
+        with patch("site_alphafest.site_especialidades_hf283_service.selecionar_produtos_vitrine", return_value=aprovados):
             for slug, produto, excluidos in (
                 ("topos-de-bolo", "TOPO DE BOLO MARIA", ("PAPEL DE ARROZ PERSONALIZADO", "CHAVEIRO 3D")),
                 ("papel-de-arroz", "PAPEL DE ARROZ PERSONALIZADO", ("TOPO DE BOLO MARIA", "CHAVEIRO 3D")),
@@ -59,7 +59,7 @@ class TestEspecialidadesHF283(unittest.TestCase):
                     self.assertEqual(html.count('class="afsp-produto"'), 1)
 
     def test_sem_produtos_reais_nao_inventa_galeria(self):
-        with patch("site_especialidades_hf283_service.selecionar_produtos_vitrine", return_value=[]):
+        with patch("site_alphafest.site_especialidades_hf283_service.selecionar_produtos_vitrine", return_value=[]):
             html = especialidade_page("papel-de-arroz", "", "", produtos=[])
         self.assertNotIn('class="afsp-galeria"', html)
         self.assertIn("<form", html)

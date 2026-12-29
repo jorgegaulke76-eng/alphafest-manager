@@ -45,7 +45,7 @@ class TestGraficaRapidaHF278(unittest.TestCase):
             {"nome": "SEM FOTO", "categoria": "GRÁFICA",
              "imagem_principal": ""},
         ]
-        with patch("site_grafica_hf278_service.selecionar_produtos_vitrine", return_value=mock_items):
+        with patch("site_alphafest.site_grafica_hf278_service.selecionar_produtos_vitrine", return_value=mock_items):
             html = _galeria_grafica_hf278([{"ignorado": True}])
         self.assertIn("ADESIVO 4CM", html)
         self.assertIn('href="/?produto=adesivo-4cm"', html)

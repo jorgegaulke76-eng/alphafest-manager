@@ -60,7 +60,7 @@ process.stdout.write(JSON.stringify(states));
 
 class SitePostsHF53Tests(unittest.TestCase):
     def generated(self, entries):
-        with patch("site_posts_service._commercial_today", return_value=date(2026, 11, 30)):
+        with patch("site_alphafest.site_posts_service._commercial_today", return_value=date(2026, 11, 30)):
             home = inject_home('<html><head></head><body><footer class="footer"></footer></body></html>', entries, "11999991234")
             pages = archive_pages(entries, "11999991234")
         return home, pages
