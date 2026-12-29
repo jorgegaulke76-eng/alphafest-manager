@@ -1,0 +1,47 @@
+name: Deploy - Worker de navegação (alphafest-navegacao)
+
+# Publica o Worker alphafest-navegacao na Cloudflare quando o código dele
+# muda na main. Não publica o Estúdio 3D nem o alphafest-novo:
+# o pacote do site continua sendo publicado pelo Manager.
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'workers/site/**'
+      - 'workers/estudio-3d/navegacao.mjs'
+      - '.github/workflows/deploy-navegacao.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Um deploy por vez; nunca cancelar um deploy já em andamento.
+concurrency:
+  group: deploy-alphafest-navegacao
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Publicar alphafest-navegacao
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Sintaxe dos módulos do Worker
+        run: |
+          node --check workers/site/site.mjs
+          node --check workers/site/destaques.mjs
+          node --check workers/site/inter.mjs
+          node --check workers/estudio-3d/navegacao.mjs
+
+      - name: Deploy com Wrangler
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          echo "account_id tem ${#CLOUDFLARE_ACCOUNT_ID} caracteres"
+          echo "api_token tem ${#CLOUDFLARE_API_TOKEN} caracteres"
+          npx --yes wrangler@3 deploy --config workers/site/wrangler.jsonc
