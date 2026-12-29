@@ -10,7 +10,7 @@ from typing import Any, Callable
 
 import streamlit as st
 
-from alpha_core import listar_atrasados_operacionais
+from marketing.alpha_core import listar_atrasados_operacionais
 from proposal_status import (
     status_bool as _status_bool,
     proposta_pronta as _status_pronta,

@@ -20,7 +20,7 @@ except Exception:  # fallback resiliente
     cloud_db = load_document = save_document = None
 
 DOC_KEY = "alpha_live_operacao"
-LOCAL_PATH = str(Path(__file__).with_name("alpha_live_operacao.json"))
+LOCAL_PATH = str(Path(__file__).resolve().parent.parent / "alpha_live_operacao.json")
 DEFAULT = {"usuarios": {}, "eventos": []}
 
 

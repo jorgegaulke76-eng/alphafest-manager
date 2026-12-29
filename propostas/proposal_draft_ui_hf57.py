@@ -12,7 +12,7 @@ import hashlib
 import json
 import re
 
-from proposal_draft_service_hf57 import (
+from propostas.proposal_draft_service_hf57 import (
     assinatura_rascunho,
     exportar_rascunho,
     importar_rascunho,

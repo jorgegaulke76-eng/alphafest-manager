@@ -98,13 +98,13 @@ except Exception as _site_cf_import_exc:
     _site_cf_worker_padrao = "alphafest-novo"
     SITE_CF_IMPORT_ERROR = str(_site_cf_import_exc)
 from alphafest_design_system import inject_design_system, hero as af_hero, feature_card as af_feature_card, section_title as af_section_title
-from alpha_marketing_autopilot import rank_products as _alpha_marketing_rank_products
-from alpha_marketing_designer import build_design_plan as _alpha_build_design_plan, sanitize_channel_copy as _alpha_sanitize_channel_copy, validate_design_plan as _alpha_validate_design_plan, validate_art_bytes as _alpha_validate_art_bytes
+from marketing.alpha_marketing_autopilot import rank_products as _alpha_marketing_rank_products
+from marketing.alpha_marketing_designer import build_design_plan as _alpha_build_design_plan, sanitize_channel_copy as _alpha_sanitize_channel_copy, validate_design_plan as _alpha_validate_design_plan, validate_art_bytes as _alpha_validate_art_bytes
 from global_search_service import build_global_search_index as _build_global_search_index, query_global_search_index as _query_global_search_index
 from update_safe_ui import render_update_safe_tab as _render_update_safe_tab
 from system_health_ui import render_system_health_tab as _render_system_health_tab, render_boot_manager_tab as _render_boot_manager_tab
 from trash_ui import render_trash_tab as _render_trash_tab
-from alpha_connect_ui import render_alpha_connect as _render_alpha_connect
+from marketing.alpha_connect_ui import render_alpha_connect as _render_alpha_connect
 from audit_ui import render_audit_tab as _render_audit_tab
 from das_mei_ui import render as render_das_mei
 import contas_pagar_ui
@@ -181,9 +181,9 @@ from clientes_inteligencia import renderizar_inteligencia_clientes
 from constants import STATUS_FLUXO, PROCESSOS_FLUXO, PRIORIDADES_FLUXO
 from painel_indicadores import calcular_indicadores_unificados
 from resultados_runtime_service import calcular_resultados_runtime as _calcular_resultados_runtime
-from alpha_live import registrar_atividade, obter_operacao_online, obter_eventos_recentes
-from thu_executivo import calcular_briefing, renderizar_briefing_thu
-from alpha_core import calcular_alpha_core, listar_atrasados_operacionais
+from marketing.alpha_live import registrar_atividade, obter_operacao_online, obter_eventos_recentes
+from marketing.thu_executivo import calcular_briefing, renderizar_briefing_thu
+from marketing.alpha_core import calcular_alpha_core, listar_atrasados_operacionais
 from consumo_estoque_engine import (
     resumo_consumo as _i8124_engine_resumo,
     resumos_consumos as _i8124_engine_resumos,
@@ -219,7 +219,7 @@ from auditoria_operacional_service import (
     linhas_previa_saneamento as _auditoria_linhas_previa_saneamento,
     linhas_relatorio_sincronizacao as _auditoria_linhas_relatorio_sincronizacao,
 )
-from proposal_persistence_service import atualizar_proposta_fresca as _proposta_persistir_fresca
+from propostas.proposal_persistence_service import atualizar_proposta_fresca as _proposta_persistir_fresca
 import fichas_operacionais as _fichas_operacionais
 from materiais_pedido_service import (
     consumo_ativo_pedido as _materiais_consumo_ativo_pedido,
@@ -228,7 +228,7 @@ from materiais_pedido_service import (
     preparar_confirmacao_consumo as _materiais_preparar_confirmacao_consumo,
     decidir_inicio_consumo as _materiais_decidir_inicio_consumo,
 )
-from proposal_status_service import (
+from propostas.proposal_status_service import (
     normalizar_status_desejados as _status_normalizar_desejados,
     snapshot_status as _status_snapshot_oficial,
     status_persistidos_correspondem as _status_persistencia_confere,
@@ -317,7 +317,7 @@ from finance_runtime_index_service import (
     resolve_relationship_client as _finance_resolve_relationship_client,
 )
 from project_runtime_index_service import build_project_runtime_index as _project_build_runtime_index, filter_projects as _project_filter_runtime, proposal_map as _project_proposal_map
-from proposal_runtime_index_service import (
+from propostas.proposal_runtime_index_service import (
     build_proposal_runtime_index as _proposal_build_runtime_index,
     filter_active_recent as _proposal_filter_active_recent,
     proposal_with_current_client_data as _proposal_with_current_client_data,
@@ -341,7 +341,7 @@ from site_alphafest.site_integrity_service import (
     refresh_editorial_bases as _site_refresh_editors_hf53,
 )
 from anna_snapshot_runtime_service import prepare_daily_snapshot as _anna_prepare_daily_snapshot
-from marketing_results_runtime_service import build_marketing_product_resolver as _marketing_build_product_resolver
+from marketing.marketing_results_runtime_service import build_marketing_product_resolver as _marketing_build_product_resolver
 from reports_runtime_index_service import build_reports_product_resolver as _reports_build_product_resolver
 from compras_runtime_index_service import (
     build_purchase_runtime_index as _compras_build_runtime_index,
@@ -383,10 +383,10 @@ from site_alphafest.site_quote_origin import (
     SolicitacaoJaSalva, inserir_proposta_site, ler_origem, proposta_da_solicitacao,
     resumo_propostas_site,
 )
-import proposal_duplicate_ui_hf55 as _duplicidades_hf55
-import proposal_review_ui_hf56 as _revisao_hf56
-import proposal_draft_service_hf57 as _rascunho_hf57
-from proposal_draft_ui_hf57 import (
+from propostas import proposal_duplicate_ui_hf55 as _duplicidades_hf55
+from propostas import proposal_review_ui_hf56 as _revisao_hf56
+from propostas import proposal_draft_service_hf57 as _rascunho_hf57
+from propostas.proposal_draft_ui_hf57 import (
     renderizar_exportacao as _hf57_renderizar_exportacao,
     renderizar_retomada as _hf57_renderizar_retomada,
     renderizar_referencias as _hf57_renderizar_referencias,
@@ -417,19 +417,19 @@ except Exception as _anna_fechamento_import_exc:
     _anna_criar_snapshot_inicio = _anna_snapshot_valido = _anna_comparar_fechamento = _anna_gerar_pdf_fechamento = None
     ANNA_FECHAMENTO_IMPORT_ERROR = str(_anna_fechamento_import_exc)
 try:
-    from thu_continuidade_service import montar_sinais_sem_avanco as _thu_continuidade_montar_sinais
+    from marketing.thu_continuidade_service import montar_sinais_sem_avanco as _thu_continuidade_montar_sinais
     THU_CONTINUIDADE_IMPORT_ERROR = ""
 except Exception as _thu_continuidade_import_exc:
     _thu_continuidade_montar_sinais = None
     THU_CONTINUIDADE_IMPORT_ERROR = str(_thu_continuidade_import_exc)
 try:
-    from thu_prevencao_prazo_service import montar_sinais_prevencao_prazo as _thu_prevencao_montar_sinais
+    from marketing.thu_prevencao_prazo_service import montar_sinais_prevencao_prazo as _thu_prevencao_montar_sinais
     THU_PREVENCAO_IMPORT_ERROR = ""
 except Exception as _thu_prevencao_import_exc:
     _thu_prevencao_montar_sinais = None
     THU_PREVENCAO_IMPORT_ERROR = str(_thu_prevencao_import_exc)
 try:
-    from thu_plano_amanha_service import (
+    from marketing.thu_plano_amanha_service import (
         montar_plano_amanha as _thu_plano_amanha_montar,
         resumo_plano_amanha as _thu_plano_amanha_resumo,
     )
@@ -485,12 +485,12 @@ def _thu_fallbacks_embutidos():
         return _THU_FALLBACKS_CACHE
     dados = {"avatar": "", "thu_joinha.png": "", "thu_dica.png": "", "thu_comemorando.png": "", "thu_entrega.png": ""}
     try:
-        from thu_embedded import THU_AVATAR_B64 as _avatar
+        from marketing.thu_embedded import THU_AVATAR_B64 as _avatar
         dados["avatar"] = _avatar or ""
     except Exception:
         pass
     try:
-        from thu_poses_embedded import THU_JOINHA_B64 as _j, THU_DICA_B64 as _d, THU_COMEMORANDO_B64 as _c, THU_ENTREGA_B64 as _e
+        from marketing.thu_poses_embedded import THU_JOINHA_B64 as _j, THU_DICA_B64 as _d, THU_COMEMORANDO_B64 as _c, THU_ENTREGA_B64 as _e
         dados.update({"thu_joinha.png": _j or "", "thu_dica.png": _d or "", "thu_comemorando.png": _c or "", "thu_entrega.png": _e or ""})
     except Exception:
         pass
@@ -504,7 +504,7 @@ def _obter_render_alpha_intelligence():
     _ALPHA_INTELLIGENCE_IMPORT_ATTEMPTED = True
     inicio = time.perf_counter()
     try:
-        from alpha_intelligence import render_alpha_intelligence as _renderer
+        from marketing.alpha_intelligence import render_alpha_intelligence as _renderer
         _ALPHA_INTELLIGENCE_RENDERER = _renderer
         registrar_boot("Alpha Intelligence", "ok", duracao=time.perf_counter() - inicio) if "registrar_boot" in globals() else None
     except Exception as exc:

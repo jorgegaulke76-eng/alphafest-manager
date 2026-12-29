@@ -5,7 +5,7 @@ from zipfile import ZipFile
 from unittest.mock import Mock, patch
 
 import cloud_db
-from proposal_status_service import aplicar_status_na_proposta
+from propostas.proposal_status_service import aplicar_status_na_proposta
 from site_alphafest.site_cloudflare_publish_service import criar_manifesto, extrair_pacote_publico
 from site_alphafest.site_production_service import gerar_pacote_producao
 from site_alphafest.site_quote_import_service import SITE_END, analisar_mensagem, preparar_rascunho

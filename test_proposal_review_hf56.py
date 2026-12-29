@@ -11,7 +11,7 @@ from pathlib import Path
 import random
 import unittest
 
-import proposal_review_service_hf56 as service
+from propostas import proposal_review_service_hf56 as service
 
 
 TODAY = date(2026, 11, 25)

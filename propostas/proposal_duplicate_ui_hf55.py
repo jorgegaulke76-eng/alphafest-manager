@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from copy import deepcopy
 
-from proposal_duplicate_service_hf55 import (
+from propostas.proposal_duplicate_service_hf55 import (
     analisar_duplicidades,
     assinatura_conferencia,
     assinatura_proposta,

@@ -17,9 +17,9 @@ from PIL import Image, ImageDraw, ImageFilter, ImageFont, ImageOps
 
 from alphafest_font_manager import get_font, resolve_font_path
 from template_library_engine import list_library_templates, load_library_template, render_library_square
-from marketing_anna_renderer_hf11 import render_anna_prompt, ANNA_RENDERER_VERSION
+from marketing.marketing_anna_renderer_hf11 import render_anna_prompt, ANNA_RENDERER_VERSION
 
-BASE_DIR = Path(__file__).resolve().parent
+BASE_DIR = Path(__file__).resolve().parent.parent
 DEFAULT_TEMPLATE = "anna_base_dinamica"
 EMBEDDED_DEFAULT_TEMPLATE = "splash_premium_anna"
 

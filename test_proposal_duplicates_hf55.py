@@ -5,7 +5,7 @@ from decimal import Decimal
 import json
 import unittest
 
-import proposal_duplicate_service_hf55 as service
+from propostas import proposal_duplicate_service_hf55 as service
 
 
 TODAY = date(2026, 11, 25)

@@ -47,7 +47,7 @@ from copy import deepcopy
 from datetime import date
 from unittest.mock import patch
 import streamlit as st
-from proposal_review_ui_hf56 import (
+from propostas.proposal_review_ui_hf56 import (
     renderizar_revisao, validar_salvamento, limpar_revisao,
 )
 if "proposta" not in st.session_state:
@@ -63,7 +63,7 @@ if "proposta" not in st.session_state:
     st.session_state["mudanca_no_salvar"] = None
     st.session_state["origem_site"] = {"fonte": "rascunho-importado", "revisado": True}
 
-contexto = (patch("proposal_review_ui_hf56.conferir_orcamento",
+contexto = (patch("propostas.proposal_review_ui_hf56.conferir_orcamento",
                   side_effect=RuntimeError("fixture: segredo-interno-nao-exibir"))
             if st.session_state["erro_servico"] else nullcontext())
 with contexto:

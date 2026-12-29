@@ -62,7 +62,7 @@ BASE = '''
 from copy import deepcopy
 from datetime import date
 import streamlit as st
-from proposal_duplicate_ui_hf55 import (
+from propostas.proposal_duplicate_ui_hf55 import (
     renderizar_conferencia, validar_salvamento, limpar_conferencia,
 )
 if "proposta" not in st.session_state:

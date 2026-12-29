@@ -15,9 +15,9 @@ import unittest
 from unittest.mock import Mock
 
 import manager_workflow_hf53 as workflow
-import proposal_draft_service_hf57 as drafts
-import proposal_duplicate_ui_hf55 as duplicates
-import proposal_review_ui_hf56 as reviews
+from propostas import proposal_draft_service_hf57 as drafts
+from propostas import proposal_duplicate_ui_hf55 as duplicates
+from propostas import proposal_review_ui_hf56 as reviews
 from relacionamentos_service import localizar_cliente_comercial, localizar_cliente_orcamento
 from test_site_quote_import_integration_hf54 import FREE, UI, Rerun, Stop
 

@@ -5,7 +5,7 @@ import re
 from typing import Any
 
 from alphafest_dna import ALPHAFEST_DNA
-from marketing_design_intelligence import detect_theme, get_theme, theme_prompt_rules, typography_prompt_rules, compact_marketing_text, smart_title
+from marketing.marketing_design_intelligence import detect_theme, get_theme, theme_prompt_rules, typography_prompt_rules, compact_marketing_text, smart_title
 
 CATEGORY_PROFILES: dict[str, dict[str, Any]] = {
     "confeitaria": {

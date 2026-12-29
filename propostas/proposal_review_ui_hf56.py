@@ -9,7 +9,7 @@ from __future__ import annotations
 from copy import deepcopy
 from decimal import Decimal, InvalidOperation
 
-from proposal_review_service_hf56 import assinatura_revisao, conferir_orcamento
+from propostas.proposal_review_service_hf56 import assinatura_revisao, conferir_orcamento
 
 
 _ERROR_MESSAGE = (
