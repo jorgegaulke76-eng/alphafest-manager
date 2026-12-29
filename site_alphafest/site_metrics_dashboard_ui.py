@@ -12,7 +12,7 @@ from urllib.parse import urlencode
 import re
 
 import requests
-from site_vitrine_service import _slug as _slug_produto_site
+from site_alphafest.site_vitrine_service import _slug as _slug_produto_site
 
 
 def _positive_int(value: Any) -> int:

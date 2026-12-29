@@ -6,7 +6,7 @@ from datetime import datetime, timedelta, timezone
 import unittest
 from unittest.mock import Mock, patch
 
-import site_metrics_service as metrics
+import site_alphafest.site_metrics_service as metrics
 
 
 class TestProductWhatsAppFunnel(unittest.TestCase):

@@ -3,7 +3,7 @@ import io
 import unittest
 from PIL import Image
 
-from site_imagens_remotas_hf79 import (
+from site_alphafest.site_imagens_remotas_hf79 import (
     _permitida, otimizar_imagens_remotas_hf79, _variantes,
 )
 

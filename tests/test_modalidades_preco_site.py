@@ -1,6 +1,6 @@
 import unittest
-from site_manager_service import avaliar_produto_site
-from site_vitrine_service import gerar_html_vitrine
+from site_alphafest.site_manager_service import avaliar_produto_site
+from site_alphafest.site_vitrine_service import gerar_html_vitrine
 from catalogo_modalidade_preco_service import aplicar_modalidade
 
 class TestModalidadesPreco(unittest.TestCase):

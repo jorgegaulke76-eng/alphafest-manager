@@ -7,12 +7,12 @@ import unittest
 import zipfile
 from unittest.mock import patch
 
-from site_especialidades_hf283_service import (
+from site_alphafest.site_especialidades_hf283_service import (
     ESPECIALIDADES_HF283, especialidade_page, _galeria_especialidade_hf283,
 )
-from site_cloudflare_publish_service import extrair_pacote_publico, criar_manifesto
-from site_production_service import gerar_pacote_producao
-from site_completo_service import _bloco_servicos
+from site_alphafest.site_cloudflare_publish_service import extrair_pacote_publico, criar_manifesto
+from site_alphafest.site_production_service import gerar_pacote_producao
+from site_alphafest.site_completo_service import _bloco_servicos
 
 
 class TestEspecialidadesHF283(unittest.TestCase):

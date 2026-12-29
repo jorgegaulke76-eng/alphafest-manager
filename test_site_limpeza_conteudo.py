@@ -8,7 +8,7 @@ import unittest
 
 from site_alphafest.site_galeria_service import gerar_fragmento_galeria, selecionar_trabalhos_site
 from site_alphafest.site_texto_exibicao import nome_exibicao
-from site_vitrine_service import gerar_html_vitrine, selecionar_produtos_vitrine
+from site_alphafest.site_vitrine_service import gerar_html_vitrine, selecionar_produtos_vitrine
 
 
 class TestNomeExibicao(unittest.TestCase):

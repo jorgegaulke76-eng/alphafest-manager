@@ -7,7 +7,7 @@ import subprocess
 import unittest
 from urllib.parse import parse_qs, urlsplit
 
-from site_vitrine_service import gerar_html_vitrine
+from site_alphafest.site_vitrine_service import gerar_html_vitrine
 
 
 class _SearchDOM(HTMLParser):

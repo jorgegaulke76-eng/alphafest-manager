@@ -18,9 +18,9 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from site_carrinho_orcamento_service import CSS as CART_CSS
-from site_carrinho_orcamento_service import JS as CART_JS
-import site_metrics_service as metrics
+from site_alphafest.site_carrinho_orcamento_service import CSS as CART_CSS
+from site_alphafest.site_carrinho_orcamento_service import JS as CART_JS
+import site_alphafest.site_metrics_service as metrics
 from hf65_24_52_browser_preview import (
     PRODUCT_NAME, PRODUCT_SLUG, build_public_preview
 )

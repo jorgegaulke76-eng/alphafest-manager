@@ -6,7 +6,7 @@ do deploy. Só devolve contagens e bytes agregados; não executa publicação.
 from __future__ import annotations
 
 from relatorio_peso_zip_hf172 import relatorio_peso_zip_hf172
-from site_cloudflare_publish_service import extrair_pacote_publico
+from site_alphafest.site_cloudflare_publish_service import extrair_pacote_publico
 
 
 def avaliar_peso_publicavel_hf174(pacote: bytes) -> dict:

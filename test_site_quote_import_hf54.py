@@ -6,7 +6,7 @@ import re
 import subprocess
 import unittest
 
-import site_carrinho_orcamento_service as cart
+import site_alphafest.site_carrinho_orcamento_service as cart
 import site_alphafest.site_quote_import_service as service
 
 

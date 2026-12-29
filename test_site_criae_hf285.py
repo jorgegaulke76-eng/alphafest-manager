@@ -8,10 +8,10 @@ import base64
 import unittest
 from pathlib import Path
 from PIL import Image
-from site_criae_hf285_service import criae_page, inject_criae_home
-from site_production_service import gerar_pacote_producao
-from site_cloudflare_publish_service import extrair_pacote_publico, criar_manifesto
-from site_quote_forms import quote_form_script
+from site_alphafest.site_criae_hf285_service import criae_page, inject_criae_home
+from site_alphafest.site_production_service import gerar_pacote_producao
+from site_alphafest.site_cloudflare_publish_service import extrair_pacote_publico, criar_manifesto
+from site_alphafest.site_quote_forms import quote_form_script
 
 
 class TestCriaeHF285(unittest.TestCase):
@@ -72,8 +72,8 @@ class TestCriaeHF285(unittest.TestCase):
             self.assertNotIn(emoji, page)
 
     def test_icones_3d_sem_cdn_e_sem_alterar_logos(self):
-        from site_criae_3d_icons import icone_3d
-        from site_criae_3d_icons import _ICONS
+        from site_alphafest.site_criae_3d_icons import icone_3d
+        from site_alphafest.site_criae_3d_icons import _ICONS
         expected = {"livre", "contorno", "cenario", "escolha", "monte", "personalize", "leve",
                     "bone", "necessaire", "caneca-porcelana", "caneca-polimero", "chaveiro", "blocos-3d", "cordao"}
         self.assertEqual(set(_ICONS), expected)
@@ -89,7 +89,7 @@ class TestCriaeHF285(unittest.TestCase):
         self.assertIn('alt="Logotipo oficial Criaê', page)
 
     def test_origem_criae_reconhecida_sem_perder_compatibilidade(self):
-        from site_quote_origin import PILOTOS, ler_origem
+        from site_alphafest.site_quote_origin import PILOTOS, ler_origem
         from pathlib import Path
         self.assertEqual(PILOTOS['criae'], ('Criaê', 'af-criae'))
         marcador = 'Código do site: AF-A1B2C3D4E5F60708 | criae | direto | af-criae'

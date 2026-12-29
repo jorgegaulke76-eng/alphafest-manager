@@ -7,8 +7,8 @@ import unittest
 import zipfile
 from PIL import Image
 
-from site_banner_hf78 import otimizar_banner_inicial_hf78
-from site_production_service import gerar_pacote_producao
+from site_alphafest.site_banner_hf78 import otimizar_banner_inicial_hf78
+from site_alphafest.site_production_service import gerar_pacote_producao
 
 
 def png_teste() -> bytes:

@@ -5,7 +5,7 @@ import html
 import unittest
 from html.parser import HTMLParser
 
-from site_home_content_service import (
+from site_alphafest.site_home_content_service import (
     HOME_CONTENT_CSS, HOME_CONTENT_JS, normalize_home_content_config,
     testimonials_html,
 )

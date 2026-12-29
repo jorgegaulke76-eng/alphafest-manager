@@ -7,8 +7,8 @@ import io
 from pathlib import Path
 from urllib.parse import quote
 
-from site_quote_forms import quote_form_script
-from site_visual_hf48_service import _asset_data_uri
+from site_alphafest.site_quote_forms import quote_form_script
+from site_alphafest.site_visual_hf48_service import _asset_data_uri
 
 
 _ATALHO_ORCAMENTO = '<a class="af-orcamento-atalho" href="#af-orcamento">Ir para o orçamento</a>'
@@ -77,7 +77,7 @@ def _foto_leve(src: str) -> str:
 def _galeria_produtos_corporativos(produtos, imagem_resolver=None):
     """Somente itens publicados no Catálogo oficial; nenhuma imagem de banco paralela."""
     try:
-        from site_vitrine_service import selecionar_produtos_vitrine
+        from site_alphafest.site_vitrine_service import selecionar_produtos_vitrine
         selecionados = selecionar_produtos_vitrine(produtos or [], usar_taxonomia_catalogo=False)
     except Exception:
         return ''
@@ -139,7 +139,7 @@ def corporate_page(empresa: dict, *, produtos=None, imagem_resolver=None, logo_s
     # HF65.24.27 — identidade visual oficial e referências reais do catálogo.
     if not logo_src:
         try:
-            arquivo = Path(__file__).resolve().parent / 'assets' / 'mascotes' / 'logo_wordmark.webp'
+            arquivo = Path(__file__).resolve().parent.parent / 'assets' / 'mascotes' / 'logo_wordmark.webp'
             logo_src = 'data:image/webp;base64,' + base64.b64encode(arquivo.read_bytes()).decode('ascii')
         except Exception:
             logo_src = ''

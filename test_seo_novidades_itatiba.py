@@ -3,7 +3,7 @@ import re
 import unittest
 from datetime import date
 from unittest.mock import patch
-from site_posts_service import archive_pages
+from site_alphafest.site_posts_service import archive_pages
 
 
 def post(i, category="Balões"):

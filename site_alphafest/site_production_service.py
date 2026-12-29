@@ -4,7 +4,7 @@ Gera um snapshot estático pronto para o Worker já homologado. Não altera DNS,
 não cria Custom Domain e não modifica dados operacionais do Manager.
 """
 from __future__ import annotations
-from site_metrics_service import inject_tracking
+from site_alphafest.site_metrics_service import inject_tracking
 
 import io
 import json
@@ -14,25 +14,25 @@ from datetime import datetime, timezone
 from typing import Any, Dict
 
 from site_alphafest.site_adsense_service import inserir_meta_adsense, gerar_ads_txt, normalizar_publisher_id
-from site_dicas_multicanal_service import paginas_dicas
-from site_posts_service import archive_pages
-from site_corporativo_service import balloons_page, corporate_page
-from site_grafica_hf278_service import grafica_page
-from site_especialidades_hf283_service import ESPECIALIDADES_HF283, especialidade_page
-from site_criae_hf285_service import criae_page
-from site_quote_origin import inject_quote_origin
+from site_alphafest.site_dicas_multicanal_service import paginas_dicas
+from site_alphafest.site_posts_service import archive_pages
+from site_alphafest.site_corporativo_service import balloons_page, corporate_page
+from site_alphafest.site_grafica_hf278_service import grafica_page
+from site_alphafest.site_especialidades_hf283_service import ESPECIALIDADES_HF283, especialidade_page
+from site_alphafest.site_criae_hf285_service import criae_page
+from site_alphafest.site_quote_origin import inject_quote_origin
 from site_alphafest.site_quote_intake import inject_quote_intake
 from site_alphafest.site_favicon_service import favicon_assets, with_favicon
 from site_alphafest.site_pwa_service import inject_pwa, pwa_assets
 from site_alphafest.site_whatsapp_context_service import inject_whatsapp_context
 from site_alphafest.site_institucional_adsense_service import paginas_institucionais
-from site_imagens_hf76 import extrair_imagens_inline_hf76
-from site_banner_hf78 import otimizar_banner_inicial_hf78
-from site_imagens_remotas_hf79 import otimizar_imagens_remotas_hf79
-from site_mobile_imagens_hf81 import otimizar_imagens_mobile_hf81
+from site_alphafest.site_imagens_hf76 import extrair_imagens_inline_hf76
+from site_alphafest.site_banner_hf78 import otimizar_banner_inicial_hf78
+from site_alphafest.site_imagens_remotas_hf79 import otimizar_imagens_remotas_hf79
+from site_alphafest.site_mobile_imagens_hf81 import otimizar_imagens_mobile_hf81
 from relatorio_peso_zip_hf172 import relatorio_entradas_hf172
 from zip_assets_hf175 import escrever_asset_zip_hf175
-from site_redirects_hf274 import gravar_redirecionamentos_hf274
+from site_alphafest.site_redirects_hf274 import gravar_redirecionamentos_hf274
 
 def _rastreador_pagina_interna(pagina: str, home: str) -> str:
     """Injeta o rastreador; se os Secrets não estiverem visíveis nessa etapa,

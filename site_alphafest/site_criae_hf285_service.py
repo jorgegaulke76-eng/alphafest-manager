@@ -8,11 +8,11 @@ import json
 import re
 from pathlib import Path
 from urllib.parse import quote
-from site_corporativo_service import _numero, _usar_cabecalho_rodape_da_home
-from site_quote_forms import quote_form_script
-from site_criae_3d_icons import icone_3d
-from site_criae_brand_service import CRIAE_BRAND, criae_historia_html
-from site_criae_catalogo_paisagem import catalogo_paisagem, catalogo_css
+from site_alphafest.site_corporativo_service import _numero, _usar_cabecalho_rodape_da_home
+from site_alphafest.site_quote_forms import quote_form_script
+from site_alphafest.site_criae_3d_icons import icone_3d
+from site_alphafest.site_criae_brand_service import CRIAE_BRAND, criae_historia_html
+from site_alphafest.site_criae_catalogo_paisagem import catalogo_paisagem, catalogo_css
 
 CRIAE_URL = CRIAE_BRAND.url_atual
 PACOTES = (("MINI", 30, "#ffdc4e"), ("FUN", 50, "#37bbe9"),
@@ -21,7 +21,7 @@ PACOTES = (("MINI", 30, "#ffdc4e"), ("FUN", 50, "#37bbe9"),
 
 def _imagem_oficial(caminho: str) -> str:
     """Usa arquivo existente. Não cria logos ou versões novas dos mascotes."""
-    p = Path(__file__).resolve().parent / caminho
+    p = Path(__file__).resolve().parent.parent / caminho
     if not p.is_file() or p.suffix.lower() not in {".png", ".webp"}:
         return ""
     tipo = "png" if p.suffix.lower() == ".png" else "webp"

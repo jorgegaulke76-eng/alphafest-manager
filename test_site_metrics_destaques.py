@@ -3,7 +3,7 @@ import unittest
 from datetime import datetime, timedelta, timezone
 from unittest.mock import patch
 
-import site_metrics_service as metrics
+import site_alphafest.site_metrics_service as metrics
 
 
 class HomeHighlightsTest(unittest.TestCase):

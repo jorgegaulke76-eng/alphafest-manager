@@ -56,26 +56,26 @@ from anna_prioridades_hf241_244 import (
     resumo_prioridades_hf242 as _anna_resumo_prioridades_hf242,
     retornos_seguros_hf244 as _anna_retornos_seguros_hf244,
 )
-from site_manager_service import (
+from site_alphafest.site_manager_service import (
     resumir_catalogo_site as _site_resumir_catalogo,
     ordenar_produtos_site as _site_ordenar_produtos,
     categorias_site_produto as _site_categorias_produto,
 )
-from site_vitrine_service import resumir_vitrine as _site_resumir_vitrine
-from site_completo_service import gerar_html_site_completo as _site_gerar_html_completo
-from site_campaign_service import DEFAULT_CAMPAIGN_CONFIG as _site_campaign_default, normalize_campaign_config as _site_campaign_normalize
-from site_home_content_service import DEFAULT_HOME_CONTENT_CONFIG as _site_home_default, normalize_home_content_config as _site_home_normalize
-from site_metrics_service import dashboard_summary_cached as _site_metrics_summary, clear_dashboard_summary_cache as _site_metrics_clear_cache, tracking_available as _site_metrics_tracking_available, server_config as _site_metrics_server_config, _page_friendly_name as _site_metrics_friendly_name
+from site_alphafest.site_vitrine_service import resumir_vitrine as _site_resumir_vitrine
+from site_alphafest.site_completo_service import gerar_html_site_completo as _site_gerar_html_completo
+from site_alphafest.site_campaign_service import DEFAULT_CAMPAIGN_CONFIG as _site_campaign_default, normalize_campaign_config as _site_campaign_normalize
+from site_alphafest.site_home_content_service import DEFAULT_HOME_CONTENT_CONFIG as _site_home_default, normalize_home_content_config as _site_home_normalize
+from site_alphafest.site_metrics_service import dashboard_summary_cached as _site_metrics_summary, clear_dashboard_summary_cache as _site_metrics_clear_cache, tracking_available as _site_metrics_tracking_available, server_config as _site_metrics_server_config, _page_friendly_name as _site_metrics_friendly_name
 from site_alphafest.site_galeria_service import resumir_galeria_site as _site_resumir_galeria
 from site_alphafest.site_staging_service import gerar_pacote_staging as _site_gerar_pacote_staging, resumo_staging as _site_resumo_staging
 from site_alphafest.site_cutover_service import gerar_kit_pre_virada as _site_gerar_kit_pre_virada, resumo_pre_virada as _site_resumo_pre_virada
-from site_production_service import gerar_pacote_producao as _site_gerar_pacote_producao, resumo_producao as _site_resumo_producao
-from site_preview_hf280_service import gerar_preview_grafica_hf280 as _site_preview_grafica_hf280, gerar_preview_especialidade_hf283 as _site_preview_especialidade_hf283
-from site_preview_hf280_service import gerar_preview_criae_hf288 as _site_preview_criae_hf288
-from site_criae_publish_gate_hf288 import validar_pacote_criae_hf288 as _site_validar_pacote_criae_hf288
+from site_alphafest.site_production_service import gerar_pacote_producao as _site_gerar_pacote_producao, resumo_producao as _site_resumo_producao
+from site_alphafest.site_preview_hf280_service import gerar_preview_grafica_hf280 as _site_preview_grafica_hf280, gerar_preview_especialidade_hf283 as _site_preview_especialidade_hf283
+from site_alphafest.site_preview_hf280_service import gerar_preview_criae_hf288 as _site_preview_criae_hf288
+from site_alphafest.site_criae_publish_gate_hf288 import validar_pacote_criae_hf288 as _site_validar_pacote_criae_hf288
 from site_alphafest.site_adsense_service import DEFAULT_ADSENSE_CONFIG as _site_adsense_default, normalize_adsense_config as _site_adsense_normalize, normalizar_publisher_id as _site_adsense_normalizar_id
-from site_dicas_multicanal_service import DEFAULT_DICAS as _site_dicas_default, normalize_dicas as _site_dicas_normalize, youtube_export_text as _site_youtube_export_text
-from site_posts_service import normalize as _site_posts_normalize
+from site_alphafest.site_dicas_multicanal_service import DEFAULT_DICAS as _site_dicas_default, normalize_dicas as _site_dicas_normalize, youtube_export_text as _site_youtube_export_text
+from site_alphafest.site_posts_service import normalize as _site_posts_normalize
 from site_alphafest.site_posts_ui import render as _site_posts_render
 from site_alphafest.site_youtube_multicanal_service import exportar_pacote_youtube as _site_youtube_gerar_pacote, gerar_short_mp4 as _site_youtube_gerar_mp4, publicar_video_privado_youtube as _site_youtube_publicar_privado
 from site_alphafest.site_youtube_oauth_service import (
@@ -85,7 +85,7 @@ from site_alphafest.site_youtube_oauth_service import (
     REDIRECT_URI_OFICIAL as _yt23_redirect,
 )
 try:
-    from site_cloudflare_publish_service import (
+    from site_alphafest.site_cloudflare_publish_service import (
         publicar_pacote as _site_cf_publicar_pacote,
         testar_conexao as _site_cf_testar_conexao,
         fingerprint_pacote as _site_cf_fingerprint_pacote,
@@ -377,8 +377,8 @@ from executive_center import renderizar_centro_executivo
 from pedido_resumo import resumo_produtos_pedido
 import manager_workflow_hf53 as _workflow_hf53
 from site_alphafest.site_quote_import_service import SOURCE_PREFIX as _SITE_QUOTE_SOURCE_PREFIX
-from site_quote_import_ui import renderizar_importacao as _hf54_renderizar_importacao
-from site_quote_origin import (
+from site_alphafest.site_quote_import_ui import renderizar_importacao as _hf54_renderizar_importacao
+from site_alphafest.site_quote_origin import (
     PILOTOS as _PAGINAS_ORCAMENTO_SITE,
     SolicitacaoJaSalva, inserir_proposta_site, ler_origem, proposta_da_solicitacao,
     resumo_propostas_site,
@@ -30299,7 +30299,7 @@ if pagina_atual == "site":
                             height=32,
                         )
 
-                    from site_metrics_dashboard_ui import render_dashboard as _render_hf652433
+                    from site_alphafest.site_metrics_dashboard_ui import render_dashboard as _render_hf652433
                     _render_hf652433(st, pd, _m, _site_metrics_friendly_name)
                 except LookupError:
                     st.info("A estrutura de métricas ainda precisa ser criada uma única vez no Supabase. Use o arquivo SUPABASE_SITE_METRICS_HF52_1.sql incluído na atualização.")

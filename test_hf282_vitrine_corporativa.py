@@ -4,7 +4,7 @@ from __future__ import annotations
 import unittest
 from unittest.mock import patch
 
-from site_corporativo_service import _galeria_produtos_corporativos, corporate_page
+from site_alphafest.site_corporativo_service import _galeria_produtos_corporativos, corporate_page
 
 
 def item(nome, categoria, subcategoria=""):

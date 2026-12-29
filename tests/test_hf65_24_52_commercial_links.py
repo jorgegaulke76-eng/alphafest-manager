@@ -3,7 +3,7 @@ from urllib.parse import parse_qs, urlparse
 
 import pytest
 
-from site_metrics_dashboard_ui import campaign_link
+from site_alphafest.site_metrics_dashboard_ui import campaign_link
 
 
 def test_produto_gera_link_rastreavel():
@@ -37,7 +37,7 @@ def test_slug_ausente_rejeitado():
 
 def test_campanhas_contam_sessoes_e_cliques_sem_presumir_vendas():
     from datetime import datetime, timedelta, timezone
-    from site_metrics_service import _campaign_opportunities
+    from site_alphafest.site_metrics_service import _campaign_opportunities
 
     now = datetime(2026, 11, 20, 20, 0, tzinfo=timezone.utc)
 
@@ -80,7 +80,7 @@ def test_campanhas_contam_sessoes_e_cliques_sem_presumir_vendas():
 
 def test_campanha_identificada_apos_acesso_direto_conta_apenas_cliques_posteriores():
     from datetime import datetime, timedelta, timezone
-    from site_metrics_service import _campaign_opportunities
+    from site_alphafest.site_metrics_service import _campaign_opportunities
 
     now = datetime(2026, 11, 20, 15, 0, tzinfo=timezone.utc)
 
@@ -116,7 +116,7 @@ def test_campanha_identificada_apos_acesso_direto_conta_apenas_cliques_posterior
 
 
 def test_nome_real_do_catalogo_usa_slug_correto_com_acentos():
-    from site_vitrine_service import _slug
+    from site_alphafest.site_vitrine_service import _slug
 
     nome = "Bubble Personalizado com Confetes e Balões Metalizado"
     url = campaign_link("instagram", "stories", "natal-2026", "Produto específico", nome)
@@ -126,7 +126,7 @@ def test_nome_real_do_catalogo_usa_slug_correto_com_acentos():
 
 
 def test_geracao_da_vitrine_mantem_identificador_e_nao_publica_produto_desmarcado():
-    from site_vitrine_service import gerar_html_vitrine
+    from site_alphafest.site_vitrine_service import gerar_html_vitrine
 
     produtos = [
         {"Nome": "Bubble Personalizado com Confetes e Balões Metalizado",
@@ -147,7 +147,7 @@ def test_geracao_da_vitrine_mantem_identificador_e_nao_publica_produto_desmarcad
 
 
 def test_renomeacao_mantem_link_antigo_quando_nome_anterior_esta_nos_aliases():
-    from site_vitrine_service import gerar_html_vitrine
+    from site_alphafest.site_vitrine_service import gerar_html_vitrine
 
     produtos = [
         {"Nome": "Bubble Novo", "Aliases": ["Bubble Antigo", "Promo Compartilhada"],
@@ -175,7 +175,7 @@ def test_link_utm_antigo_eh_preservado_pelo_mesmo_slug_de_alias():
 
 
 def test_lista_publicada_filtra_slugs_invalidos_e_ambiguos():
-    from site_metrics_dashboard_ui import published_products_from_html
+    from site_alphafest.site_metrics_dashboard_ui import published_products_from_html
 
     public_html = """
     <article class="product-card product-card-compact" data-detail-name="Bubble &amp; Balões" data-product="bubble-baloes"></article>
@@ -191,7 +191,7 @@ def test_lista_publicada_filtra_slugs_invalidos_e_ambiguos():
 
 
 def test_lista_publicada_cacheada_nao_dispara_requisicoes_repetidas(monkeypatch):
-    import site_metrics_dashboard_ui as ui
+    import site_alphafest.site_metrics_dashboard_ui as ui
 
     calls = []
 
@@ -231,7 +231,7 @@ def test_campanha_utm_com_120_caracteres_permanece_valida():
 
 def test_ordem_de_chegada_assincrona_wa_so_aceita_utm_igual_e_dez_segundos():
     from datetime import datetime, timedelta, timezone
-    from site_metrics_service import _campaign_opportunities
+    from site_alphafest.site_metrics_service import _campaign_opportunities
 
     origin = datetime(2026, 11, 23, 12, 0, tzinfo=timezone.utc)
 
@@ -267,7 +267,7 @@ def test_ordem_de_chegada_assincrona_wa_so_aceita_utm_igual_e_dez_segundos():
 
 def test_campanha_apos_acesso_direto_proximo_nao_atribui_contato_direto():
     from datetime import datetime, timedelta, timezone
-    from site_metrics_service import _campaign_opportunities
+    from site_alphafest.site_metrics_service import _campaign_opportunities
 
     origin = datetime(2026, 11, 23, 12, 0, tzinfo=timezone.utc)
     rows = [
@@ -291,7 +291,7 @@ def test_campanha_apos_acesso_direto_proximo_nao_atribui_contato_direto():
 
 def test_campanha_sobrevive_sem_page_view_quando_produto_aberto_e_whatsapp_clicado():
     from datetime import datetime, timedelta, timezone
-    from site_metrics_service import _campaign_opportunities
+    from site_alphafest.site_metrics_service import _campaign_opportunities
 
     start = datetime(2026, 11, 23, 15, 0, tzinfo=timezone.utc)
 
@@ -330,7 +330,7 @@ def test_campanha_sobrevive_sem_page_view_quando_produto_aberto_e_whatsapp_clica
 
 def test_page_view_da_campanha_tem_prioridade_sobre_abertura_de_outro_produto_utm():
     from datetime import datetime, timedelta, timezone
-    from site_metrics_service import _campaign_opportunities
+    from site_alphafest.site_metrics_service import _campaign_opportunities
 
     start = datetime(2026, 11, 23, 16, 0, tzinfo=timezone.utc)
     rows = [

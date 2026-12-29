@@ -17,20 +17,20 @@ import re
 from typing import Any, Callable, Dict, Iterable, Optional
 from urllib.parse import quote
 
-from site_dicas_multicanal_service import inserir_chamada_dicas, dicas_publicadas
+from site_alphafest.site_dicas_multicanal_service import inserir_chamada_dicas, dicas_publicadas
 from site_alphafest.site_conteudo_util_service import inject_conteudo_util
 from site_alphafest.site_institucional_adsense_service import inserir_links_institucionais
-from site_posts_service import inject_home as inject_posts_home
-from site_carrinho_orcamento_service import inject_cart
-from site_vitrine_service import gerar_html_vitrine
-from site_corporativo_service import inject_corporate_home
-from site_criae_hf285_service import inject_criae_home
+from site_alphafest.site_posts_service import inject_home as inject_posts_home
+from site_alphafest.site_carrinho_orcamento_service import inject_cart
+from site_alphafest.site_vitrine_service import gerar_html_vitrine
+from site_alphafest.site_corporativo_service import inject_corporate_home
+from site_alphafest.site_criae_hf285_service import inject_criae_home
 from site_alphafest.site_entrega_rapida_service import inject_fast_delivery
 from site_alphafest.site_galeria_service import gerar_fragmento_galeria, selecionar_trabalhos_site
-from site_visual_hf48_service import aplicar_visual_hf48
-from site_metrics_service import inject_tracking
-from site_campaign_service import inject_campaign
-from site_home_content_service import (
+from site_alphafest.site_visual_hf48_service import aplicar_visual_hf48
+from site_alphafest.site_metrics_service import inject_tracking
+from site_alphafest.site_campaign_service import inject_campaign
+from site_alphafest.site_home_content_service import (
     normalize_home_content_config, banner_carousel_html, testimonials_html,
     client_showcase_html, HOME_CONTENT_CSS, HOME_CONTENT_JS,
 )
@@ -74,7 +74,7 @@ def _service_icon_src(filename: str) -> str:
     try:
         tipo = "category_icons" if str(filename).startswith("category:") else "service_icons"
         arquivo = str(filename).split(":", 1)[1] if tipo == "category_icons" else str(filename)
-        icon_path = Path(__file__).resolve().parent / "assets" / "site" / tipo / arquivo
+        icon_path = Path(__file__).resolve().parent.parent / "assets" / "site" / tipo / arquivo
         payload = base64.b64encode(icon_path.read_bytes()).decode("ascii")
         return f"data:image/webp;base64,{payload}"
     except Exception:

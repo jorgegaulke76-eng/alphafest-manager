@@ -20,7 +20,7 @@ CATALOGO = [
 BASE = '''
 from copy import deepcopy
 import streamlit as st
-from site_quote_import_ui import renderizar_importacao
+from site_alphafest.site_quote_import_ui import renderizar_importacao
 if "catalogo" not in st.session_state:
     st.session_state["catalogo"] = CATALOGO
     st.session_state["aberturas"] = []

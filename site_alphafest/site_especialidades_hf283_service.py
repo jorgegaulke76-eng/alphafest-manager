@@ -10,10 +10,10 @@ import json
 from typing import Any
 from urllib.parse import quote
 
-from site_corporativo_service import _foto_leve, _numero, _usar_cabecalho_rodape_da_home
-from site_grafica_hf278_service import _texto_simples
-from site_quote_forms import quote_form_script
-from site_vitrine_service import selecionar_produtos_vitrine, _slug
+from site_alphafest.site_corporativo_service import _foto_leve, _numero, _usar_cabecalho_rodape_da_home
+from site_alphafest.site_grafica_hf278_service import _texto_simples
+from site_alphafest.site_quote_forms import quote_form_script
+from site_alphafest.site_vitrine_service import selecionar_produtos_vitrine, _slug
 
 
 ESPECIALIDADES_HF283 = {

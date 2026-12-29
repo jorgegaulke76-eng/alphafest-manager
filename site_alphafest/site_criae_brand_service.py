@@ -9,7 +9,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from html import escape
 
-from site_criae_3d_icons import icone_3d
+from site_alphafest.site_criae_3d_icons import icone_3d
 
 
 @dataclass(frozen=True)

@@ -2,7 +2,7 @@
 from __future__ import annotations
 import html
 import json
-from site_vitrine_service import selecionar_produtos_vitrine
+from site_alphafest.site_vitrine_service import selecionar_produtos_vitrine
 
 STYLE = """
 .af-fast{background:#eff8ff;padding:38px 20px 45px;scroll-margin-top:135px}

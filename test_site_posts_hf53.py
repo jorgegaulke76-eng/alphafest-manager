@@ -8,7 +8,7 @@ import subprocess
 import unittest
 from unittest.mock import patch
 
-from site_posts_service import _commercial_today, archive_pages, inject_home, published
+from site_alphafest.site_posts_service import _commercial_today, archive_pages, inject_home, published
 
 
 def post(index, expiry="", status="publicado"):

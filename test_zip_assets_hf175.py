@@ -5,8 +5,8 @@ import unittest
 import zipfile
 from PIL import Image
 from zip_assets_hf175 import escrever_asset_zip_hf175
-from site_production_service import gerar_pacote_producao
-from site_cloudflare_publish_service import extrair_pacote_publico
+from site_alphafest.site_production_service import gerar_pacote_producao
+from site_alphafest.site_cloudflare_publish_service import extrair_pacote_publico
 
 class AssetsZIPHF175(unittest.TestCase):
     def test_metodos_e_bytes_preservados(self):

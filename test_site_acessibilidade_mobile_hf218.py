@@ -4,7 +4,7 @@ from html.parser import HTMLParser
 import re
 import unittest
 
-from site_vitrine_service import gerar_html_vitrine
+from site_alphafest.site_vitrine_service import gerar_html_vitrine
 
 
 class SemanticaBusca(HTMLParser):

@@ -4,8 +4,8 @@ import json
 import zipfile
 
 from site_alphafest.site_pwa_service import inject_pwa, pwa_assets
-from site_production_service import gerar_pacote_producao
-from site_cloudflare_publish_service import extrair_pacote_publico
+from site_alphafest.site_production_service import gerar_pacote_producao
+from site_alphafest.site_cloudflare_publish_service import extrair_pacote_publico
 
 HTML = '<!doctype html><html lang="pt-BR"><head><title>AlphaFest</title></head><body><h1>Bem-vindo</h1></body></html>'
 

@@ -21,7 +21,7 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from playwright.sync_api import sync_playwright, expect
-from site_completo_service import gerar_html_site_completo
+from site_alphafest.site_completo_service import gerar_html_site_completo
 
 OUT = Path("artifacts/hf59_visual").resolve()
 

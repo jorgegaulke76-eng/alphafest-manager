@@ -20,11 +20,11 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from scripts.hf59_visual_qa import escrever_site
-from site_cloudflare_publish_service import (
+from site_alphafest.site_cloudflare_publish_service import (
     extrair_pacote_publico,
     fingerprint_pacote,
 )
-from site_production_service import gerar_pacote_producao, preparar_html_producao
+from site_alphafest.site_production_service import gerar_pacote_producao, preparar_html_producao
 
 OUT = ROOT / "artifacts" / "hf59_visual"
 

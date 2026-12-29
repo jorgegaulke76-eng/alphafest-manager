@@ -6,7 +6,7 @@ import inspect
 import re
 import unittest
 
-from site_completo_service import (
+from site_alphafest.site_completo_service import (
     SERVICOS_PADRAO,
     _ATALHOS_SERVICOS_HF276,
     _bloco_servicos,

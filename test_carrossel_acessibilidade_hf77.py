@@ -8,7 +8,7 @@ from pathlib import Path
 class CarrosselHF77(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.codigo = Path("site_visual_hf48_service.py").read_text(encoding="utf-8")
+        cls.codigo = Path("site_alphafest/site_alphafest/site_visual_hf48_service.py").read_text(encoding="utf-8")
         ast.parse(cls.codigo)
 
     def test_esconde_slides_nao_visiveis_do_foco(self):

@@ -20,9 +20,9 @@ if str(ROOT) not in sys.path:
 
 def auditar(imagens: list[bytes]) -> dict:
     from PIL import Image
-    from site_completo_service import gerar_html_site_completo
-    from site_production_service import gerar_pacote_producao
-    from site_cloudflare_publish_service import extrair_pacote_publico
+    from site_alphafest.site_completo_service import gerar_html_site_completo
+    from site_alphafest.site_production_service import gerar_pacote_producao
+    from site_alphafest.site_cloudflare_publish_service import extrair_pacote_publico
 
     if len(imagens) != 4:
         raise ValueError("Informe exatamente quatro JPEGs.")

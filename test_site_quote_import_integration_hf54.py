@@ -18,7 +18,7 @@ from unittest.mock import Mock, patch
 import cloud_db
 import manager_workflow_hf53 as workflow
 from site_alphafest.site_quote_import_service import SOURCE_PREFIX
-from site_quote_origin import ler_origem, proposta_da_solicitacao
+from site_alphafest.site_quote_origin import ler_origem, proposta_da_solicitacao
 from relacionamentos_service import localizar_cliente_comercial, localizar_cliente_orcamento
 
 

@@ -14,7 +14,7 @@ import unicodedata
 from typing import Any, Callable, Dict, Iterable, List, Optional
 from urllib.parse import quote
 
-from site_manager_service import avaliar_produto_site
+from site_alphafest.site_manager_service import avaliar_produto_site
 from catalogo_orcamento_service import aliases_catalogo_atomicos
 from site_alphafest.site_texto_exibicao import nome_exibicao
 

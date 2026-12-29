@@ -12,9 +12,9 @@ import re
 from pathlib import Path
 from typing import Any, Dict, Iterable, List
 
-from site_vitrine_service import ImagemResolver, resumir_vitrine
+from site_alphafest.site_vitrine_service import ImagemResolver, resumir_vitrine
 from site_alphafest.site_galeria_service import resumir_galeria_site
-from site_home_content_service import normalize_home_content_config
+from site_alphafest.site_home_content_service import normalize_home_content_config
 
 
 ICONES_CATEGORIA = {
@@ -53,7 +53,7 @@ def _icone_categoria(nome: str) -> str:
 
 def _asset_data_uri(nome: str) -> str:
     """Carrega um mascote local otimizado e devolve data URI para a prévia auto-contida."""
-    caminho = Path(__file__).resolve().parent / "assets" / "mascotes" / nome
+    caminho = Path(__file__).resolve().parent.parent / "assets" / "mascotes" / nome
     try:
         dados = caminho.read_bytes()
     except OSError:

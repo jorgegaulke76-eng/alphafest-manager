@@ -4,8 +4,8 @@ import re
 import unittest
 from pathlib import Path
 
-from site_campaign_service import inject_campaign
-from site_mascotes_natal_hf80 import eh_natal_azul
+from site_alphafest.site_campaign_service import inject_campaign
+from site_alphafest.site_mascotes_natal_hf80 import eh_natal_azul
 
 HTML = '<!doctype html><html><head><title>AlphaFest</title></head><body><p>Produtos e preços</p></body></html>'
 ROOT = Path(__file__).resolve().parent

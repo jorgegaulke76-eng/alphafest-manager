@@ -11,10 +11,10 @@ import zipfile
 
 import pytest
 
-from site_cloudflare_publish_service import extrair_pacote_publico, fingerprint_pacote
-from site_metrics_service import inject_tracking
-import site_metrics_service as metrics
-from site_production_service import gerar_pacote_producao, preparar_html_producao
+from site_alphafest.site_cloudflare_publish_service import extrair_pacote_publico, fingerprint_pacote
+from site_alphafest.site_metrics_service import inject_tracking
+import site_alphafest.site_metrics_service as metrics
+from site_alphafest.site_production_service import gerar_pacote_producao, preparar_html_producao
 
 FAKE_SITE = (
     '<!doctype html><html lang="pt-BR"><head><title>AlphaFest</title></head><body>'

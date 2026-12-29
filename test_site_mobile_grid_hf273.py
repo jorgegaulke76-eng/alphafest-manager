@@ -7,8 +7,8 @@ Sem dados reais, uploads, rede ou alteração de preços.
 import unittest
 from copy import deepcopy
 
-from site_vitrine_service import gerar_html_vitrine
-from site_visual_hf48_service import aplicar_visual_hf48, _categorias_html
+from site_alphafest.site_vitrine_service import gerar_html_vitrine
+from site_alphafest.site_visual_hf48_service import aplicar_visual_hf48, _categorias_html
 
 
 class TestGradeCategoriasMobileHF273(unittest.TestCase):

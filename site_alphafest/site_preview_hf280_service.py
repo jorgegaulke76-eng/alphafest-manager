@@ -7,9 +7,9 @@ from __future__ import annotations
 
 from typing import Any, Callable
 
-from site_grafica_hf278_service import grafica_page
-from site_especialidades_hf283_service import ESPECIALIDADES_HF283, especialidade_page
-from site_criae_hf285_service import criae_page
+from site_alphafest.site_grafica_hf278_service import grafica_page
+from site_alphafest.site_especialidades_hf283_service import ESPECIALIDADES_HF283, especialidade_page
+from site_alphafest.site_criae_hf285_service import criae_page
 
 
 def gerar_preview_grafica_hf280(

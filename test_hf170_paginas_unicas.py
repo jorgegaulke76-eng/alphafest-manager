@@ -5,7 +5,7 @@ import zipfile
 from unittest.mock import patch
 from xml.etree import ElementTree
 
-from site_production_service import gerar_pacote_producao
+from site_alphafest.site_production_service import gerar_pacote_producao
 
 
 HTML = '<!doctype html><html lang="pt-BR"><head><title>AlphaFest</title></head><body><h1>Teste</h1></body></html>'

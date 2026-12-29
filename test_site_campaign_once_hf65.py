@@ -7,7 +7,7 @@ import json
 import re
 import unittest
 
-from site_campaign_service import inject_campaign
+from site_alphafest.site_campaign_service import inject_campaign
 
 HTML = '<!doctype html><html><head><title>AlphaFest</title></head><body><p>Home</p></body></html>'
 EMPRESA = {"whatsapp_catalogo": "11972949533"}

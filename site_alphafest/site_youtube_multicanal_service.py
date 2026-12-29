@@ -15,7 +15,7 @@ from typing import Any, Dict
 
 import requests
 
-from site_dicas_multicanal_service import youtube_export_text, CANAL_YOUTUBE_OFICIAL
+from site_alphafest.site_dicas_multicanal_service import youtube_export_text, CANAL_YOUTUBE_OFICIAL
 
 YOUTUBE_UPLOAD_SCOPE = "https://www.googleapis.com/auth/youtube.upload"
 

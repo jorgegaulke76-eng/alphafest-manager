@@ -5,9 +5,9 @@ import re
 import unittest
 from unittest.mock import patch
 
-from site_grafica_hf278_service import grafica_page, _galeria_grafica_hf278, URL_GRAFICA_HF278
-from site_production_service import gerar_pacote_producao
-from site_cloudflare_publish_service import extrair_pacote_publico, criar_manifesto
+from site_alphafest.site_grafica_hf278_service import grafica_page, _galeria_grafica_hf278, URL_GRAFICA_HF278
+from site_alphafest.site_production_service import gerar_pacote_producao
+from site_alphafest.site_cloudflare_publish_service import extrair_pacote_publico, criar_manifesto
 
 
 class TestGraficaRapidaHF278(unittest.TestCase):

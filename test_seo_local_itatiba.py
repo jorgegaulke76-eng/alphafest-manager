@@ -3,7 +3,7 @@ import json
 import re
 import unittest
 
-from site_production_service import preparar_html_producao
+from site_alphafest.site_production_service import preparar_html_producao
 
 
 class SEOLocalItatibaTests(unittest.TestCase):

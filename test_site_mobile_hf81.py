@@ -5,8 +5,8 @@ import io
 import re
 import unittest
 from PIL import Image
-from site_mobile_imagens_hf81 import otimizar_imagens_mobile_hf81
-from site_campaign_service import inject_campaign
+from site_alphafest.site_mobile_imagens_hf81 import otimizar_imagens_mobile_hf81
+from site_alphafest.site_campaign_service import inject_campaign
 
 URL = "https://exemplo.supabase.co/storage/v1/object/public/catalogo/banner.png"
 

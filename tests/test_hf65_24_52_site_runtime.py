@@ -30,7 +30,7 @@ def _run_node(js: str, source: str) -> None:
 
 
 def _vitrine_script() -> str:
-    tree = ast.parse((ROOT / "site_vitrine_service.py").read_text(encoding="utf-8"))
+    tree = ast.parse((ROOT / "site_alphafest/site_alphafest/site_vitrine_service.py").read_text(encoding="utf-8"))
     for node in ast.walk(tree):
         if isinstance(node, ast.Assign) and any(
             isinstance(t, ast.Name) and t.id == "product_detail_script" for t in node.targets
@@ -84,7 +84,7 @@ if(invalid['product-detail-modal'].hidden!==true) throw Error('Slug invalido abr
 
 
 def test_utm_persiste_em_sessao_e_clique_whatsapp_nao_duplica(monkeypatch):
-    import site_metrics_service as metrics
+    import site_alphafest.site_metrics_service as metrics
 
     monkeypatch.setattr(metrics, "tracking_available", lambda: True)
     monkeypatch.setattr(

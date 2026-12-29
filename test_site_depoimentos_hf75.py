@@ -1,7 +1,7 @@
 """HF75: cards de depoimentos em linhas e colunas responsivas."""
 import re
 import unittest
-from site_home_content_service import HOME_CONTENT_CSS, testimonials_html
+from site_alphafest.site_home_content_service import HOME_CONTENT_CSS, testimonials_html
 
 
 class TestDepoimentosGradeHF75(unittest.TestCase):

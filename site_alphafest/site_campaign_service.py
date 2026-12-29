@@ -15,9 +15,9 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Any, Dict
 from urllib.parse import quote
-from site_mascotes_natal_hf80 import eh_natal_azul
+from site_alphafest.site_mascotes_natal_hf80 import eh_natal_azul
 
-_BASE = Path(__file__).resolve().parent
+_BASE = Path(__file__).resolve().parent.parent
 _DEFAULT_ART = _BASE / "assets" / "campaigns" / "dia_cliente_2026.webp"
 _THU_ASSET = _BASE / "assets" / "mascotes" / "thu_joinha.png"
 _FOX_ASSET = _BASE / "assets" / "mascotes" / "fox_galeria.webp"

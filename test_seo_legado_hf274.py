@@ -6,9 +6,9 @@ import re
 import unittest
 import zipfile
 
-from site_cloudflare_publish_service import extrair_pacote_publico
-from site_dicas_multicanal_service import paginas_dicas
-from site_redirects_hf274 import (
+from site_alphafest.site_cloudflare_publish_service import extrair_pacote_publico
+from site_alphafest.site_dicas_multicanal_service import paginas_dicas
+from site_alphafest.site_redirects_hf274 import (
     REGRAS_LEGADAS_HF274,
     conteudo_redirecionamentos_hf274,
     gravar_redirecionamentos_hf274,

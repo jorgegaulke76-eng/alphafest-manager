@@ -7,13 +7,13 @@ from pathlib import Path
 import unittest
 import zipfile
 
-from site_criae_hf285_service import criae_page, inject_criae_home
-from site_criae_publish_gate_hf288 import (
+from site_alphafest.site_criae_hf285_service import criae_page, inject_criae_home
+from site_alphafest.site_criae_publish_gate_hf288 import (
     PAGINAS_OBRIGATORIAS_HF288,
     validar_pacote_criae_hf288,
 )
-from site_preview_hf280_service import gerar_preview_criae_hf288
-from site_production_service import gerar_pacote_producao
+from site_alphafest.site_preview_hf280_service import gerar_preview_criae_hf288
+from site_alphafest.site_production_service import gerar_pacote_producao
 
 
 HOME_MINIMA = (

@@ -6,7 +6,7 @@ import subprocess
 import unittest
 from urllib.parse import parse_qs, urlsplit
 
-from site_carrinho_orcamento_service import inject_cart
+from site_alphafest.site_carrinho_orcamento_service import inject_cart
 
 
 _CART_RUNNER = r'''

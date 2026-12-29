@@ -1,8 +1,8 @@
 from datetime import date
 from io import BytesIO
 from zipfile import ZipFile
-from site_posts_service import normalize,published,inject_home,archive_pages
-from site_production_service import gerar_pacote_producao
+from site_alphafest.site_posts_service import normalize,published,inject_home,archive_pages
+from site_alphafest.site_production_service import gerar_pacote_producao
 
 
 def post(i,status='publicado',expiry=''):

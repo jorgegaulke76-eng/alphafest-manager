@@ -8,11 +8,11 @@ import unittest
 from unittest.mock import patch
 from zipfile import ZipFile
 
-from site_quote_origin import PILOTOS, CANAIS, ler_origem, resumo_propostas_site
+from site_alphafest.site_quote_origin import PILOTOS, CANAIS, ler_origem, resumo_propostas_site
 from site_alphafest.site_quote_import_service import SITE_END, analisar_mensagem, preparar_rascunho
-from site_production_service import gerar_pacote_producao
-from site_cloudflare_publish_service import extrair_pacote_publico
-import site_metrics_service as metrics
+from site_alphafest.site_production_service import gerar_pacote_producao
+from site_alphafest.site_cloudflare_publish_service import extrair_pacote_publico
+import site_alphafest.site_metrics_service as metrics
 
 
 SITES = {
@@ -104,7 +104,7 @@ class QuoteSourcesHF284(unittest.TestCase):
         self.assertEqual(len(pilot), 5)
 
     def test_links_de_campanha_permitidos_no_manager(self):
-        ui = (Path(__file__).resolve().parent / "site_metrics_dashboard_ui.py").read_text(encoding="utf-8")
+        ui = (Path(__file__).resolve().parent / "site_alphafest/site_alphafest/site_metrics_dashboard_ui.py").read_text(encoding="utf-8")
         for slug, label in SITES.items():
             self.assertIn("'" + label + "':'https://alphafest.com.br/" + slug + "/'", ui)
         self.assertIn("'Gráfica rápida':'https://alphafest.com.br/grafica-rapida/'", ui)

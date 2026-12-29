@@ -5,7 +5,7 @@ import json
 import re
 from pathlib import Path
 from playwright.sync_api import sync_playwright
-from site_criae_hf285_service import criae_page, inject_criae_home
+from site_alphafest.site_criae_hf285_service import criae_page, inject_criae_home
 
 OUT = Path("hf286-design-reference")
 OUT.mkdir(exist_ok=True)

@@ -5,7 +5,7 @@ from uuid import uuid4
 from collections import defaultdict
 from hashlib import sha256
 import streamlit as st
-from site_posts_service import CATEGORIES, normalize
+from site_alphafest.site_posts_service import CATEGORIES, normalize
 from site_alphafest.site_dicas_media_hf6524 import preparar_arte
 
 

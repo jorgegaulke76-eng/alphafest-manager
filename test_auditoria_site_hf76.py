@@ -5,8 +5,8 @@ import io
 import json
 import unittest
 import zipfile
-from site_production_service import gerar_pacote_producao
-from site_cloudflare_publish_service import extrair_pacote_publico
+from site_alphafest.site_production_service import gerar_pacote_producao
+from site_alphafest.site_cloudflare_publish_service import extrair_pacote_publico
 
 IMAGEM = b"imagem-de-teste-nao-real"
 DATA = "data:image/png;base64," + base64.b64encode(IMAGEM).decode("ascii")

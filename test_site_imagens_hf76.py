@@ -5,9 +5,9 @@ import re
 import unittest
 import zipfile
 
-from site_imagens_hf76 import extrair_imagens_inline_hf76
-from site_cloudflare_publish_service import extrair_pacote_publico
-from site_production_service import gerar_pacote_producao
+from site_alphafest.site_imagens_hf76 import extrair_imagens_inline_hf76
+from site_alphafest.site_cloudflare_publish_service import extrair_pacote_publico
+from site_alphafest.site_production_service import gerar_pacote_producao
 
 
 PNG = b"\\x89PNG\\r\\n\\x1a\\n" + b"imagem-ficticia-de-teste"

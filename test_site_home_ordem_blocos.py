@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import unittest
 
-from site_completo_service import _ORDEM_BLOCOS_HOME, gerar_html_site_completo
+from site_alphafest.site_completo_service import _ORDEM_BLOCOS_HOME, gerar_html_site_completo
 
 
 def _render_home():

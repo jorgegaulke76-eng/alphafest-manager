@@ -9,7 +9,7 @@ from __future__ import annotations
 from copy import deepcopy
 
 from site_alphafest.site_quote_import_service import analisar_mensagem, assinatura_catalogo, preparar_rascunho
-from site_quote_origin import CANAIS, PILOTOS
+from site_alphafest.site_quote_origin import CANAIS, PILOTOS
 
 
 def _desmarcar_conferencia(estado, chave):

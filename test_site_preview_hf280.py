@@ -2,7 +2,7 @@
 import unittest
 from unittest.mock import patch
 
-from site_preview_hf280_service import gerar_preview_grafica_hf280, gerar_preview_especialidade_hf283
+from site_alphafest.site_preview_hf280_service import gerar_preview_grafica_hf280, gerar_preview_especialidade_hf283
 
 
 class TestPreviewGraficaHF280(unittest.TestCase):

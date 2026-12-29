@@ -5,9 +5,9 @@ import re
 import unittest
 from pathlib import Path
 
-from site_criae_brand_service import CRIAE_BRAND, HISTORIA, criae_historia_html
-from site_criae_hf285_service import criae_page, _imagem_oficial
-from site_criae_3d_icons import icone_3d
+from site_alphafest.site_criae_brand_service import CRIAE_BRAND, HISTORIA, criae_historia_html
+from site_alphafest.site_criae_hf285_service import criae_page, _imagem_oficial
+from site_alphafest.site_criae_3d_icons import icone_3d
 
 
 class CriaeStoryHF287(unittest.TestCase):
@@ -39,7 +39,7 @@ class CriaeStoryHF287(unittest.TestCase):
         self.assertNotIn("scaleX(-1)", self.page)
 
     def test_catalogo_sete_paineis_paisagem_sem_deformar_arte(self):
-        from site_criae_catalogo_paisagem import _recorte
+        from site_alphafest.site_criae_catalogo_paisagem import _recorte
         chaves = ("capa", "produtos-1", "produtos-2", "como-funciona",
                   "click-conecta", "pacotes", "contato")
         self.assertEqual(self.page.count('class="ac-catalogo-fig ac-art-paisagem"'), 7)

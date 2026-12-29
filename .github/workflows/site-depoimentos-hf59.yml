@@ -22,7 +22,7 @@ jobs:
           python-version: '3.11'
       - name: Verificar Python e 7 cenarios de depoimentos
         run: |
-          python -m py_compile site_home_content_service.py test_site_depoimentos_hf59.py
+          python -m py_compile site_alphafest/site_alphafest/site_home_content_service.py test_site_depoimentos_hf59.py
           python -m unittest -v test_site_depoimentos_hf59
       - name: Verificar sintaxe JavaScript da galeria
         run: |

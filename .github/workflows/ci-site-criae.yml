@@ -3,7 +3,7 @@ name: CI - Site Criae no navegador (consolidado)
 on:
   pull_request:
     branches: [main]
-    paths: ['site_criae*.py', 'scripts/hf285_*.py', 'scripts/hf286_*.py', 'test_site_criae*.py', '.github/workflows/ci-site-criae.yml']
+    paths: ['site_alphafest/site_criae*.py', 'scripts/hf285_*.py', 'scripts/hf286_*.py', 'test_site_criae*.py', '.github/workflows/ci-site-criae.yml']
   workflow_dispatch:
 permissions:
   contents: read

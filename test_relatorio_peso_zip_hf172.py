@@ -5,7 +5,7 @@ import unittest
 import zipfile
 
 from relatorio_peso_zip_hf172 import relatorio_peso_zip_hf172
-from site_production_service import gerar_pacote_producao
+from site_alphafest.site_production_service import gerar_pacote_producao
 
 
 class PacotePesoHF172(unittest.TestCase):

@@ -4,8 +4,8 @@ import unittest
 import zipfile
 
 from peso_publicavel_hf174 import avaliar_peso_publicavel_hf174
-from site_production_service import gerar_pacote_producao
-from site_cloudflare_publish_service import CloudflarePublishError
+from site_alphafest.site_production_service import gerar_pacote_producao
+from site_alphafest.site_cloudflare_publish_service import CloudflarePublishError
 
 
 def zip_teste(itens):

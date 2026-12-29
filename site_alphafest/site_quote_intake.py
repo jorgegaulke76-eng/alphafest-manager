@@ -4,7 +4,7 @@ from __future__ import annotations
 import json
 import re
 
-from site_metrics_service import public_config
+from site_alphafest.site_metrics_service import public_config
 
 
 _SCRIPT = r'''

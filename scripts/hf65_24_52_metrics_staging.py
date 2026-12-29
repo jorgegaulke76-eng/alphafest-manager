@@ -25,7 +25,7 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-import site_metrics_service as metrics
+import site_alphafest.site_metrics_service as metrics
 from hf65_24_52_browser_preview import (
     OUT, PRODUCT_NAME, PRODUCT_SLUG, build_public_preview,
 )

@@ -4,7 +4,7 @@ import unittest
 import warnings
 import zipfile
 
-from site_cloudflare_publish_service import (
+from site_alphafest.site_cloudflare_publish_service import (
     CloudflarePublishError, extrair_pacote_publico
 )
 

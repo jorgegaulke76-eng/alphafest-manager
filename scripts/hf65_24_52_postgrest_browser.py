@@ -25,8 +25,8 @@ OUTPUT = ROOT / "hf52-postgrest-output"
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-import site_metrics_service as metrics
-from site_carrinho_orcamento_service import inject_cart
+import site_alphafest.site_metrics_service as metrics
+from site_alphafest.site_carrinho_orcamento_service import inject_cart
 
 PGRST = "http://127.0.0.1:3000/site_metrics_events"
 NAME = "Bubble Personalizado de Teste"

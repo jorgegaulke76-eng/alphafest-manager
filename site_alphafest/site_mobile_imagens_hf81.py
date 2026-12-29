@@ -14,7 +14,7 @@ import re
 from typing import Any
 from urllib.parse import urlsplit
 
-from site_imagens_remotas_hf79 import _baixar, _permitida
+from site_alphafest.site_imagens_remotas_hf79 import _baixar, _permitida
 
 IMG = re.compile(r"<img\b[^>]*>", re.I | re.S)
 SRC = re.compile(r"""\bsrc\s*=\s*(["'])(.*?)\1""", re.I | re.S)

@@ -2,7 +2,7 @@
 import re
 import unittest
 
-from site_corporativo_service import corporate_page, inject_corporate_home
+from site_alphafest.site_corporativo_service import corporate_page, inject_corporate_home
 
 
 class SEOBrindesItatibaHF275(unittest.TestCase):
