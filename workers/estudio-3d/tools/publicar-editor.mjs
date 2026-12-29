@@ -2,10 +2,20 @@
 // Publicação controlada do Worker alphafest-estudio-3d (Estúdio 3D).
 //
 // O bundle do editor vive nos assets do Worker (binding ASSETS) e NÃO está
-// no repositório. Por isso este script NÃO usa wrangler deploy: ele baixa o
-// script atual pela API da Cloudflare, preserva todos os módulos e os
-// metadados/bindings existentes, troca só main.js (fonte: editor.mjs do
-// repo) e ejetor.mjs, adiciona novos.mjs, e faz PUT de volta.
+// no repositório. Por isso este script NÃO usa wrangler deploy: ele baixa
+// os módulos atuais pela API da Cloudflare, preserva todos eles, troca só
+// main.js (fonte: editor.mjs do repo) e ejetor.mjs, adiciona novos.mjs, e
+// faz PUT de volta com os metadados montados a partir das configurações
+// atuais do Worker.
+//
+// Correção HF326: o GET /workers/scripts/{nome} devolve SÓ os módulos
+// (multipart sem parte "metadata") — a primeira versão deste script
+// esperava metadados nesse download e parou sem publicar. A configuração
+// (bindings, compatibility_date/flags, observability etc.) vem de
+// GET /workers/scripts/{nome}/settings. Os assets não aparecem em
+// settings: são preservados com "keep_assets": true no metadata do PUT
+// (herda o bundle e o assets.config da versão mais recente), junto do
+// binding {type: "assets", name: "ASSETS"}.
 //
 // Uso: CLOUDFLARE_API_TOKEN=... node workers/estudio-3d/tools/publicar-editor.mjs
 // (rodado pelo workflow .github/workflows/deploy-estudio.yml, manual)
@@ -20,12 +30,19 @@ const ACCOUNT_ID = '8370522ee6f40b6b869ea33e09b85502'; // ID público da conta
 const SCRIPT_NAME = 'alphafest-estudio-3d';
 const MARCADOR = '20261228novos-geradores';
 const API = `https://api.cloudflare.com/client/v4/accounts/${ACCOUNT_ID}/workers/scripts/${SCRIPT_NAME}`;
+const BINDINGS_OBRIGATORIOS = {
+  ASSETS: 'assets',
+  MAIN_SITE: 'service',
+  STUDIO_DB: 'd1',
+  STUDIO_MAIL: 'send_email',
+};
 
 const token = process.env.CLOUDFLARE_API_TOKEN;
 if (!token) {
   console.error('ERRO: CLOUDFLARE_API_TOKEN não está no ambiente. Nada foi publicado.');
   process.exit(1);
 }
+const cabecalhos = {Authorization: `Bearer ${token}`};
 
 const aqui = dirname(fileURLToPath(import.meta.url)); // workers/estudio-3d/tools
 const raizEstudio = join(aqui, '..'); // workers/estudio-3d
@@ -53,8 +70,8 @@ if (!ejetorNovo.includes("from './novos.mjs'")) {
   process.exit(1);
 }
 
-// --- Baixa o script atual (multipart: metadata + módulos) ---
-const respGet = await fetch(API, {headers: {Authorization: `Bearer ${token}`}});
+// --- Baixa os módulos atuais (multipart só com módulos, sem metadata) ---
+const respGet = await fetch(API, {headers: cabecalhos});
 if (!respGet.ok) {
   console.error(`ERRO: download do script atual falhou (HTTP ${respGet.status}). Nada foi publicado.`);
   process.exit(1);
@@ -98,19 +115,8 @@ function parseMultipart(buffer, boundary) {
 }
 
 const partes = parseMultipart(corpo, boundary);
-const parteMetadata = partes.find(p => p.nome === 'metadata');
-if (!parteMetadata) {
-  console.error('ERRO: metadados não vieram no download. Nada foi publicado.');
-  process.exit(1);
-}
-let metadata;
-try {
-  metadata = JSON.parse(parteMetadata.dados.toString('utf8'));
-} catch {
-  console.error('ERRO: metadados ilegíveis (JSON inválido). Nada foi publicado.');
-  process.exit(1);
-}
-
+// O download traz só módulos; se um dia vier uma parte "metadata", ela é
+// ignorada — a fonte da configuração é o /settings, logo abaixo.
 const modulosAtuais = new Map(
   partes.filter(p => p.nome !== 'metadata').map(p => [p.nome, p])
 );
@@ -123,23 +129,125 @@ for (const esperado of ['main.js', 'ejetor.mjs']) {
   }
 }
 
-const bindings = metadata.bindings;
-if (!Array.isArray(bindings) || bindings.length === 0) {
-  console.error('ERRO: bindings não vieram nos metadados. Nada foi publicado.');
+// --- Busca a configuração atual (bindings, compatibility, etc.) ---
+const respSettings = await fetch(`${API}/settings`, {headers: cabecalhos});
+if (!respSettings.ok) {
+  console.error(`ERRO: leitura das configurações falhou (HTTP ${respSettings.status}). Nada foi publicado.`);
   process.exit(1);
 }
-const nomesBindings = bindings.map(b => b.name);
-for (const esperado of ['ASSETS', 'MAIN_SITE', 'STUDIO_DB', 'STUDIO_MAIL']) {
-  if (!nomesBindings.includes(esperado)) {
-    console.error(`ERRO: binding esperado '${esperado}' ausente nos metadados ` +
-      `(vieram: ${nomesBindings.join(', ')}). Nada foi publicado.`);
+let settings;
+try {
+  const json = await respSettings.json();
+  settings = json?.result;
+} catch {
+  settings = null;
+}
+if (!settings || typeof settings !== 'object') {
+  console.error('ERRO: configurações ilegíveis (sem "result"). Nada foi publicado.');
+  process.exit(1);
+}
+
+const bindingsAtuais = settings.bindings;
+if (!Array.isArray(bindingsAtuais) || bindingsAtuais.length === 0) {
+  console.error('ERRO: bindings não vieram nas configurações. Nada foi publicado.');
+  process.exit(1);
+}
+for (const [nome, tipo] of Object.entries(BINDINGS_OBRIGATORIOS)) {
+  const achado = bindingsAtuais.find(b => b.name === nome);
+  if (!achado) {
+    console.error(`ERRO: binding esperado '${nome}' ausente nas configurações ` +
+      `(vieram: ${bindingsAtuais.map(b => b.name).join(', ')}). Nada foi publicado.`);
+    process.exit(1);
+  }
+  if (achado.type !== tipo) {
+    console.error(`ERRO: binding '${nome}' veio com tipo '${achado.type}', ` +
+      `esperado '${tipo}'. Nada foi publicado.`);
     process.exit(1);
   }
 }
 
+// Prepara os bindings para o PUT, a partir dos atuais:
+// - secret_text/secret_key: settings não devolve o valor; reenviar sem
+//   valor poderia apagar o segredo. Vira binding "inherit" (copia da
+//   versão mais recente, version_id "latest").
+// - d1: settings traz database_id (e o "id" depreciado); mantém só
+//   database_id, que é o campo atual aceito no upload.
+// - demais tipos (assets, service, send_email, plain_text etc.) vão
+//   como vieram, removendo valores nulos.
+function limparNulos(obj) {
+  const saida = {};
+  for (const [chave, valor] of Object.entries(obj)) {
+    if (valor === null || valor === undefined) continue;
+    saida[chave] = (valor && typeof valor === 'object' && !Array.isArray(valor))
+      ? limparNulos(valor)
+      : valor;
+  }
+  return saida;
+}
+
+const bindingsPut = bindingsAtuais.map(b => {
+  if (b.type === 'secret_text' || b.type === 'secret_key') {
+    return {type: 'inherit', name: b.name, version_id: 'latest'};
+  }
+  const copia = limparNulos({...b});
+  if (copia.type === 'd1') {
+    if (copia.database_id) delete copia.id;
+    else if (copia.id) { copia.database_id = copia.id; delete copia.id; }
+  }
+  return copia;
+});
+
+// --- Monta o metadata do PUT a partir das configurações ---
+// Campos aceitos no metadata do PUT multipart (documentação Cloudflare
+// "Multipart upload metadata"): main_module, assets/keep_assets,
+// bindings, keep_bindings, placement, compatibility_date/flags,
+// migrations, logpush, tail_consumers, tags, annotations. Também são
+// aceitos observability e limits (mesmos campos que o Wrangler envia).
+// Ficam de fora, por serem só de leitura ou não aceitos no PUT:
+// annotations antigas (workers/triggered_by é do servidor; a mensagem
+// nova vai abaixo), cache_options, exports_reconciliation e usage_model.
+const metadataPut = {
+  main_module: 'main.js',
+  // Herda o bundle de assets (onde vive o editor) e o assets.config da
+  // versão mais recente, sem precisar reenviar arquivos.
+  keep_assets: true,
+  bindings: bindingsPut,
+  annotations: {
+    'workers/message': 'AlphaFest | Estudio 3D - 6 ferramentas novas',
+  },
+};
+
+if (settings.compatibility_date) {
+  // settings pode devolver ISO completo ("2026-01-01T00:00:00Z"); o PUT
+  // espera só a data ("2026-01-01").
+  metadataPut.compatibility_date = String(settings.compatibility_date).slice(0, 10);
+}
+if (Array.isArray(settings.compatibility_flags) && settings.compatibility_flags.length) {
+  metadataPut.compatibility_flags = settings.compatibility_flags;
+}
+if (settings.placement && Object.keys(settings.placement).length) {
+  metadataPut.placement = limparNulos(settings.placement);
+}
+if (typeof settings.logpush === 'boolean') {
+  metadataPut.logpush = settings.logpush;
+}
+if (Array.isArray(settings.tail_consumers) && settings.tail_consumers.length) {
+  metadataPut.tail_consumers = settings.tail_consumers;
+}
+if (Array.isArray(settings.tags) && settings.tags.length) {
+  metadataPut.tags = settings.tags;
+}
+if (settings.observability && typeof settings.observability === 'object') {
+  metadataPut.observability = limparNulos(settings.observability);
+}
+if (settings.limits && Object.keys(settings.limits).length) {
+  metadataPut.limits = limparNulos(settings.limits);
+}
+
 console.log(`Módulos antes (${modulosAtuais.size}): ${[...modulosAtuais.keys()].join(', ')}`);
-console.log(`Bindings preservados: ${nomesBindings.join(', ')}`);
-console.log(`compatibility_date atual: ${metadata.compatibility_date || '(não informada)'}`);
+console.log(`Bindings preservados: ${bindingsAtuais.map(b => `${b.name} (${b.type})`).join(', ')}`);
+console.log(`compatibility_date atual: ${metadataPut.compatibility_date || '(não informada)'}`);
+console.log('Assets: keep_assets=true (bundle e config herdados da versão atual)');
 
 // --- Monta o novo conjunto de módulos ---
 const modulosNovos = new Map(modulosAtuais);
@@ -154,15 +262,6 @@ trocar('novos.mjs', novosNovo);
 
 console.log(`Módulos depois (${modulosNovos.size}): ${[...modulosNovos.keys()].join(', ')}`);
 
-// Metadados de volta: preserva tudo que veio (bindings, assets, flags,
-// observability...), removendo só campos de leitura que a API não aceita
-// no PUT, e garantindo o módulo principal.
-const metadataPut = {...metadata};
-for (const campo of ['id', 'etag', 'created_on', 'modified_on', 'deployment_id', 'script_name']) {
-  delete metadataPut[campo];
-}
-metadataPut.main_module = 'main.js';
-
 // --- PUT multipart ---
 const form = new FormData();
 form.append('metadata', new Blob([JSON.stringify(metadataPut)], {type: 'application/json'}));
@@ -172,7 +271,7 @@ for (const modulo of modulosNovos.values()) {
 
 const respPut = await fetch(API, {
   method: 'PUT',
-  headers: {Authorization: `Bearer ${token}`},
+  headers: cabecalhos,
   body: form,
 });
 const textoPut = await respPut.text();
@@ -188,4 +287,21 @@ try { resultado = JSON.parse(textoPut); } catch { /* mantém vazio */ }
 console.log('Publicado com sucesso.');
 if (resultado?.result?.id) console.log(`Worker: ${resultado.result.id}`);
 if (resultado?.result?.modified_on) console.log(`modified_on: ${resultado.result.modified_on}`);
+
+// Conferência pós-publicação: os 4 bindings continuam lá?
+try {
+  const respConfere = await fetch(`${API}/settings`, {headers: cabecalhos});
+  const jsonConfere = await respConfere.json();
+  const nomesDepois = (jsonConfere?.result?.bindings || []).map(b => b.name);
+  const faltando = Object.keys(BINDINGS_OBRIGATORIOS).filter(n => !nomesDepois.includes(n));
+  if (faltando.length) {
+    console.error(`ATENÇÃO: depois de publicar, faltam os bindings ${faltando.join(', ')}. ` +
+      'Reverta em Cloudflare → Workers → alphafest-estudio-3d → Deployments → Rollback.');
+    process.exit(1);
+  }
+  console.log(`Conferência pós-publicação OK: bindings ${nomesDepois.join(', ')}`);
+} catch {
+  console.log('Não consegui conferir os bindings depois de publicar; confira no painel.');
+}
+
 console.log('Confira o Estúdio em https://alphafest.com.br/estudio-3d/ e teste as ferramentas novas.');
