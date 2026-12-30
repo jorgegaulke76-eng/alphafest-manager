@@ -12,6 +12,7 @@ import io
 import json
 import os
 import re
+import time
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -238,6 +239,24 @@ def load_document(document_key: str, local_path: str, default: Any) -> Any:
         return _read_local(local_path, default)
 
 
+
+def _timeout_para_documento(value: Any) -> float:
+    """Timeout proporcional ao tamanho do documento gravado/lido.
+
+    Documentos editoriais (ex.: site_posts_comerciais_db) guardam as artes em
+    base64 dentro do próprio JSON: cada arte comprimida tem até ~320 KB
+    (~427 KB em base64) e a gravação CAS lê e regrava o documento inteiro.
+    Com o timeout fixo de 10 s, um documento com várias artes estourava
+    ReadTimeout no Supabase mesmo com a rede saudável. Documentos pequenos
+    mantêm os 10 s; os grandes ganham folga até 60 s.
+    """
+    try:
+        tamanho = len(json.dumps(value, ensure_ascii=False).encode("utf-8"))
+    except (TypeError, ValueError):
+        return TIMEOUT
+    return min(60, TIMEOUT + max(0, tamanho - 300_000) / 150_000)
+
+
 def save_document(document_key: str, value: Any, local_path: str) -> bool:
     """Persiste com confirmação online antes de atualizar a contingência local.
 
@@ -264,17 +283,22 @@ def save_document(document_key: str, value: Any, local_path: str) -> bool:
         "value": value,
         "updated_at": datetime.now(timezone.utc).isoformat(),
     }
-    try:
-        response = _SESSION.post(
-            f"{url}/rest/v1/app_data",
-            headers=_headers({"Prefer": "resolution=merge-duplicates,return=minimal"}),
-            params={"on_conflict": "key"},
-            json=payload,
-            timeout=TIMEOUT,
-        )
-        response.raise_for_status()
-    except requests.RequestException:
-        return False
+    # Upsert idempotente: repetir após timeout é seguro (mesma chave/valor).
+    for tentativa in range(2):
+        try:
+            response = _SESSION.post(
+                f"{url}/rest/v1/app_data",
+                headers=_headers({"Prefer": "resolution=merge-duplicates,return=minimal"}),
+                params={"on_conflict": "key"},
+                json=payload,
+                timeout=_timeout_para_documento(value),
+            )
+            response.raise_for_status()
+            break
+        except requests.RequestException:
+            if tentativa:
+                return False
+            time.sleep(1)
 
     try:
         _write_local(local_path, value)
@@ -337,7 +361,7 @@ def _safe_http_failure(exc: Exception) -> str:
     return f"erro:{type(exc).__name__}"
 
 
-def save_document_cas(document_key: str, expected_value: Any, value: Any, local_path: str | None, retries: int = 2):
+def save_document_cas(document_key: str, expected_value: Any, value: Any, local_path: str | None, retries: int = 3):
     """Grava um documento somente se ele ainda for a versão que a sessão leu.
 
     HF19 — proteção genérica contra sobrescrita silenciosa. A sessão entrega em
@@ -355,13 +379,14 @@ def save_document_cas(document_key: str, expected_value: Any, value: Any, local_
 
     url, _ = _config()
     ultimo_erro = "conflito"
-    for _ in range(max(1, int(retries or 1))):
+    timeout_doc = _timeout_para_documento(value)
+    for tentativa in range(max(1, int(retries or 1))):
         try:
             leitura = _SESSION.get(
                 f"{url}/rest/v1/app_data",
                 headers=_headers(),
                 params={"select": "value,updated_at", "key": f"eq.{document_key}", "limit": "1"},
-                timeout=TIMEOUT,
+                timeout=timeout_doc,
             )
             leitura.raise_for_status()
             rows = leitura.json()
@@ -373,7 +398,7 @@ def save_document_cas(document_key: str, expected_value: Any, value: Any, local_
                     headers=_headers({"Prefer": "resolution=ignore-duplicates,return=representation"}),
                     params={"on_conflict": "key", "select": "key"},
                     json={"key": document_key, "value": value, "updated_at": datetime.now(timezone.utc).isoformat()},
-                    timeout=TIMEOUT,
+                    timeout=timeout_doc,
                 )
                 resposta.raise_for_status()
                 if not resposta.json():
@@ -388,6 +413,15 @@ def save_document_cas(document_key: str, expected_value: Any, value: Any, local_
             row = rows[0]
             remoto = row.get("value")
             updated_at = row.get("updated_at")
+            if remoto == value:
+                # A gravação desejada já está no banco (ex.: tentativa anterior
+                # confirmou no servidor, mas a resposta deu ReadTimeout aqui).
+                try:
+                    if local_path is not None:
+                        _write_local(local_path, value)
+                except OSError:
+                    pass
+                return True, "online"
             if remoto != expected_value:
                 return False, "conflito: documento alterado em outra sessão"
 
@@ -402,7 +436,7 @@ def save_document_cas(document_key: str, expected_value: Any, value: Any, local_
                 headers=_headers({"Prefer": "return=representation"}),
                 params=params,
                 json={"value": value, "updated_at": novo_updated_at},
-                timeout=TIMEOUT,
+                timeout=timeout_doc,
             )
             resposta.raise_for_status()
             confirmacao = resposta.json()
@@ -417,6 +451,8 @@ def save_document_cas(document_key: str, expected_value: Any, value: Any, local_
             return True, "online"
         except (requests.RequestException, ValueError, TypeError) as exc:
             ultimo_erro = _safe_http_failure(exc)
+            if tentativa + 1 < max(1, int(retries or 1)):
+                time.sleep(1 + tentativa)
     return False, ultimo_erro
 
 

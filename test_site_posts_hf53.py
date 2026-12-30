@@ -148,3 +148,70 @@ class SitePostsHF53Tests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class GravacaoPostsTimeoutTest(unittest.TestCase):
+    """ReadTimeout ao salvar artes: timeout proporcional + confirmação idempotente."""
+
+    def _posts_grandes(self, n=12):
+        return [{"id": str(i), "title": f"Arte {i}", "status": "publicado",
+                 "image_data_uri": "data:image/jpeg;base64," + "A" * 420_000}
+                for i in range(n)]
+
+    def test_timeout_cresce_com_documento_e_tem_teto(self):
+        import cloud_db
+        self.assertEqual(cloud_db._timeout_para_documento([{"id": "1"}]), cloud_db.TIMEOUT)
+        grande = cloud_db._timeout_para_documento(self._posts_grandes())
+        self.assertGreater(grande, 30)
+        self.assertLessEqual(cloud_db._timeout_para_documento(self._posts_grandes(200)), 60)
+
+    def test_cas_usa_timeout_maior_para_documento_com_artes(self):
+        import cloud_db
+        from unittest.mock import Mock
+        posts = self._posts_grandes()
+        leitura = Mock()
+        leitura.json.return_value = [{"value": [], "updated_at": "2026-12-30T00:00:00+00:00"}]
+        resposta = Mock()
+        resposta.json.return_value = [{"key": "site_posts_comerciais_db"}]
+        with patch.object(cloud_db, "_config", return_value=("https://local.invalid", "teste")), \
+             patch.object(cloud_db, "_SESSION") as session:
+            session.get.return_value = leitura
+            session.patch.return_value = resposta
+            ok, motivo = cloud_db.save_document_cas(
+                "site_posts_comerciais_db", [], posts, None)
+        self.assertTrue(ok, motivo)
+        self.assertGreater(session.get.call_args.kwargs["timeout"], cloud_db.TIMEOUT)
+        self.assertGreater(session.patch.call_args.kwargs["timeout"], cloud_db.TIMEOUT)
+
+    def test_timeout_apos_gravar_no_servidor_confirma_sem_conflito(self):
+        import cloud_db
+        import requests
+        from unittest.mock import Mock
+        posts = self._posts_grandes(2)
+        leitura_antes = Mock()
+        leitura_antes.json.return_value = [{"value": [], "updated_at": "t0"}]
+        leitura_depois = Mock()
+        # O PATCH entrou no servidor, mas a resposta deu ReadTimeout aqui.
+        leitura_depois.json.return_value = [{"value": posts, "updated_at": "t1"}]
+        with patch.object(cloud_db, "_config", return_value=("https://local.invalid", "teste")), \
+             patch.object(cloud_db, "_SESSION") as session, \
+             patch.object(cloud_db.time, "sleep"):
+            session.get.side_effect = [leitura_antes, leitura_depois]
+            session.patch.side_effect = requests.ReadTimeout()
+            ok, motivo = cloud_db.save_document_cas(
+                "site_posts_comerciais_db", [], posts, None)
+        self.assertTrue(ok, motivo)
+
+    def test_conflito_real_continua_recusado(self):
+        import cloud_db
+        from unittest.mock import Mock
+        leitura = Mock()
+        leitura.json.return_value = [{"value": [{"id": "outra"}], "updated_at": "t1"}]
+        with patch.object(cloud_db, "_config", return_value=("https://local.invalid", "teste")), \
+             patch.object(cloud_db, "_SESSION") as session:
+            session.get.return_value = leitura
+            ok, motivo = cloud_db.save_document_cas(
+                "site_posts_comerciais_db", [], [{"id": "minha"}], None)
+        self.assertFalse(ok)
+        self.assertIn("conflito", motivo)
+        session.patch.assert_not_called()
