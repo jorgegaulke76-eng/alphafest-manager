@@ -31,6 +31,16 @@ PERIODO_CORRECAO = (
 )
 REGISTRO_BR_URL = "https://registro.br/"
 
+# Programa de indicação aprovado por Jorge em 2026-12-30: sem custo e sem
+# sistema novo — controle manual pelo WhatsApp.
+INDICACAO_TEXTO = (
+    "Cliente ativo do AlphaFest Digital que indicar outro cliente ganha "
+    "1 mês grátis no seu plano quando a pessoa indicada assinar. "
+    "Para valer, quem foi indicado menciona o nome de quem indicou no "
+    "WhatsApp da AlphaFest ao assinar. Simples assim: você indica, seu "
+    "amigo entra para o digital e você ganha um mês por nossa conta."
+)
+
 PLANOS_DIGITAL = (
     ("semanal", "Semanal", "R$ 14,90", "por semana", "Para testar sem compromisso longo."),
     ("mensal", "Mensal", "R$ 39,90", "por mês", "O equilíbrio para manter seu negócio no digital."),
@@ -101,6 +111,21 @@ def _condicoes_html() -> str:
     return (
         '<section aria-labelledby="afdg-condicoes"><h2 id="afdg-condicoes">Condições</h2>'
         '<div class="afsp-cards afdg-cards-2">' + cards + '</div></section>'
+    )
+
+
+def _indicacao_html(numero: str) -> str:
+    mensagem = ("Olá, AlphaFest! Sou cliente do AlphaFest Digital e quero indicar "
+                "um amigo para assinar. Como funciona o mês grátis?")
+    href_whats = ("https://wa.me/" + numero + "?text=" + quote(mensagem)) if numero else "#"
+    return (
+        '<section aria-labelledby="afdg-indicacao"><h2 id="afdg-indicacao">Indique e ganhe</h2>'
+        '<p>' + html.escape(INDICACAO_TEXTO) + '</p>'
+        '<p><a class="afdg-cta" href="' + html.escape(href_whats, quote=True)
+        + '">Indicar pelo WhatsApp</a></p>'
+        '<p class="afsp-note">WhatsApp (11) 97294-9533. O mês grátis é creditado '
+        'no plano de quem indicou após a confirmação da assinatura do indicado.</p>'
+        '</section>'
     )
 
 
@@ -208,6 +233,7 @@ def digital_page(telefone: str, shell: str) -> str:
 <p class="afsp-note">Pagamento via Mercado Pago, no botão Assinar de cada pacote. Dúvidas: WhatsApp (11) 97294-9533.</p>
 </section>
 {_condicoes_html()}
+{_indicacao_html(numero)}
 <section aria-labelledby="afdg-guias"><h2 id="afdg-guias">Guias e ferramentas</h2>
 <p>Também temos guias e ferramentas digitais prontos para comprar: impressão 3D com Bambu Lab A1, laser de diodo, prompts de IA e gestão para pequenos negócios. <a href="/guias-e-ferramentas/">Ver guias e ferramentas</a>.</p></section>
 <p><a href="/estudio-3d/">Conhecer o Estúdio 3D</a> · <a href="/#servicos">Ver todos os serviços</a></p>
