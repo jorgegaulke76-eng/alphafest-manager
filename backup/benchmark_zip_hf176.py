@@ -11,7 +11,13 @@ import random
 import statistics
 import time
 import zipfile
+import sys
 import zlib
+from pathlib import Path
+
+# Executado como script (python backup/benchmark_zip_hf176.py), o Python
+# põe backup/ no sys.path, não a raiz onde vive zip_assets_hf175.
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from zip_assets_hf175 import escrever_asset_zip_hf175
 
