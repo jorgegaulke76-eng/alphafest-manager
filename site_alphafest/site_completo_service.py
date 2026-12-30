@@ -49,6 +49,7 @@ SERVICOS_PADRAO = (
     ("convites_papelaria.webp", "Convites & papelaria", "Convites e papelaria personalizada para aniversários, casamentos, batizados e eventos especiais."),
     ("gravacao_laser.webp", "Gravação a laser", "Personalização e gravação de peças e brindes com acabamento preciso para projetos especiais."),
     ("kits_festa.webp", "Kits & composição de festa", "Itens coordenados para montar uma identidade visual completa, do bolo às lembranças."),
+    ("impressao_3d.webp", "AlphaFest Digital", "Site, vitrine de vendas online e ferramentas de cálculo e precificação 3D em pacotes semanal, mensal e anual."),
 )
 
 # HF276: links editoriais apenas para páginas oficiais que já existem no pacote.
@@ -66,6 +67,11 @@ _ATALHOS_SERVICOS_HF276 = {
     # data-af-service mantém o filtro aplicado pelo Worker ao clicar.
     "personalizados_festas.webp": ("/?servico=personalizados#produtos", "Ver personalizados para festas", "personalizados"),
     "kits_festa.webp": ("/dicas/como-escolher-e-montar-um-kit-festa-personalizado/", "Como escolher seu kit festa"),
+}
+
+# Atalhos por título, para cards que reutilizam o ícone de outro serviço.
+_ATALHOS_SERVICOS_POR_TITULO = {
+    "AlphaFest Digital": ("/alphafest-digital/", "Conhecer o AlphaFest Digital"),
 }
 
 
@@ -100,7 +106,7 @@ def _bloco_servicos(*, guia_kit_publicado: bool = False) -> str:
             f'<img src="{html.escape(src, quote=True)}" alt="" loading="lazy" decoding="async">'
             if src else ""
         )
-        atalho_def = _ATALHOS_SERVICOS_HF276.get(icone_arquivo, ("", ""))
+        atalho_def = _ATALHOS_SERVICOS_POR_TITULO.get(titulo) or _ATALHOS_SERVICOS_HF276.get(icone_arquivo, ("", ""))
         destino, rotulo = atalho_def[0], atalho_def[1]
         servico = atalho_def[2] if len(atalho_def) > 2 else ""
         if icone_arquivo == "kits_festa.webp" and not guia_kit_publicado:
@@ -110,9 +116,7 @@ def _bloco_servicos(*, guia_kit_publicado: bool = False) -> str:
             f'<a class="service-action" href="{html.escape(destino, quote=True)}"{data_servico}>'
             f'{html.escape(rotulo)}</a>'
         ) if destino else ""
-        destaque = icone_arquivo in (
-            "category:personalizados.webp", "category:papel_arroz.webp", "impressao_3d.webp"
-        )
+        destaque = titulo in ("Topos de bolo", "Papel de arroz", "Impressão 3D")
         classe = "service-card service-featured" if destaque else "service-card"
         etiqueta = '<span class="service-featured-label">Especialidade AlphaFest</span>' if destaque else ""
         cards.append(
