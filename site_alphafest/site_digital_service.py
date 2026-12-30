@@ -37,22 +37,25 @@ PLANOS_DIGITAL = (
     ("anual", "Anual", "R$ 399,00", "por ano", "Sai por cerca de R$ 33 por mês."),
 )
 
-# Links de assinatura do Mercado Pago (mesma conta do Estúdio 3D), um por
-# pacote, criados no painel do Mercado Pago com os nomes
+# Links de assinatura do Mercado Pago (conta alphafesti@gmail.com), um por
+# pacote, criados no painel do Mercado Pago em 2026-12-30 com os nomes
 # "AlphaFest Digital Semanal/Mensal/Anual" e os valores de PLANOS_DIGITAL.
-# Preencher aqui quando os links existirem; vazio = botão cai para o WhatsApp.
-# Só URLs https do Mercado Pago são aceitas (ver _link_pagamento).
+# Vazio = botão cai para o WhatsApp. Só URLs https do Mercado Pago
+# (mercadopago.* ou o encurtador oficial mpago.la) são aceitas.
 LINKS_PAGAMENTO_DIGITAL = {
-    "semanal": "",
-    "mensal": "",
-    "anual": "",
+    "semanal": "https://mpago.la/1w8gJah",
+    "mensal": "https://mpago.la/1JhFdtM",
+    "anual": "https://mpago.la/2o1k1vW",
 }
 
 
 def _link_pagamento(slug: str) -> str:
     """URL do link de assinatura do pacote, ou "" se ainda não configurado."""
     url = str(LINKS_PAGAMENTO_DIGITAL.get(slug, "") or "").strip()
-    if url.startswith("https://") and "mercadopago" in url.split("/")[2]:
+    if not url.startswith("https://"):
+        return ""
+    host = url.split("/")[2].split("@")[-1].split(":")[0].lower()
+    if host == "mpago.la" or host == "mercadopago.com.br" or host.endswith(".mercadopago.com.br"):
         return url
     return ""
 

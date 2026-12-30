@@ -24,6 +24,10 @@ class TestAlphaFestDigital(unittest.TestCase):
         self.assertIn("R$ 39,90", page)
         self.assertIn("R$ 399,00", page)
         self.assertIn("Mercado Pago", page)
+        self.assertEqual(page.count(">Assinar agora</a>"), 3)
+        self.assertIn("https://mpago.la/1w8gJah", page)
+        self.assertIn("https://mpago.la/1JhFdtM", page)
+        self.assertIn("https://mpago.la/2o1k1vW", page)
         self.assertIn("https://wa.me/5511972949533?text=", page)
         self.assertIn("vitrine de vendas", page.lower())
         self.assertIn("precificação", page)
@@ -52,12 +56,13 @@ class TestAlphaFestDigital(unittest.TestCase):
         original = dict(site_digital_service.LINKS_PAGAMENTO_DIGITAL)
         try:
             site_digital_service.LINKS_PAGAMENTO_DIGITAL.update({
-                "semanal": "", "mensal": "https://exemplo.com/pagar", "anual": "http://www.mercadopago.com.br/x",
+                "semanal": "https://mpago.la.exemplo.com/pagar", "mensal": "https://exemplo.com/pagar", "anual": "http://www.mercadopago.com.br/x",
             })
             page = digital_page("11972949533", "")
             self.assertNotIn(">Assinar agora</a>", page)
             self.assertEqual(page.count(">Contratar pelo WhatsApp</a>"), 3)
             self.assertNotIn("exemplo.com/pagar", page)
+            self.assertNotIn("mpago.la.exemplo.com", page)
         finally:
             site_digital_service.LINKS_PAGAMENTO_DIGITAL.clear()
             site_digital_service.LINKS_PAGAMENTO_DIGITAL.update(original)
