@@ -2,7 +2,10 @@
 
 Página comercial com os pacotes aprovados por Jorge em 2026-12-30
 (semanal R$ 14,90, mensal R$ 39,90, anual R$ 399,00, via Mercado Pago).
-A contratação é feita pelo WhatsApp; não há checkout nesta página.
+O pagamento usa links de assinatura do Mercado Pago da mesma conta do
+Estúdio 3D (LINKS_PAGAMENTO_DIGITAL); enquanto um link não estiver
+preenchido, o botão daquele pacote cai para o WhatsApp. O WhatsApp
+continua como alternativa para tirar dúvidas.
 Os termos de entrega/correção/domínio ficam nas constantes abaixo para
 ajuste em um único lugar.
 """
@@ -29,10 +32,29 @@ PERIODO_CORRECAO = (
 REGISTRO_BR_URL = "https://registro.br/"
 
 PLANOS_DIGITAL = (
-    ("Semanal", "R$ 14,90", "por semana", "Para testar sem compromisso longo."),
-    ("Mensal", "R$ 39,90", "por mês", "O equilíbrio para manter seu negócio no digital."),
-    ("Anual", "R$ 399,00", "por ano", "Sai por cerca de R$ 33 por mês."),
+    ("semanal", "Semanal", "R$ 14,90", "por semana", "Para testar sem compromisso longo."),
+    ("mensal", "Mensal", "R$ 39,90", "por mês", "O equilíbrio para manter seu negócio no digital."),
+    ("anual", "Anual", "R$ 399,00", "por ano", "Sai por cerca de R$ 33 por mês."),
 )
+
+# Links de assinatura do Mercado Pago (mesma conta do Estúdio 3D), um por
+# pacote, criados no painel do Mercado Pago com os nomes
+# "AlphaFest Digital Semanal/Mensal/Anual" e os valores de PLANOS_DIGITAL.
+# Preencher aqui quando os links existirem; vazio = botão cai para o WhatsApp.
+# Só URLs https do Mercado Pago são aceitas (ver _link_pagamento).
+LINKS_PAGAMENTO_DIGITAL = {
+    "semanal": "",
+    "mensal": "",
+    "anual": "",
+}
+
+
+def _link_pagamento(slug: str) -> str:
+    """URL do link de assinatura do pacote, ou "" se ainda não configurado."""
+    url = str(LINKS_PAGAMENTO_DIGITAL.get(slug, "") or "").strip()
+    if url.startswith("https://") and "mercadopago" in url.split("/")[2]:
+        return url
+    return ""
 
 SERVICOS_DIGITAL = (
     ("Site do seu negócio",
@@ -63,8 +85,10 @@ def _condicoes_html() -> str:
     ))
     itens.append((
         "Pagamento dos pacotes",
-        "Os pacotes semanal, mensal e anual são pagos via Mercado Pago. "
-        "A contratação é feita pelo WhatsApp da AlphaFest.",
+        "Os pacotes semanal, mensal e anual são pagos via Mercado Pago, "
+        "no botão Assinar de cada pacote. Depois de assinar, chame a AlphaFest "
+        "no WhatsApp para enviar o material e começar a entrega. Dúvidas antes "
+        "de contratar também são pelo WhatsApp.",
     ))
     cards = "".join(
         '<section class="afsp-card"><h3>' + html.escape(t) + '</h3><p>'
@@ -98,7 +122,7 @@ def digital_page(telefone: str, shell: str) -> str:
                     {"@type": "Offer", "name": "Pacote " + nome.lower(),
                      "price": preco.replace("R$ ", "").replace(".", "").replace(",", "."),
                      "priceCurrency": "BRL"}
-                    for nome, preco, _periodo, _nota in PLANOS_DIGITAL
+                    for _slug, nome, preco, _periodo, _nota in PLANOS_DIGITAL
                 ],
             },
             {
@@ -117,16 +141,26 @@ def digital_page(telefone: str, shell: str) -> str:
         for t, v in SERVICOS_DIGITAL
     )
     planos = ""
-    for nome, preco, periodo, nota in PLANOS_DIGITAL:
+    for slug, nome, preco, periodo, nota in PLANOS_DIGITAL:
         mensagem = ("Olá, AlphaFest! Quero contratar o AlphaFest Digital no pacote "
                     + nome.lower() + " (" + preco + " " + periodo + "). Pode me passar os detalhes?")
-        href = ("https://wa.me/" + numero + "?text=" + quote(mensagem)) if numero else "#"
+        href_whats = ("https://wa.me/" + numero + "?text=" + quote(mensagem)) if numero else "#"
+        link = _link_pagamento(slug)
+        if link:
+            botoes = (
+                '<a class="afdg-cta" href="' + html.escape(link, quote=True)
+                + '" target="_blank" rel="noopener noreferrer">Assinar agora</a>'
+                '<p class="afdg-duvidas"><a href="' + html.escape(href_whats, quote=True)
+                + '">Tirar dúvidas no WhatsApp</a></p>'
+            )
+        else:
+            botoes = ('<a class="afdg-cta" href="' + html.escape(href_whats, quote=True)
+                      + '">Contratar pelo WhatsApp</a>')
         planos += (
             '<section class="afdg-plano"><h3>' + html.escape(nome) + '</h3>'
             '<p class="afdg-preco">' + html.escape(preco)
             + ' <span>' + html.escape(periodo) + '</span></p>'
-            '<p>' + html.escape(nota) + '</p>'
-            '<a class="afdg-cta" href="' + html.escape(href, quote=True) + '">Contratar pelo WhatsApp</a></section>'
+            '<p>' + html.escape(nota) + '</p>' + botoes + '</section>'
         )
     pagina = f'''<!doctype html>
 <html lang="pt-BR"><head><meta charset="utf-8">
@@ -156,6 +190,7 @@ def digital_page(telefone: str, shell: str) -> str:
 .afdg-preco{{font-size:32px;font-weight:800;color:#173759!important;margin:0 0 6px}}
 .afdg-preco span{{font-size:14px;font-weight:600;color:#456179}}
 .afdg-cta{{display:inline-block;margin-top:10px;background:#075a9c;color:#fff!important;text-decoration:none;font-weight:800;border-radius:11px;padding:12px 18px}}
+.afdg-duvidas{{margin:10px 0 0;font-size:14px}}
 .afsp-main a{{color:#075a9c}}.afsp-main a:focus-visible{{outline:3px solid #075a9c;outline-offset:4px}}
 .afsp-note{{font-size:13px!important;color:#526e84!important}}
 @media(max-width:780px){{.afsp-cards,.afdg-cards-2,.afdg-planos{{grid-template-columns:1fr}}.afsp-main{{padding:25px 16px 45px}}}}
@@ -167,7 +202,7 @@ def digital_page(telefone: str, shell: str) -> str:
 <div class="afsp-cards afdg-cards-2">{servicos}</div>
 <section aria-labelledby="afdg-planos"><h2 id="afdg-planos">Pacotes</h2>
 <div class="afdg-planos">{planos}</div>
-<p class="afsp-note">Pagamento via Mercado Pago. A contratação é feita pelo WhatsApp (11) 97294-9533.</p>
+<p class="afsp-note">Pagamento via Mercado Pago, no botão Assinar de cada pacote. Dúvidas: WhatsApp (11) 97294-9533.</p>
 </section>
 {_condicoes_html()}
 <p><a href="/estudio-3d/">Conhecer o Estúdio 3D</a> · <a href="/#servicos">Ver todos os serviços</a></p>

@@ -5,6 +5,7 @@ import io
 import unittest
 import zipfile
 
+from site_alphafest import site_digital_service
 from site_alphafest.site_digital_service import PLANOS_DIGITAL, digital_page
 from site_alphafest.site_cloudflare_publish_service import extrair_pacote_publico, criar_manifesto
 from site_alphafest.site_production_service import gerar_pacote_producao
@@ -17,7 +18,7 @@ class TestAlphaFestDigital(unittest.TestCase):
         self.assertIn("<h1>AlphaFest Digital — seu negócio no digital</h1>", page)
         self.assertIn('<link rel="canonical" href="https://alphafest.com.br/alphafest-digital/">', page)
         self.assertIn('"@type":"BreadcrumbList"', page)
-        for _nome, preco, _periodo, _nota in PLANOS_DIGITAL:
+        for _slug, _nome, preco, _periodo, _nota in PLANOS_DIGITAL:
             self.assertIn(preco, page)
         self.assertIn("R$ 14,90", page)
         self.assertIn("R$ 39,90", page)
@@ -27,6 +28,39 @@ class TestAlphaFestDigital(unittest.TestCase):
         self.assertIn("vitrine de vendas", page.lower())
         self.assertIn("precificação", page)
         self.assertEqual(page.count("<h1>"), 1)
+
+    def test_botao_assinar_com_link_mercado_pago_e_whatsapp_duvidas(self):
+        original = dict(site_digital_service.LINKS_PAGAMENTO_DIGITAL)
+        try:
+            site_digital_service.LINKS_PAGAMENTO_DIGITAL.update({
+                "semanal": "https://www.mercadopago.com.br/subscriptions/checkout?preapproval_plan_id=teste-semanal",
+                "mensal": "https://www.mercadopago.com.br/subscriptions/checkout?preapproval_plan_id=teste-mensal",
+                "anual": "https://www.mercadopago.com.br/subscriptions/checkout?preapproval_plan_id=teste-anual",
+            })
+            page = digital_page("11972949533", "")
+            self.assertEqual(page.count(">Assinar agora</a>"), 3)
+            self.assertIn("preapproval_plan_id=teste-semanal", page)
+            self.assertIn("preapproval_plan_id=teste-mensal", page)
+            self.assertIn("preapproval_plan_id=teste-anual", page)
+            self.assertEqual(page.count("Tirar dúvidas no WhatsApp"), 3)
+            self.assertIn("https://wa.me/5511972949533?text=", page)
+        finally:
+            site_digital_service.LINKS_PAGAMENTO_DIGITAL.clear()
+            site_digital_service.LINKS_PAGAMENTO_DIGITAL.update(original)
+
+    def test_sem_link_ou_link_invalido_cai_para_whatsapp(self):
+        original = dict(site_digital_service.LINKS_PAGAMENTO_DIGITAL)
+        try:
+            site_digital_service.LINKS_PAGAMENTO_DIGITAL.update({
+                "semanal": "", "mensal": "https://exemplo.com/pagar", "anual": "http://www.mercadopago.com.br/x",
+            })
+            page = digital_page("11972949533", "")
+            self.assertNotIn(">Assinar agora</a>", page)
+            self.assertEqual(page.count(">Contratar pelo WhatsApp</a>"), 3)
+            self.assertNotIn("exemplo.com/pagar", page)
+        finally:
+            site_digital_service.LINKS_PAGAMENTO_DIGITAL.clear()
+            site_digital_service.LINKS_PAGAMENTO_DIGITAL.update(original)
 
     def test_condicoes_dominio_registro_br(self):
         page = digital_page("11972949533", "")
