@@ -37,6 +37,7 @@ ARQUIVOS_PUBLICOS_PERMITIDOS = {
     "convites-papelaria/index.html",
     "gravacao-laser/index.html",
     "alphafest-digital/index.html",
+    "guias-e-ferramentas/index.html",
     "favicon.ico",
     "manifest.webmanifest",
     "sw.js",

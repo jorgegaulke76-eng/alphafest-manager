@@ -8,7 +8,7 @@ const services={
  'baloes-personalizados':'Balões personalizados','grafica-rapida':'Gráfica rápida',
  'topos-de-bolo':'Topos de bolo','impressao-3d':'Impressão 3D','papel-de-arroz':'Papel de arroz',
  'convites-papelaria':'Convites & papelaria','gravacao-laser':'Gravação a laser',
- 'alphafest-digital':'AlphaFest Digital'
+ 'alphafest-digital':'AlphaFest Digital','guias-e-ferramentas':'Guias e ferramentas'
 };
 export function currentPage(path,status){
  const [section,part]=path.split('/').filter(Boolean);

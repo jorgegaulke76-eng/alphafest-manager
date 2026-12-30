@@ -19,6 +19,7 @@ const sections=[
   ['image','Papel de arroz','/papel-de-arroz/'],['box','Impressão 3D','/impressao-3d/'],
   ['printer','Gráfica rápida','/grafica-rapida/'],['file-image','Convites & papelaria','/convites-papelaria/'],
   ['sparkles','Gravação a laser','/gravacao-laser/'],['monitor','AlphaFest Digital','/alphafest-digital/'],
+  ['lightbulb','Guias e ferramentas','/guias-e-ferramentas/'],
   ['grid-2x2','Todos os serviços','/#servicos']
  ]],
  ['Crie com a gente',creative],
