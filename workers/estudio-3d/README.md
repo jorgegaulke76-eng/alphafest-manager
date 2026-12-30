@@ -40,7 +40,7 @@ O comprador deve reabrir o projeto no mesmo navegador em Meus projetos. Ajustes 
 
 O Worker `alphafest-navegacao` usa `site/site.mjs` como entrada, `estudio-3d/navegacao.mjs` como módulo relativo e o serviço `MAIN_SITE` vinculado a `alphafest-novo`. O catálogo permanece sob a publicação do Manager. Na zona, mantenha as regras mais específicas do Estúdio e a exceção dos recursos estáticos em `/assets/*`. Para alterações visuais, publique a mesma versão do cabeçalho na loja, nos quatro Workers do Estúdio e em Arquivos Digitais. Preserve os demais módulos em produção, os arquivos estáticos e os vínculos de cada serviço. Na loja, inclua também `site/destaques.mjs` e `site/inter.mjs`. As licenças da fonte e dos ícones estão em `site/THIRD-PARTY.txt`.
 
-O menu v2 usa elementos HTML nativos para que a navegação continue funcionando com as políticas restritas de Conta, Planos e Central. A página inicial recebe os três atalhos em `#inicio > .hero-in` no momento da resposta. O Manager continua publicando a apresentação, as imagens, os banners e o catálogo normalmente. Confira as três imagens de `destaques.mjs` ao renovar a biblioteca de artes. Teste com `node --test workers/site/site.test.mjs workers/estudio-3d/test/*.test.mjs`.
+O menu v2 usa elementos HTML nativos para que a navegação continue funcionando com as políticas restritas de Conta, Planos e Central. A página inicial recebe os quatro atalhos em `#inicio > .hero-in` no momento da resposta. O Manager continua publicando a apresentação, as imagens, os banners e o catálogo normalmente. Confira as três imagens e o ícone de `destaques.mjs` ao renovar a biblioteca de artes. Teste com `node --test workers/site/site.test.mjs workers/estudio-3d/test/*.test.mjs`.
 
 ## Resultados do Estúdio
 
