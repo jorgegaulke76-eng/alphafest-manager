@@ -5,7 +5,8 @@ export const ACCOUNT='/estudio-3d/conta/';
 export const creative=[
  ['palette','CRIAÊ','/criae/'],
  ['box','Estúdio 3D','/estudio-3d/'],
- ['file-image','Arquivos Digitais','/arquivos-digitais/']
+ ['file-image','Arquivos Digitais','/arquivos-digitais/'],
+ ['monitor','AlphaFest Digital','/alphafest-digital/']
 ];
 const sections=[
  ['Início','/#inicio'],

@@ -58,7 +58,7 @@ test('o menu tem seis entradas e mantém cada destino original uma vez',()=>{
  }
 });
 
-test('os três destaques são links diretos e usam as artes do site',async()=>{
+test('os quatro destaques são links diretos e usam as artes do site',async()=>{
  const {highlights}=await import('./destaques.mjs');
  const {creative}=await import('../estudio-3d/navegacao.mjs');
  assert.deepEqual(Array.from(highlights.matchAll(/href="([^"]+)"/g),m=>m[1]),creative.map(row=>row[2]));

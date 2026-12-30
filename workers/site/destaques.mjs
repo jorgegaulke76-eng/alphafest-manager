@@ -11,6 +11,10 @@ export const highlights=`<div id="atalhos"><nav class="features" aria-label="Cri
   <path d="M5 12h14"></path>
   <path d="m12 5 7 7-7 7"></path>
 </svg></span></div><span class="art"><img width="360" height="360" src="/assets/img/da220b88adb99427b1d698a0.webp" alt="" draggable="false"></span><i class="stars" aria-hidden="true"><b></b><b></b><b></b></i></a>
+<a class="feature mint" href="/alphafest-digital/"><div class="content"><h2>AlphaFest Digital</h2><p>Site, vitrine de vendas e ferramentas de precificação 3D para o seu negócio.</p><span class="action">Conhecer<svg aria-hidden="true" focusable="false" class="lucide lucide-arrow-right" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M5 12h14"></path>
+  <path d="m12 5 7 7-7 7"></path>
+</svg></span></div><span class="art"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="14" x="2" y="3" rx="2"></rect><path d="M8 21h8"></path><path d="M12 17v4"></path><path d="m6 14 3.5-3.5 2.5 2.5L16 9"></path><path d="M13.5 9H16v2.5"></path></svg></span><i class="stars" aria-hidden="true"><b></b><b></b><b></b></i></a>
 </nav></div>`;
 export const homeStyle=`<style>
 @font-face{font-family:AFInter;font-weight:100 900;font-display:swap;src:url('/af-inter-latin-v2.woff2') format('woff2')}
@@ -28,9 +32,10 @@ export const homeStyle=`<style>
 #atalhos .stars b{position:absolute;aspect-ratio:1;background:#ffc526;clip-path:polygon(50% 0,59% 31%,68% 41%,100% 50%,68% 59%,59% 69%,50% 100%,41% 69%,32% 59%,0 50%,32% 41%,41% 31%);width:55%;top:0;right:0}
 #atalhos .stars b:nth-child(2){width:38%;bottom:4%;left:12%;top:auto;background:#f14e9a}
 #atalhos .stars b:nth-child(3){width:26%;left:0;top:12%;background:#17b5ec}
-#atalhos .features{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px;isolation:isolate}
+#atalhos .features{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px;isolation:isolate}
 #atalhos .pink{--light:#fff2fa;--dark:#ffd7ed;--stroke:#ffc6e4;--accent:#bc1167;--button:#c81772;--spot:#ffa6cf}
 #atalhos .blue{--light:#effbff;--dark:#c9eaff;--stroke:#acdffa;--accent:#005ab5;--button:#046ccc;--spot:#80ccff}
+#atalhos .mint{--light:#eafff5;--dark:#c9f5df;--stroke:#a9e8c8;--accent:#046c4e;--button:#047857;--spot:#6ee7b7}
 #atalhos .gold{--light:#fff9df;--dark:#ffe59a;--stroke:#ffda82;--accent:#793d00;--button:#903f07;--spot:#ffcc54}
 #atalhos .feature{position:relative;isolation:isolate;overflow:hidden;background:linear-gradient(114deg,var(--light) 4%,var(--dark));border:1px solid var(--stroke);border-radius:25px;box-shadow:0 7px 15px #1349770d}
 #atalhos .feature{min-height:212px;display:flex;padding:25px 0 24px clamp(16px,1.9vw,27px);transition:transform .2s ease,box-shadow .2s ease}
@@ -39,16 +44,21 @@ export const homeStyle=`<style>
 #atalhos .feature.pink .stars{display:none}
 #atalhos .gold .stars b:first-child{background:#fb9a14}
 #atalhos .feature .content{display:flex;flex-direction:column;align-items:flex-start;width:56%}
-#atalhos .feature h2{font-size:clamp(22px,2vw,29px);color:var(--accent);line-height:1.12;letter-spacing:-.045em;font-weight:860;white-space:nowrap}
+#atalhos .feature h2{font-size:clamp(20px,1.7vw,26px);color:var(--accent);line-height:1.12;letter-spacing:-.045em;font-weight:860;white-space:nowrap}
 #atalhos .feature p{font-size:clamp(14px,1.075vw,15.7px);line-height:1.45;font-weight:500;color:#213c59;margin:10px 0 20px;letter-spacing:-.012em}
 #atalhos .action{font-size:14px;line-height:1.25;gap:9px;font-weight:730;color:white;background:var(--button);padding:12px 15px;border-radius:12px;margin-top:auto;box-shadow:0 4px 8px #0a23431c;letter-spacing:-.02em;white-space:nowrap}
 #atalhos .action svg{stroke-width:2.4;transition:transform .2s ease}
 #atalhos .art{position:absolute;right:0;top:12%;bottom:7%;width:44%;z-index:-1;display:flex;align-items:center;justify-content:center}
 #atalhos .art img{width:100%;height:auto;filter:drop-shadow(0 8px 6px #2430681c)}
+#atalhos .mint .art{color:var(--accent);opacity:.85}
+#atalhos .mint .art svg{width:78%;height:auto}
 #atalhos .pink .art{width:42%;right:1.9%;top:7%}
 #atalhos .blue .art{width:47%;right:-1%}
 #atalhos .gold .art{right:.6%;top:16%}
 @media(hover:hover){#atalhos .feature:hover{transform:translateY(-4px);box-shadow:0 14px 25px #1f59831a}#atalhos .feature:hover .action svg{transform:translateX(4px)}}
+@media(max-width:1150px) and (min-width:851px){
+ #atalhos .features{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
 @media(max-width:1150px){
  #atalhos{--pad:3vw}
  #atalhos .features{gap:15px}
