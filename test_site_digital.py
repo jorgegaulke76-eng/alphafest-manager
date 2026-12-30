@@ -77,6 +77,14 @@ class TestAlphaFestDigital(unittest.TestCase):
         self.assertIn("7 dias corridos", page)
         self.assertIn("hospedagem está inclusa", page)
 
+    def test_indique_e_ganhe(self):
+        page = digital_page("11972949533", "")
+        self.assertIn("Indique e ganhe", page)
+        self.assertIn("1 mês grátis", page)
+        self.assertIn("menciona o nome de quem indicou", page)
+        self.assertIn("Indicar pelo WhatsApp", page)
+        self.assertIn("(11) 97294-9533", page)
+
     def test_home_card_e_pacote_sitemap_manifesto(self):
         html = _bloco_servicos(guia_kit_publicado=True)
         self.assertIn('href="/alphafest-digital/"', html)
