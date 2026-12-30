@@ -32,7 +32,11 @@ class TestAlphaFestDigital(unittest.TestCase):
         page = digital_page("11972949533", "")
         self.assertIn("Condições", page)
         self.assertIn('href="https://registro.br/"', page)
-        self.assertIn("pago pelo cliente", page)
+        self.assertIn("pago por ele diretamente", page)
+        self.assertIn("3 dias úteis", page)
+        self.assertIn("5 dias úteis", page)
+        self.assertIn("7 dias corridos", page)
+        self.assertIn("hospedagem está inclusa", page)
 
     def test_home_card_e_pacote_sitemap_manifesto(self):
         html = _bloco_servicos(guia_kit_publicado=True)

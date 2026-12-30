@@ -14,9 +14,18 @@ from urllib.parse import quote
 
 from site_alphafest.site_corporativo_service import _numero, _usar_cabecalho_rodape_da_home
 
-# Termos comerciais (confirmar com Jorge antes de publicar).
-PRAZO_ENTREGA = ""  # ex.: "até 7 dias úteis após o envio do material"
-PERIODO_CORRECAO = ""  # ex.: "15 dias de ajustes após a entrega"
+# Termos comerciais aprovados por Jorge em 2026-12-30.
+PRAZO_ENTREGA = (
+    "Vitrine de vendas: até 3 dias úteis após o cliente enviar fotos, produtos e dados. "
+    "Site em modelo personalizado: até 5 dias úteis após o envio do material completo "
+    "(logo, textos e fotos). Ferramentas de cálculo e precificação 3D: acesso liberado "
+    "após a confirmação do pagamento."
+)
+PERIODO_CORRECAO = (
+    "7 dias corridos após a entrega para ajustes de texto, fotos e cores dentro do modelo, "
+    "sem custo. Depois disso, as alterações entram na assinatura ativa ou são orçadas à parte. "
+    "Mudança de modelo ou de estrutura não é correção: é um novo projeto."
+)
 REGISTRO_BR_URL = "https://registro.br/"
 
 PLANOS_DIGITAL = (
@@ -44,11 +53,13 @@ def _condicoes_html() -> str:
     if PERIODO_CORRECAO:
         itens.append(("Período de correção", PERIODO_CORRECAO))
     itens.append((
-        "Domínio do site",
-        'O domínio (o endereço do seu site) é registrado e pago pelo cliente '
-        'diretamente no <a href="' + REGISTRO_BR_URL + '" target="_blank" '
-        'rel="noopener noreferrer">registro.br</a>, no nome da sua empresa. '
-        'A AlphaFest orienta o passo a passo e faz a ligação do domínio com o site.',
+        "Domínio e hospedagem",
+        'O domínio (o endereço do seu site) é do cliente, pago por ele diretamente no '
+        '<a href="' + REGISTRO_BR_URL + '" target="_blank" '
+        'rel="noopener noreferrer">registro.br</a>, para ficar no nome dele. '
+        'A AlphaFest orienta o registro e faz a ligação do domínio com o site. '
+        'A hospedagem está inclusa enquanto a assinatura estiver ativa; se cancelar, '
+        'o site sai do ar e o domínio continua do cliente.',
     ))
     itens.append((
         "Pagamento dos pacotes",
@@ -56,7 +67,8 @@ def _condicoes_html() -> str:
         "A contratação é feita pelo WhatsApp da AlphaFest.",
     ))
     cards = "".join(
-        '<section class="afsp-card"><h3>' + html.escape(t) + '</h3><p>' + v + '</p></section>'
+        '<section class="afsp-card"><h3>' + html.escape(t) + '</h3><p>'
+        + (v if "<a " in v else html.escape(v)) + '</p></section>'
         for t, v in itens
     )
     return (
