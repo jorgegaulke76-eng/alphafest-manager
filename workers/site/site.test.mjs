@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {currentPage,transform} from './site.mjs';
+import {currentPage,transform,pinterestVerify} from './site.mjs';
 import {siteHeader} from '../estudio-3d/navegacao.mjs';
 
 test('seção ativa e localização das páginas da loja',()=>{
@@ -114,4 +114,8 @@ test('os destaques usam o coletor da home sem contar menu, robôs ou clique dire
   url:'/events',keepalive:true,credentials:'omit',referrerPolicy:'no-referrer',
   body:{event_type:'home_highlight_click',event_context:code,page_path:'/',client_id:'one'}
  })));
+});
+
+test('meta tag de verificação do Pinterest presente uma única vez',()=>{
+ assert.equal(pinterestVerify,'<meta name="p:domain_verify" content="6c632594e0b9edd8f2e7e44fe2ef4373"/>');
 });

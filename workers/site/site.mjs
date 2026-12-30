@@ -4,6 +4,8 @@ import {siteHeader,headerStyle} from '../estudio-3d/navegacao.mjs';
 import {highlights, homeStyle} from './destaques.mjs';
 import {fontResponse} from './inter.mjs';
 
+// Verificação de domínio do Pinterest (reivindicação de alphafest.com.br).
+export const pinterestVerify='<meta name="p:domain_verify" content="6c632594e0b9edd8f2e7e44fe2ef4373"/>';
 const services={
  'baloes-personalizados':'Balões personalizados','grafica-rapida':'Gráfica rápida',
  'topos-de-bolo':'Topos de bolo','impressao-3d':'Impressão 3D','papel-de-arroz':'Papel de arroz',
@@ -231,7 +233,7 @@ export function transform(response,path){
  headers.set('X-AlphaFest-Menu','site-v2');
  const html=new Response(response.body,{status:response.status,statusText:response.statusText,headers});
  const rewriter=new HTMLRewriter()
-  .on('head',{element(e){e.append(headerStyle+style+extra+(home?homeStyle:''),{html:true})}})
+  .on('head',{element(e){e.append(pinterestVerify+headerStyle+style+extra+(home?homeStyle:''),{html:true})}})
   .on('body',{element(e){
    e.prepend(block,{html:true});
    e.append('<script>('+navigation.toString()+')()</script>',{html:true});
