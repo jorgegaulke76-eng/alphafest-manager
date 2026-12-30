@@ -116,3 +116,23 @@ e só no fim os testes. Cada rodada em PR próprio, checks verdes antes do merge
   `Path("central_oportunidades.py")`/`Path("anna_fechamento_service.py")`
   e usam `patch("anna_agenda_service...")`/`patch("stream_cifrado_hf157...")`.
 - Resta do plano: lote 2 acima (pacote) e `testes/` (230, por último).
+
+## Estado final — organização concluída (2026-12-30)
+
+- Lote 2 operacao/backup aplicado pelo Jorge (HF334, 284dd4e): os 12
+  módulos de operação e 15 de backup restantes foram para `operacao/` e
+  `backup/`. Checks 11/12; a falha restante era o passo que roda
+  `python backup/benchmark_zip_hf176.py` sem a raiz no `sys.path`
+  (import de `zip_assets_hf175`), corrigida inserindo a raiz do repo no
+  `sys.path` no próprio script, sem mudar comportamento.
+- **148 módulos organizados em pastas**: `site_alphafest/` 49,
+  `catalogo/` 34, `marketing/` 20, `operacao/` 20, `backup/` 15,
+  `propostas/` 10.
+- **Raiz com 324 arquivos `.py`** (eram 472): 230 testes + 94 módulos
+  do app (`app.py`, `config.py`, `constants.py`, `cloud_db.py` e demais
+  serviços).
+- **Testes mantidos na raiz por decisão**: os 230 `test_*.py` têm 74
+  usos de `Path(__file__)` e 25 arquivos com `with_name()` assumindo a
+  raiz, e o CI os cita pelo nome nas 6 partes; mover é ganho estético
+  com risco alto. Se um dia mover, unificar em `tests/` (pasta já
+  existente) em rodada própria, com a suíte completa validada antes.
