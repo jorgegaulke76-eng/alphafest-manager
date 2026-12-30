@@ -208,6 +208,8 @@ def digital_page(telefone: str, shell: str) -> str:
 <p class="afsp-note">Pagamento via Mercado Pago, no botão Assinar de cada pacote. Dúvidas: WhatsApp (11) 97294-9533.</p>
 </section>
 {_condicoes_html()}
+<section aria-labelledby="afdg-guias"><h2 id="afdg-guias">Guias e ferramentas</h2>
+<p>Também temos guias e ferramentas digitais prontos para comprar: impressão 3D com Bambu Lab A1, laser de diodo, prompts de IA e gestão para pequenos negócios. <a href="/guias-e-ferramentas/">Ver guias e ferramentas</a>.</p></section>
 <p><a href="/estudio-3d/">Conhecer o Estúdio 3D</a> · <a href="/#servicos">Ver todos os serviços</a></p>
 </main><footer class="corp-simple-footer">AlphaFest · Itatiba, SP</footer>
 </body></html>'''
