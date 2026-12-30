@@ -19,6 +19,7 @@ from site_alphafest.site_posts_service import archive_pages
 from site_alphafest.site_corporativo_service import balloons_page, corporate_page
 from site_alphafest.site_grafica_hf278_service import grafica_page
 from site_alphafest.site_especialidades_hf283_service import ESPECIALIDADES_HF283, especialidade_page
+from site_alphafest.site_digital_service import digital_page
 from site_alphafest.site_criae_hf285_service import criae_page
 from site_alphafest.site_quote_origin import inject_quote_origin
 from site_alphafest.site_quote_intake import inject_quote_intake
@@ -269,6 +270,10 @@ def gerar_pacote_producao(
                                imagem_resolver=corporate_image_resolver),
             html_publico,
         )
+    # AlphaFest Digital: site, vitrine de vendas e ferramentas 3D por assinatura.
+    paginas["alphafest-digital/index.html"] = _rastreador_pagina_interna(
+        digital_page(dicas_whatsapp, html_publico), html_publico,
+    )
     guias_baloes = (
         "dicas/baloes-bubble-conheca-os-modelos-e-descubra-qual-escolher/index.html",
         "dicas/arco-de-baloes-tradicional-ou-desconstruido/index.html",

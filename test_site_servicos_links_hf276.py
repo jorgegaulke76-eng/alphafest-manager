@@ -53,7 +53,7 @@ class TestLinksServicosHF276(unittest.TestCase):
     def test_home_servicos_paginados_quando_guia_publicado(self):
         cards, html = self._cards(True)
         self.assertEqual(len(cards), len(SERVICOS_PADRAO))
-        self.assertEqual(len(cards), 10)
+        self.assertEqual(len(cards), 11)
         self.assertEqual(
             {link for c in cards for link in c["hrefs"]},
             {
@@ -65,11 +65,12 @@ class TestLinksServicosHF276(unittest.TestCase):
                 "/impressao-3d/",
                 "/convites-papelaria/",
                 "/gravacao-laser/",
+                "/alphafest-digital/",
                 "/?servico=personalizados#produtos",
                 "/dicas/como-escolher-e-montar-um-kit-festa-personalizado/",
             },
         )
-        self.assertEqual(sum(len(c["hrefs"]) for c in cards), 10)
+        self.assertEqual(sum(len(c["hrefs"]) for c in cards), 11)
         self.assertIn('data-af-service="personalizados"', html)
         self.assertIn('class="service-action"', html)
         self.assertIn('Conhecer balões personalizados', html)
@@ -80,12 +81,12 @@ class TestLinksServicosHF276(unittest.TestCase):
     def test_guia_kit_nao_publicado_nao_cria_link_quebrado(self):
         cards, html = self._cards(False)
         hrefs = [link for c in cards for link in c["hrefs"]]
-        self.assertEqual(len(hrefs), 9)
+        self.assertEqual(len(hrefs), 10)
         self.assertNotIn(
             "/dicas/como-escolher-e-montar-um-kit-festa-personalizado/",
             hrefs,
         )
-        self.assertEqual(sum(len(c["hrefs"]) for c in cards), 9)
+        self.assertEqual(sum(len(c["hrefs"]) for c in cards), 10)
         self.assertEqual(len(cards), len(SERVICOS_PADRAO))
         self.assertIn('Kits &amp; composição de festa', html)
         self.assertEqual({k for k in _ATALHOS_SERVICOS_HF276}, {
