@@ -6,12 +6,15 @@ historico_orcamentos.json e catalogo_db.json sem perda de campos.
 """
 from __future__ import annotations
 
+from collections import OrderedDict
 from functools import partial
 import base64
+import copy
 import io
 import json
 import os
 import re
+import threading
 import time
 from datetime import datetime, timezone
 from pathlib import Path
@@ -29,6 +32,99 @@ except Exception:
 
 TIMEOUT = 10
 _SESSION = requests.Session()
+
+# --- Cache de documentos validado por updated_at (redução de egress) ---
+# Em 2026-12-30 o Supabase restringiu a conta: egress de 10,94 GB num limite
+# de 5,5 GB. A causa é reler documentos inteiros (histórico, catálogo, artes
+# em base64 dentro do JSON) a cada rerun/lote do Manager, mesmo sem mudança.
+# Este cache guarda a última versão lida/gravada neste processo e valida com
+# uma consulta mínima (select=updated_at, ~100 bytes): o documento completo
+# só desce de novo quando o updated_at muda. Sem mudança, a resposta cai de
+# megabytes para bytes. Não há TTL de validade: toda leitura confere o
+# updated_at no banco, então outra sessão (Anna/Jorge) nunca fica invisível
+# além da própria consulta — e as gravações CAS continuam condicionais ao
+# updated_at, recusando conflito como antes.
+_DOC_CACHE: "OrderedDict[tuple[str, str], dict[str, Any]]" = OrderedDict()
+_DOC_CACHE_LOCK = threading.Lock()
+_DOC_CACHE_MAX = 64
+
+# Imagens/arquivos privados têm nome único e imutável: baixar de novo a cada
+# exibição na galeria é egress puro. Cache de bytes com teto de memória.
+_BYTES_CACHE: "OrderedDict[tuple[str, str], bytes]" = OrderedDict()
+_BYTES_CACHE_LOCK = threading.Lock()
+_BYTES_CACHE_MAX_TOTAL = 64 * 1024 * 1024
+_BYTES_CACHE_MAX_ITEM = 16 * 1024 * 1024
+
+
+def _same_updated_at(a: Any, b: Any) -> bool:
+    """Compara updated_at tolerando formatos ISO equivalentes do PostgREST."""
+    if a == b:
+        return bool(a)
+    if not a or not b:
+        return False
+    try:
+        da = datetime.fromisoformat(str(a).replace("Z", "+00:00"))
+        db = datetime.fromisoformat(str(b).replace("Z", "+00:00"))
+        return da == db
+    except (TypeError, ValueError):
+        return False
+
+
+def _cache_get(url: str, key: str) -> dict[str, Any] | None:
+    with _DOC_CACHE_LOCK:
+        entry = _DOC_CACHE.get((url, key))
+        if entry is not None:
+            _DOC_CACHE.move_to_end((url, key))
+        return entry
+
+
+def _cache_put(url: str, key: str, updated_at: Any, value: Any) -> None:
+    # Sem updated_at não há como validar depois: não cachear (linha legada).
+    if not updated_at:
+        return
+    with _DOC_CACHE_LOCK:
+        _DOC_CACHE[(url, key)] = {"updated_at": updated_at, "value": copy.deepcopy(value)}
+        _DOC_CACHE.move_to_end((url, key))
+        while len(_DOC_CACHE) > _DOC_CACHE_MAX:
+            _DOC_CACHE.popitem(last=False)
+
+
+def _cache_drop(url: str, key: str) -> None:
+    with _DOC_CACHE_LOCK:
+        _DOC_CACHE.pop((url, key), None)
+
+
+def _clear_document_cache() -> None:
+    """Limpa os caches do processo (testes e diagnóstico)."""
+    with _DOC_CACHE_LOCK:
+        _DOC_CACHE.clear()
+    with _BYTES_CACHE_LOCK:
+        _BYTES_CACHE.clear()
+
+
+def _bytes_cache_get(bucket: str, path: str) -> bytes | None:
+    with _BYTES_CACHE_LOCK:
+        content = _BYTES_CACHE.get((bucket, path))
+        if content is not None:
+            _BYTES_CACHE.move_to_end((bucket, path))
+        return content
+
+
+def _bytes_cache_put(bucket: str, path: str, content: bytes) -> None:
+    if not content or len(content) > _BYTES_CACHE_MAX_ITEM:
+        return
+    with _BYTES_CACHE_LOCK:
+        _BYTES_CACHE[(bucket, path)] = bytes(content)
+        _BYTES_CACHE.move_to_end((bucket, path))
+        total = sum(len(v) for v in _BYTES_CACHE.values())
+        while total > _BYTES_CACHE_MAX_TOTAL and _BYTES_CACHE:
+            _, removed = _BYTES_CACHE.popitem(last=False)
+            total -= len(removed)
+
+
+def _bytes_cache_drop(bucket: str, path: str) -> None:
+    with _BYTES_CACHE_LOCK:
+        _BYTES_CACHE.pop((bucket, path), None)
 
 # 20.4.9-I8.9.2.1 — hotfix da URL real do Supabase no visualizador público.
 # Pode ser sobrescrito por st.secrets/env sem alterar o código.
@@ -108,6 +204,8 @@ def _headers(extra: dict[str, str] | None = None) -> dict[str, str]:
     headers = {
         "apikey": key,
         "Content-Type": "application/json",
+        # Respostas JSON grandes (documentos) comprimidas reduzem o egress.
+        "Accept-Encoding": "gzip",
     }
 
     # As novas chaves do Supabase (sb_*) não são JWTs. Enviá-las como Bearer
@@ -144,21 +242,126 @@ _BATCH_TYPES = {
 }
 
 
+def _fetch_updated_at(get, url, headers, key, timeout=TIMEOUT):
+    """Consulta mínima de versão: (existe, updated_at). Levanta em erro HTTP."""
+    response = get(
+        f"{url}/rest/v1/app_data",
+        params={"select": "updated_at", "key": f"eq.{key}", "limit": "1"},
+        headers=headers, timeout=timeout,
+    )
+    response.raise_for_status()
+    rows = response.json()
+    if not isinstance(rows, list):
+        raise ValueError("resposta de leitura inválida")
+    if not rows or not isinstance(rows[0], dict):
+        return False, None
+    return True, rows[0].get("updated_at")
+
+
+def _fetch_document_row(get, url, headers, key, timeout=TIMEOUT):
+    """Lê o documento completo e alimenta o cache. None se ausente."""
+    response = get(
+        f"{url}/rest/v1/app_data",
+        params={"select": "value,updated_at", "key": f"eq.{key}", "limit": "1"},
+        headers=headers, timeout=timeout,
+    )
+    response.raise_for_status()
+    rows = response.json()
+    if not isinstance(rows, list):
+        raise ValueError("resposta de leitura inválida")
+    if not rows or not isinstance(rows[0], dict):
+        _cache_drop(url, key)
+        return None
+    row = rows[0]
+    _cache_put(url, key, row.get("updated_at"), row.get("value"))
+    return row
+
+
+def _cached_or_fetch(get, url, headers, key, timeout=TIMEOUT):
+    """Linha {value, updated_at} reusando o cache se a versão não mudou.
+
+    Com cache, primeiro confere só o updated_at (~100 bytes); o documento
+    inteiro só é baixado quando outra sessão gravou uma versão nova.
+    """
+    entry = _cache_get(url, key)
+    if entry is not None:
+        exists, updated_at = _fetch_updated_at(get, url, headers, key, timeout)
+        if not exists:
+            _cache_drop(url, key)
+            return None
+        if _same_updated_at(updated_at, entry["updated_at"]):
+            return {"value": copy.deepcopy(entry["value"]), "updated_at": updated_at}
+    return _fetch_document_row(get, url, headers, key, timeout)
+
+
 def _read_batch(get, url, headers, keys):
-    """GET sem contingência, importação ou escrita. Ausente não equivale a vazio."""
+    """GET sem contingência, importação ou escrita. Ausente não equivale a vazio.
+
+    Documentos já em cache são validados por updated_at numa consulta mínima
+    e só os alterados/ausentes no cache descem inteiros — o lote de 30 s do
+    Manager deixa de rebaixar histórico/catálogo/clientes sem mudança.
+    """
     try:
+        cached = {k: _cache_get(url, k) for k in keys}
+        if not any(cached.values()):
+            response = get(
+                f"{url}/rest/v1/app_data",
+                params={"select": "key,value,updated_at", "key": "in.(" + ",".join(keys) + ")"},
+                headers=headers, timeout=TIMEOUT,
+            )
+            response.raise_for_status()
+            rows = response.json()
+            if not isinstance(rows, list):
+                return {}
+            result = {}
+            for row in rows:
+                if (isinstance(row, dict) and row.get("key") in keys
+                        and isinstance(row.get("value"), _BATCH_TYPES[row["key"]])):
+                    _cache_put(url, row["key"], row.get("updated_at"), row["value"])
+                    result[row["key"]] = copy.deepcopy(row["value"])
+            return result
+
+        # Validação mínima de versão de todas as chaves do lote.
         response = get(
             f"{url}/rest/v1/app_data",
-            params={"select": "key,value", "key": "in.(" + ",".join(keys) + ")"},
+            params={"select": "key,updated_at", "key": "in.(" + ",".join(keys) + ")"},
             headers=headers, timeout=TIMEOUT,
         )
         response.raise_for_status()
         rows = response.json()
         if not isinstance(rows, list):
             return {}
-        return {row["key"]: row["value"] for row in rows
-                if isinstance(row, dict) and row.get("key") in keys
-                and isinstance(row.get("value"), _BATCH_TYPES[row["key"]])}
+        remote = {row["key"]: row.get("updated_at") for row in rows
+                  if isinstance(row, dict) and row.get("key") in keys}
+        result: dict[str, Any] = {}
+        changed = []
+        for key in keys:
+            if key not in remote:
+                _cache_drop(url, key)  # ausente não equivale a vazio
+                continue
+            entry = cached.get(key)
+            if (entry is not None and _same_updated_at(remote[key], entry["updated_at"])
+                    and isinstance(entry["value"], _BATCH_TYPES[key])):
+                result[key] = copy.deepcopy(entry["value"])
+            else:
+                changed.append(key)
+        if changed:
+            response = get(
+                f"{url}/rest/v1/app_data",
+                params={"select": "key,value,updated_at",
+                        "key": "in.(" + ",".join(changed) + ")"},
+                headers=headers, timeout=TIMEOUT,
+            )
+            response.raise_for_status()
+            rows = response.json()
+            if not isinstance(rows, list):
+                return {}
+            for row in rows:
+                if (isinstance(row, dict) and row.get("key") in changed
+                        and isinstance(row.get("value"), _BATCH_TYPES[row["key"]])):
+                    _cache_put(url, row["key"], row.get("updated_at"), row["value"])
+                    result[row["key"]] = copy.deepcopy(row["value"])
+        return result
     except (requests.RequestException, ValueError, TypeError):
         return {}
 
@@ -191,21 +394,14 @@ def load_document_confirmed(document_key: str, default: Any = None) -> Any:
         raise RuntimeError("A leitura online não está disponível para conferir a publicação.")
     url, _ = _config()
     try:
-        response = _SESSION.get(
-            f"{url}/rest/v1/app_data",
-            headers=_headers(),
-            params={"select": "value", "key": f"eq.{document_key}", "limit": "1"},
-            timeout=TIMEOUT,
-        )
-        response.raise_for_status()
-        rows = response.json()
-        if not isinstance(rows, list):
-            raise ValueError("resposta de leitura inválida")
-        if not rows:
+        # Confirmação continua vindo do banco: com cache, o updated_at remoto
+        # precisa bater com o da cópia; mudou, baixa o documento inteiro.
+        row = _cached_or_fetch(_SESSION.get, url, _headers(), document_key)
+        if row is None:
             return copy.deepcopy(default)
-        if not isinstance(rows[0], dict) or "value" not in rows[0]:
+        if "value" not in row:
             raise ValueError("documento sem conteúdo confirmado")
-        value = rows[0]["value"]
+        value = row["value"]
         return copy.deepcopy(default if value is None else value)
     except (requests.RequestException, ValueError, TypeError) as exc:
         raise RuntimeError(
@@ -220,17 +416,10 @@ def load_document(document_key: str, local_path: str, default: Any) -> Any:
 
     url, _ = _config()
     try:
-        response = _SESSION.get(
-            f"{url}/rest/v1/app_data",
-            headers=_headers(),
-            params={"select": "value", "key": f"eq.{document_key}", "limit": "1"},
-            timeout=TIMEOUT,
-        )
-        response.raise_for_status()
-        rows = response.json()
-        if rows:
-            value = rows[0].get("value", default)
-            return value if value is not None else default
+        row = _cached_or_fetch(_SESSION.get, url, _headers(), document_key)
+        if row is not None:
+            value = row.get("value", default)
+            return copy.deepcopy(value) if value is not None else default
 
         local_value = _read_local(local_path, default)
         save_document(document_key, local_value, local_path)
@@ -278,6 +467,16 @@ def save_document(document_key: str, value: Any, local_path: str) -> bool:
         return False
 
     url, _ = _config()
+    entry = _cache_get(url, document_key)
+    if entry is not None and entry["value"] == value:
+        # Nada mudou em relação à última versão confirmada neste processo:
+        # regravar só geraria tráfego e um updated_at novo, invalidando o
+        # cache das outras sessões e forçando re-download completo nelas.
+        try:
+            _write_local(local_path, value)
+        except OSError:
+            pass
+        return True
     payload = {
         "key": document_key,
         "value": value,
@@ -300,6 +499,7 @@ def save_document(document_key: str, value: Any, local_path: str) -> bool:
                 return False
             time.sleep(1)
 
+    _cache_put(url, document_key, payload["updated_at"], value)
     try:
         _write_local(local_path, value)
     except OSError:
@@ -334,6 +534,7 @@ def delete_document(document_key: str, local_path: str) -> bool:
     except requests.RequestException:
         return False
 
+    _cache_drop(url, document_key)
     try:
         Path(local_path).unlink(missing_ok=True)
     except OSError:
@@ -380,47 +581,59 @@ def save_document_cas(document_key: str, expected_value: Any, value: Any, local_
     url, _ = _config()
     ultimo_erro = "conflito"
     timeout_doc = _timeout_para_documento(value)
+
+    def _confirmar_local():
+        try:
+            if local_path is not None:
+                _write_local(local_path, value)
+        except OSError:
+            pass
+
     for tentativa in range(max(1, int(retries or 1))):
         try:
-            leitura = _SESSION.get(
-                f"{url}/rest/v1/app_data",
-                headers=_headers(),
-                params={"select": "value,updated_at", "key": f"eq.{document_key}", "limit": "1"},
-                timeout=timeout_doc,
-            )
-            leitura.raise_for_status()
-            rows = leitura.json()
-            if not rows:
+            # Com o expected em cache, basta conferir o updated_at remoto
+            # (~100 bytes) em vez de baixar o documento inteiro com as artes.
+            # Mudou a versão, aí sim lê o conteúdo para decidir conflito ou
+            # confirmação idempotente, exatamente como antes.
+            entry = _cache_get(url, document_key)
+            row = None
+            ausente = False
+            if entry is not None and entry["value"] == expected_value:
+                exists, remote_updated_at = _fetch_updated_at(
+                    _SESSION.get, url, _headers(), document_key, timeout_doc)
+                if not exists:
+                    _cache_drop(url, document_key)
+                    ausente = True
+                elif _same_updated_at(remote_updated_at, entry["updated_at"]):
+                    row = {"value": expected_value, "updated_at": remote_updated_at}
+            if row is None and not ausente:
+                row = _fetch_document_row(
+                    _SESSION.get, url, _headers(), document_key, timeout_doc)
+            if row is None:
                 if expected_value not in (None, [], {}):
                     return False, "conflito: documento remoto ausente"
+                novo_updated_at = datetime.now(timezone.utc).isoformat()
                 resposta = _SESSION.post(
                     f"{url}/rest/v1/app_data",
                     headers=_headers({"Prefer": "resolution=ignore-duplicates,return=representation"}),
                     params={"on_conflict": "key", "select": "key"},
-                    json={"key": document_key, "value": value, "updated_at": datetime.now(timezone.utc).isoformat()},
+                    json={"key": document_key, "value": value, "updated_at": novo_updated_at},
                     timeout=timeout_doc,
                 )
                 resposta.raise_for_status()
                 if not resposta.json():
                     return False, "conflito: documento criado em outra sessão"
-                try:
-                    if local_path is not None:
-                        _write_local(local_path, value)
-                except OSError:
-                    pass
+                _cache_put(url, document_key, novo_updated_at, value)
+                _confirmar_local()
                 return True, "online"
 
-            row = rows[0]
             remoto = row.get("value")
             updated_at = row.get("updated_at")
             if remoto == value:
                 # A gravação desejada já está no banco (ex.: tentativa anterior
                 # confirmou no servidor, mas a resposta deu ReadTimeout aqui).
-                try:
-                    if local_path is not None:
-                        _write_local(local_path, value)
-                except OSError:
-                    pass
+                _cache_put(url, document_key, updated_at, value)
+                _confirmar_local()
                 return True, "online"
             if remoto != expected_value:
                 return False, "conflito: documento alterado em outra sessão"
@@ -441,20 +654,17 @@ def save_document_cas(document_key: str, expected_value: Any, value: Any, local_
             resposta.raise_for_status()
             confirmacao = resposta.json()
             if not confirmacao:
+                _cache_drop(url, document_key)
                 ultimo_erro = "conflito: versão mudou durante a gravação"
                 continue
-            try:
-                if local_path is not None:
-                    _write_local(local_path, value)
-            except OSError:
-                pass
+            _cache_put(url, document_key, novo_updated_at, value)
+            _confirmar_local()
             return True, "online"
         except (requests.RequestException, ValueError, TypeError) as exc:
             ultimo_erro = _safe_http_failure(exc)
             if tentativa + 1 < max(1, int(retries or 1)):
                 time.sleep(1 + tentativa)
     return False, ultimo_erro
-
 
 def mutate_document(document_key: str, local_path: str, default: Any, updater, retries: int = 4):
     """Atualiza um documento inteiro com leitura fresca + compare-and-swap.
@@ -488,21 +698,15 @@ def mutate_document(document_key: str, local_path: str, default: Any, updater, r
     ultimo_erro = "conflito de concorrência"
     for _ in range(max(1, int(retries or 1))):
         try:
-            leitura = _SESSION.get(
-                f"{url}/rest/v1/app_data",
-                headers=_headers(),
-                params={"select": "value,updated_at", "key": f"eq.{document_key}", "limit": "1"},
-                timeout=TIMEOUT,
-            )
-            leitura.raise_for_status()
-            rows = leitura.json()
-            if not rows:
+            # Base fresca sem rebaixar o documento: cache validado por
+            # updated_at; só baixa inteiro se outra sessão gravou.
+            row = _cached_or_fetch(_SESSION.get, url, _headers(), document_key)
+            if row is None:
                 base = _read_local(local_path, default)
                 if not save_document(document_key, base, local_path):
                     return False, base, "documento não encontrado"
                 continue
 
-            row = rows[0]
             atual = row.get("value", default)
             updated_at = row.get("updated_at")
             novo_doc = aplicar(atual)
@@ -515,16 +719,18 @@ def mutate_document(document_key: str, local_path: str, default: Any, updater, r
                 headers=_headers({"Prefer": "return=representation"}),
                 params=params,
                 json={"value": novo_doc, "updated_at": novo_updated_at},
-                timeout=TIMEOUT,
+                timeout=_timeout_para_documento(novo_doc),
             )
             resposta.raise_for_status()
             confirmacao = resposta.json()
             if confirmacao:
+                _cache_put(url, document_key, novo_updated_at, novo_doc)
                 try:
                     _write_local(local_path, novo_doc)
                 except OSError:
                     pass
                 return True, novo_doc, "online"
+            _cache_drop(url, document_key)
             ultimo_erro = "conflito detectado; nova tentativa realizada"
         except (requests.RequestException, ValueError, TypeError) as exc:
             ultimo_erro = f"{exc.__class__.__name__}"
@@ -562,21 +768,15 @@ def append_list_record(document_key: str, local_path: str, default: Any, record:
     ultimo_erro = "conflito de concorrência"
     for _ in range(max(1, int(retries or 1))):
         try:
-            leitura = _SESSION.get(
-                f"{url}/rest/v1/app_data",
-                headers=_headers(),
-                params={"select": "value,updated_at", "key": f"eq.{document_key}", "limit": "1"},
-                timeout=TIMEOUT,
-            )
-            leitura.raise_for_status()
-            rows = leitura.json()
-            if not rows:
+            # Base fresca sem rebaixar o documento: cache validado por
+            # updated_at; só baixa inteiro se outra sessão gravou.
+            row = _cached_or_fetch(_SESSION.get, url, _headers(), document_key)
+            if row is None:
                 base = _read_local(local_path, default)
                 if not save_document(document_key, base, local_path):
                     return False, base, "documento não encontrado"
                 continue
 
-            row = rows[0]
             atual = row.get("value", default)
             updated_at = row.get("updated_at")
             novo_doc = montar(atual)
@@ -589,16 +789,18 @@ def append_list_record(document_key: str, local_path: str, default: Any, record:
                 headers=_headers({"Prefer": "return=representation"}),
                 params=params,
                 json={"value": novo_doc, "updated_at": novo_updated_at},
-                timeout=TIMEOUT,
+                timeout=_timeout_para_documento(novo_doc),
             )
             resposta.raise_for_status()
             confirmacao = resposta.json()
             if confirmacao:
+                _cache_put(url, document_key, novo_updated_at, novo_doc)
                 try:
                     _write_local(local_path, novo_doc)
                 except OSError:
                     pass
                 return True, novo_doc, "online"
+            _cache_drop(url, document_key)
             ultimo_erro = "conflito detectado; nova tentativa realizada"
         except (requests.RequestException, ValueError, TypeError) as exc:
             ultimo_erro = f"{exc.__class__.__name__}"
@@ -646,21 +848,15 @@ def mutate_list_record(document_key: str, local_path: str, default: Any, identit
     ultimo_erro = "conflito de concorrência"
     for _ in range(max(1, int(retries or 1))):
         try:
-            leitura = _SESSION.get(
-                f"{url}/rest/v1/app_data",
-                headers=_headers(),
-                params={"select": "value,updated_at", "key": f"eq.{document_key}", "limit": "1"},
-                timeout=TIMEOUT,
-            )
-            leitura.raise_for_status()
-            rows = leitura.json()
-            if not rows:
+            # Base fresca sem rebaixar o documento: cache validado por
+            # updated_at; só baixa inteiro se outra sessão gravou.
+            row = _cached_or_fetch(_SESSION.get, url, _headers(), document_key)
+            if row is None:
                 # Mantém compatibilidade com bases ainda não importadas.
                 base = _read_local(local_path, default)
                 if not save_document(document_key, base, local_path):
                     return False, None, base, "documento não encontrado"
                 continue
-            row = rows[0]
             atual = row.get("value", default)
             updated_at = row.get("updated_at")
             novo_doc, alvo = aplicar(atual)
@@ -676,16 +872,18 @@ def mutate_list_record(document_key: str, local_path: str, default: Any, identit
                 headers=_headers({"Prefer": "return=representation"}),
                 params=params,
                 json={"value": novo_doc, "updated_at": novo_updated_at},
-                timeout=TIMEOUT,
+                timeout=_timeout_para_documento(novo_doc),
             )
             resposta.raise_for_status()
             confirmacao = resposta.json()
             if confirmacao:
+                _cache_put(url, document_key, novo_updated_at, novo_doc)
                 try:
                     _write_local(local_path, novo_doc)
                 except OSError:
                     pass
                 return True, alvo, novo_doc, "online"
+            _cache_drop(url, document_key)
             ultimo_erro = "conflito detectado; nova tentativa realizada"
         except (requests.RequestException, ValueError, TypeError) as exc:
             ultimo_erro = f"{exc.__class__.__name__}"
@@ -982,6 +1180,7 @@ def upload_private_gallery_image(upload: Any, folder: str = "trabalhos") -> str:
             data=content, timeout=max(TIMEOUT, 45),
         )
         response.raise_for_status()
+        _bytes_cache_put(GALERIA_TRABALHOS_BUCKET, object_path, content)
         return object_path
     except requests.RequestException:
         return ""
@@ -991,6 +1190,10 @@ def read_private_gallery_image(object_path: str) -> bytes | None:
     caminho = str(object_path or "").strip().lstrip("/")
     if not caminho or not online_configured():
         return None
+    # Nome único e imutável: reexibir a foto não precisa baixar de novo.
+    cached = _bytes_cache_get(GALERIA_TRABALHOS_BUCKET, caminho)
+    if cached is not None:
+        return cached
     url, _ = _config()
     encoded_path = quote(caminho, safe="/")
     try:
@@ -999,7 +1202,9 @@ def read_private_gallery_image(object_path: str) -> bytes | None:
             headers=_headers(), timeout=max(TIMEOUT, 45),
         )
         response.raise_for_status()
-        return bytes(response.content)
+        content = bytes(response.content)
+        _bytes_cache_put(GALERIA_TRABALHOS_BUCKET, caminho, content)
+        return content
     except requests.RequestException:
         return None
 
@@ -1015,6 +1220,8 @@ def delete_private_gallery_image(object_path: str) -> bool:
             f"{url}/storage/v1/object/{GALERIA_TRABALHOS_BUCKET}/{encoded_path}",
             headers=_headers(), timeout=TIMEOUT,
         )
+        if response.ok:
+            _bytes_cache_drop(GALERIA_TRABALHOS_BUCKET, caminho)
         return bool(response.ok)
     except requests.RequestException:
         return False
@@ -1025,6 +1232,9 @@ def read_private_3d_file(object_path: str) -> bytes | None:
     caminho = str(object_path or "").strip().lstrip("/")
     if not caminho or not online_configured():
         return None
+    cached = _bytes_cache_get(BIBLIOTECA_3D_BUCKET, caminho)
+    if cached is not None:
+        return cached
     url, _ = _config()
     encoded_path = quote(caminho, safe="/")
     try:
@@ -1034,7 +1244,9 @@ def read_private_3d_file(object_path: str) -> bytes | None:
             timeout=max(TIMEOUT, 45),
         )
         response.raise_for_status()
-        return bytes(response.content)
+        content = bytes(response.content)
+        _bytes_cache_put(BIBLIOTECA_3D_BUCKET, caminho, content)
+        return content
     except requests.RequestException:
         return None
 
@@ -1052,6 +1264,8 @@ def delete_private_3d_file(object_path: str) -> bool:
             headers=_headers(),
             timeout=TIMEOUT,
         )
+        if response.ok:
+            _bytes_cache_drop(BIBLIOTECA_3D_BUCKET, caminho)
         return bool(response.ok)
     except requests.RequestException:
         return False

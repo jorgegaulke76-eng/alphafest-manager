@@ -23,6 +23,8 @@ class LeiturasTest(TestCase):
         cls.codigo = compile(ast.Module(body=funcoes, type_ignores=[]), "app.py", "exec")
 
     def setUp(self):
+        cloud_db._clear_document_cache()
+        self.addCleanup(cloud_db._clear_document_cache)
         self.scope = dict(st=Mock(session_state={}), time=Mock(), _cloud_db=cloud_db,
                           copy=copy, ThreadPoolExecutor=ThreadPoolExecutor, DOCUMENT_CACHE_TTL_SECONDS=30,
                           ARQUIVO_HISTORICO="", ARQUIVO_PRODUCAO="", registrar_atividade=Mock())

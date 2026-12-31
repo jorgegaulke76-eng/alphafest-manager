@@ -153,6 +153,11 @@ if __name__ == "__main__":
 class GravacaoPostsTimeoutTest(unittest.TestCase):
     """ReadTimeout ao salvar artes: timeout proporcional + confirmação idempotente."""
 
+    def setUp(self):
+        import cloud_db
+        cloud_db._clear_document_cache()
+        self.addCleanup(cloud_db._clear_document_cache)
+
     def _posts_grandes(self, n=12):
         return [{"id": str(i), "title": f"Arte {i}", "status": "publicado",
                  "image_data_uri": "data:image/jpeg;base64," + "A" * 420_000}
@@ -190,13 +195,17 @@ class GravacaoPostsTimeoutTest(unittest.TestCase):
         posts = self._posts_grandes(2)
         leitura_antes = Mock()
         leitura_antes.json.return_value = [{"value": [], "updated_at": "t0"}]
+        # Retry: primeiro a validação mínima de versão (mudou: t0 -> t1),
+        # depois a leitura completa que confirma a gravação idempotente.
+        versao_depois = Mock()
+        versao_depois.json.return_value = [{"updated_at": "t1"}]
         leitura_depois = Mock()
         # O PATCH entrou no servidor, mas a resposta deu ReadTimeout aqui.
         leitura_depois.json.return_value = [{"value": posts, "updated_at": "t1"}]
         with patch.object(cloud_db, "_config", return_value=("https://local.invalid", "teste")), \
              patch.object(cloud_db, "_SESSION") as session, \
              patch.object(cloud_db.time, "sleep"):
-            session.get.side_effect = [leitura_antes, leitura_depois]
+            session.get.side_effect = [leitura_antes, versao_depois, leitura_depois]
             session.patch.side_effect = requests.ReadTimeout()
             ok, motivo = cloud_db.save_document_cas(
                 "site_posts_comerciais_db", [], posts, None)
@@ -215,3 +224,126 @@ class GravacaoPostsTimeoutTest(unittest.TestCase):
         self.assertFalse(ok)
         self.assertIn("conflito", motivo)
         session.patch.assert_not_called()
+
+
+class EgressCacheTest(unittest.TestCase):
+    """Cache validado por updated_at: documento inteiro só desce se mudou."""
+
+    def setUp(self):
+        import cloud_db
+        self.cloud_db = cloud_db
+        cloud_db._clear_document_cache()
+        self.addCleanup(cloud_db._clear_document_cache)
+        p = patch.object(cloud_db, "_config", return_value=("https://local.invalid", "teste"))
+        p.start()
+        self.addCleanup(p.stop)
+
+    def _resposta(self, rows):
+        from unittest.mock import Mock
+        resp = Mock()
+        resp.json.return_value = rows
+        return resp
+
+    def test_load_document_reusa_cache_com_consulta_minima(self):
+        cloud_db = self.cloud_db
+        doc = [{"id": "1", "image_data_uri": "data:image/jpeg;base64," + "A" * 100_000}]
+        with patch.object(cloud_db, "_SESSION") as session:
+            session.get.side_effect = [
+                self._resposta([{"value": doc, "updated_at": "2026-12-31T10:00:00+00:00"}]),
+                self._resposta([{"updated_at": "2026-12-31T10:00:00+00:00"}]),
+                self._resposta([{"updated_at": "2026-12-31T10:00:00+00:00"}]),
+            ]
+            primeiro = cloud_db.load_document("site_posts_comerciais_db", "x.json", [])
+            primeiro.append({"id": "mutacao-local"})  # não pode envenenar o cache
+            segundo = cloud_db.load_document("site_posts_comerciais_db", "x.json", [])
+            terceiro = cloud_db.load_document("site_posts_comerciais_db", "x.json", [])
+        self.assertEqual(segundo, doc)
+        self.assertEqual(terceiro, doc)
+        selects = [c.kwargs["params"]["select"] for c in session.get.call_args_list]
+        self.assertEqual(selects, ["value,updated_at", "updated_at", "updated_at"])
+
+    def test_load_document_baixa_de_novo_quando_versao_muda(self):
+        cloud_db = self.cloud_db
+        with patch.object(cloud_db, "_SESSION") as session:
+            session.get.side_effect = [
+                self._resposta([{"value": [{"id": "1"}], "updated_at": "t1"}]),
+                self._resposta([{"updated_at": "t2"}]),
+                self._resposta([{"value": [{"id": "2"}], "updated_at": "t2"}]),
+            ]
+            self.assertEqual(cloud_db.load_document("doc", "x.json", []), [{"id": "1"}])
+            # Outra sessão gravou: a leitura seguinte enxerga a versão nova.
+            self.assertEqual(cloud_db.load_document("doc", "x.json", []), [{"id": "2"}])
+
+    def test_lote_so_baixa_documento_alterado(self):
+        cloud_db = self.cloud_db
+        consultas = []
+
+        def fake_get(url, params=None, headers=None, timeout=None):
+            consultas.append(params["select"] + "|" + params["key"])
+            if params["select"] == "key,updated_at":
+                return self._resposta([
+                    {"key": "clientes_db", "updated_at": "t1"},
+                    {"key": "catalogo_db", "updated_at": "t2"},
+                ])
+            if "catalogo_db" in params["key"] and "clientes_db" not in params["key"]:
+                return self._resposta([
+                    {"key": "catalogo_db", "value": [{"id": "novo"}], "updated_at": "t2"}])
+            return self._resposta([
+                {"key": "clientes_db", "value": [{"id": "c1"}], "updated_at": "t1"},
+                {"key": "catalogo_db", "value": [{"id": "velho"}], "updated_at": "t1"},
+            ])
+
+        keys = ("clientes_db", "catalogo_db")
+        primeiro = cloud_db._read_batch(fake_get, "https://local.invalid", {}, keys)
+        segundo = cloud_db._read_batch(fake_get, "https://local.invalid", {}, keys)
+        self.assertEqual(primeiro["catalogo_db"], [{"id": "velho"}])
+        self.assertEqual(segundo, {"clientes_db": [{"id": "c1"}],
+                                   "catalogo_db": [{"id": "novo"}]})
+        # 1 lote completo + 1 validação mínima + só o alterado inteiro.
+        self.assertEqual(len(consultas), 3)
+        self.assertTrue(consultas[1].startswith("key,updated_at"))
+        self.assertEqual(consultas[2], "key,value,updated_at|in.(catalogo_db)")
+
+    def test_save_document_sem_mudanca_nao_grava(self):
+        cloud_db = self.cloud_db
+        with patch.object(cloud_db, "_SESSION") as session, \
+             patch.object(cloud_db, "_write_local"):
+            session.get.side_effect = [
+                self._resposta([{"value": {"a": 1}, "updated_at": "t1"}])]
+            cloud_db.load_document("doc", "x.json", {})
+            self.assertTrue(cloud_db.save_document("doc", {"a": 1}, "x.json"))
+            session.post.assert_not_called()
+            self.assertTrue(cloud_db.save_document("doc", {"a": 2}, "x.json"))
+            session.post.assert_called_once()
+
+    def test_cas_com_cache_confere_so_updated_at(self):
+        cloud_db = self.cloud_db
+        posts = self._posts_grandes() if hasattr(self, "_posts_grandes") else [
+            {"id": str(i), "image_data_uri": "data:image/jpeg;base64," + "A" * 420_000}
+            for i in range(3)]
+        with patch.object(cloud_db, "_SESSION") as session:
+            session.get.side_effect = [
+                self._resposta([{"value": [], "updated_at": "t1"}]),   # load inicial
+                self._resposta([{"updated_at": "t1"}]),                # CAS: só versão
+            ]
+            session.patch.return_value = self._resposta([{"key": "site_posts_comerciais_db"}])
+            esperado = cloud_db.load_document("site_posts_comerciais_db", "x.json", [])
+            ok, motivo = cloud_db.save_document_cas(
+                "site_posts_comerciais_db", esperado, posts, None)
+        self.assertTrue(ok, motivo)
+        selects = [c.kwargs["params"]["select"] for c in session.get.call_args_list]
+        self.assertEqual(selects, ["value,updated_at", "updated_at"])
+        # PATCH continua condicional ao updated_at conferido.
+        self.assertEqual(session.patch.call_args.kwargs["params"]["updated_at"], "eq.t1")
+
+    def test_imagem_privada_nao_baixa_duas_vezes(self):
+        cloud_db = self.cloud_db
+        with patch.object(cloud_db, "_SESSION") as session:
+            resp = self._resposta([])
+            resp.content = b"foto-bytes"
+            session.get.return_value = resp
+            self.assertEqual(cloud_db.read_private_gallery_image("trabalhos/a.webp"),
+                             b"foto-bytes")
+            self.assertEqual(cloud_db.read_private_gallery_image("trabalhos/a.webp"),
+                             b"foto-bytes")
+            session.get.assert_called_once()
