@@ -5,6 +5,15 @@ import {highlights, homeStyle} from './destaques.mjs';
 import {fontResponse} from './inter.mjs';
 
 // Verificação de domínio do Pinterest (reivindicação de alphafest.com.br).
+export const notFoundRobots='<meta name="robots" content="noindex,follow"/>';
+export const localBusinessSchema='<script type="application/ld+json">'+JSON.stringify({
+ '@context':'https://schema.org','@type':'LocalBusiness',name:'AlphaFest Personalizados e Balões',
+ url:'https://alphafest.com.br/',telephone:'+55 11 97294-9533',
+ address:{'@type':'PostalAddress',streetAddress:'Av. Manoel Virgínio de Almeida, 442',
+  addressLocality:'Itatiba',addressRegion:'SP',postalCode:'13251-530',addressCountry:'BR'},
+ areaServed:'Itatiba e região',
+ description:'Personalizados para festas, balões, brindes, convites e papelaria, impressão 3D e gravação a laser em Itatiba-SP.'
+})+'</script>';
 export const pinterestVerify='<meta name="p:domain_verify" content="6c632594e0b9edd8f2e7e44fe2ef4373"/>';
 const services={
  'baloes-personalizados':'Balões personalizados','grafica-rapida':'Gráfica rápida',
@@ -23,6 +32,7 @@ export function currentPage(path,status){
   const page=/^pagina-([0-9]+)$/.exec(part||'');
   return ['/#novidades-alphafest','Novidades &amp; Ofertas'+(page?' · Página '+page[1]:''),'/novidades/'];
  }
+ if(section==='arquivos-digitais')return ['/arquivos-digitais/','Arquivos digitais'];
  if(section==='como-encomendar')return ['/como-encomendar/','Como encomendar'];
  if(section==='privacidade')return ['/privacidade/','Política de Privacidade'];
  if(section==='offline')return ['','Sem conexão'];
@@ -231,9 +241,10 @@ export function transform(response,path){
  const headers=new Headers(response.headers);
  for(const h of ['etag','content-length','last-modified','content-md5'])headers.delete(h);
  headers.set('X-AlphaFest-Menu','site-v2');
+ if(response.status===404)headers.set('X-Robots-Tag','noindex, follow');
  const html=new Response(response.body,{status:response.status,statusText:response.statusText,headers});
  const rewriter=new HTMLRewriter()
-  .on('head',{element(e){e.append(pinterestVerify+headerStyle+style+extra+(home?homeStyle:''),{html:true})}})
+  .on('head',{element(e){e.append(pinterestVerify+(response.status===404?notFoundRobots:'')+(home?localBusinessSchema:'')+headerStyle+style+extra+(home?homeStyle:''),{html:true})}})
   .on('body',{element(e){
    e.prepend(block,{html:true});
    e.append('<script>('+navigation.toString()+')()</script>',{html:true});

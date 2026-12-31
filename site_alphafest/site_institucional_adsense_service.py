@@ -10,7 +10,7 @@ DOMINIO = "https://alphafest.com.br"
 
 
 def _pagina(titulo: str, descricao: str, slug: str, corpo: str) -> str:
-    """Página leve, responsiva e indexável, sem scripts ou anúncios."""
+    """Página leve, responsiva e indexável, sem anúncios."""
     url = f"{DOMINIO}/{slug}/"
     return f"""<!doctype html>
 <html lang="pt-BR">
@@ -29,6 +29,11 @@ article{{background:white;border:1px solid #dbe8f3;border-radius:16px;padding:cl
 h1{{font-size:clamp(1.6rem,4vw,2.5rem);line-height:1.2;margin:0 0 10px}}h2{{font-size:1.35rem;line-height:1.35;margin:28px 0 8px}}
 p,li{{max-width:78ch}}a{{color:#075d9b}}a:focus-visible{{outline:3px solid #f2a900;outline-offset:3px}}
 footer{{text-align:center;padding:20px;color:#456078}}footer a{{margin:0 8px}}
+.af-orc{{display:grid;gap:12px;background:#f0f8ff;border:1px solid #cfe6f8;border-radius:14px;padding:20px;margin:18px 0}}
+.af-orc label{{font-weight:700;display:grid;gap:5px}}
+.af-orc input,.af-orc select{{font:inherit;padding:11px;border:1px solid #a9cbe6;border-radius:9px;background:white;width:100%}}
+.af-orc button{{font:inherit;font-weight:800;padding:13px;border:0;border-radius:10px;background:#128c4b;color:white;cursor:pointer}}
+.af-orc small{{color:#456078}}
 @media(max-width:500px){{article{{padding:18px}}}}
 </style>
 </head>
@@ -117,6 +122,44 @@ do espaço e a exposição ao sol e vento. <strong>Impressão 3D:</strong> indiq
 a função da peça, medidas e possíveis encaixes. <strong>Gravação a laser:</strong>
 informe o material e a área de gravação. <strong>Brindes:</strong> pense na
 legibilidade da marca e no uso real do objeto.</p>
+<h2>Orçamento guiado pelo WhatsApp</h2>
+<p>Preencha produto, tema, quantidade e data da festa. A mensagem chega pronta no
+WhatsApp da AlphaFest, em Itatiba-SP, para você conferir e enviar. Sem compromisso:
+valores e prazos são confirmados pela equipe no atendimento.</p>
+<form class="af-orc" id="af-orcamento-guiado">
+<label>Produto
+<select id="af-orc-produto" required>
+<option value="">Selecione</option>
+<option>Personalizados para festa</option><option>Balões e decoração</option>
+<option>Topo de bolo</option><option>Convites e papelaria</option>
+<option>Brindes personalizados</option><option>Copos e canecas</option>
+<option>Impressão 3D</option><option>Gravação a laser</option>
+<option>Gráfica rápida</option><option>Outro produto</option>
+</select></label>
+<label>Tema da festa ou da arte
+<input id="af-orc-tema" maxlength="120" placeholder="Ex.: aniversário infantil, casamento, Carnaval"></label>
+<label>Quantidade aproximada
+<input id="af-orc-qtd" type="number" min="1" max="100000" inputmode="numeric" placeholder="Ex.: 30"></label>
+<label>Data da festa ou da entrega desejada
+<input id="af-orc-data" type="date"></label>
+<button type="submit">Enviar orçamento pelo WhatsApp</button>
+<small>Você poderá conferir e editar a mensagem no WhatsApp antes de enviar.</small>
+</form>
+<script>
+document.getElementById('af-orcamento-guiado').addEventListener('submit',function(e){
+ e.preventDefault();
+ var v=function(id){return document.getElementById(id).value.trim()};
+ var data=v('af-orc-data');
+ var linhas=['Olá, AlphaFest! Gostaria de um orçamento.','',
+  'Produto: '+v('af-orc-produto')];
+ if(v('af-orc-tema'))linhas.push('Tema: '+v('af-orc-tema'));
+ if(v('af-orc-qtd'))linhas.push('Quantidade: '+v('af-orc-qtd'));
+ if(data)linhas.push('Data da festa/entrega: '+data.split('-').reverse().join('/'));
+ linhas.push('','Vim pela página Como encomendar do site.');
+ window.open('https://wa.me/5511972949533?text='+encodeURIComponent(linhas.join('\n')),
+  '_blank','noopener,noreferrer');
+});
+</script>
 <h2>6. Solicite a avaliação da AlphaFest</h2>
 <p>O catálogo apresenta exemplos de produtos e trabalhos. Como cada projeto pode
 variar em tamanho, material, arte e quantidade, os valores e prazos são confirmados
@@ -139,7 +182,7 @@ def paginas_institucionais() -> dict[str, str]:
         ),
         "como-encomendar/index.html": _pagina(
             "Como encomendar personalizados",
-            "Guia prático para pedir personalizados, balões, brindes e peças em impressão 3D.",
+            "Orçamento guiado pelo WhatsApp para personalizados, balões, brindes e impressão 3D em Itatiba-SP e região. Retirada na loja ou entrega combinada.",
             "como-encomendar",
             COMO_ENCOMENDAR,
         ),
